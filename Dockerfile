@@ -19,6 +19,7 @@ CMD ["pnpm", "dev", "--hostname", "0.0.0.0"]
 # ---- production build ----
 FROM deps AS builder
 COPY . .
+RUN mkdir -p /app/public
 # Cloud name is public and gets inlined into the client bundle at build time.
 ARG NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=""
 # Build-only placeholders: modules are imported during `next build`, real values come at runtime.
