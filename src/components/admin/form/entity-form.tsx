@@ -28,6 +28,9 @@ const INVALID = '[aria-invalid="true"], [data-invalid="true"]';
  * sending (the same schema the server applies), shows each error on its field, warns
  * before leaving with unsaved edits, and stays on the page once saved.
  *
+ * `media` (the record's photo) heads the side column; on narrow screens, where the side column
+ * falls below the main sections, it moves up to the top of the page.
+ *
  * Edit pages key the form on the record's `updatedAt`, so after a save the page refresh
  * remounts it with the stored data (new rows get their ids, the upload is consumed).
  */
@@ -40,6 +43,7 @@ export function EntityForm<D>({
   remove,
   listHref,
   deletion,
+  media,
   aside,
   children,
 }: {
@@ -52,6 +56,7 @@ export function EntityForm<D>({
   listHref: string;
   /** What deleting removes ("ce produit"), and why it can't be deleted yet, if so. */
   deletion?: { what: string; blockedReason?: string | null };
+  media?: ReactNode;
   aside?: ReactNode;
   children: ReactNode;
 }) {
@@ -129,7 +134,13 @@ export function EntityForm<D>({
       >
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="min-w-0 space-y-6">{children}</div>
-          {aside && <div className="space-y-6 lg:sticky lg:top-10 lg:col-start-2 lg:row-span-2 lg:row-start-1">{aside}</div>}
+          {(media || aside) && (
+            // Below lg the wrapper dissolves (`contents`) so `media` can be ordered ahead of the main sections.
+            <div className="contents lg:sticky lg:top-10 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:block lg:space-y-6">
+              {media && <div className="order-first lg:order-none">{media}</div>}
+              {aside && <div className="space-y-6">{aside}</div>}
+            </div>
+          )}
           {id && remove && deletion && <DangerZone id={id} remove={remove} listHref={listHref} {...deletion} />}
         </div>
         <SaveBar

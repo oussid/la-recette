@@ -79,20 +79,20 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
       remove={deleteDealAction}
       listHref="/admin/deals"
       deletion={{ what: "cette offre" }}
+      media={
+        <FormSection title="Photo">
+          <ImageUpload folder="deals" currentPublicId={deal?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
+        </FormSection>
+      }
       aside={
-        <>
-          <FormSection title="Photo">
-            <ImageUpload folder="deals" currentPublicId={deal?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
-          </FormSection>
-          <FormSection title="Publication">
-            <Toggle
-              label="Visible sur la carte"
-              hint="Masquée, l'offre disparaît de la carte, quelles que soient ses dates."
-              checked={data.isActive ?? true}
-              onChange={(v) => set("isActive", v)}
-            />
-          </FormSection>
-        </>
+        <FormSection title="Publication">
+          <Toggle
+            label="Visible sur la carte"
+            hint="Masquée, l'offre disparaît de la carte, quelles que soient ses dates."
+            checked={data.isActive ?? true}
+            onChange={(v) => set("isActive", v)}
+          />
+        </FormSection>
       }
     >
       <FormSection title="Informations">

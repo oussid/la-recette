@@ -177,14 +177,14 @@ export async function listOrdersAdmin(filter: OrderFilter) {
 
 const startOfToday = sql`(date_trunc('day', now() at time zone ${TIME_ZONE}) at time zone ${TIME_ZONE})`;
 
-/** Header numbers for the dashboard: today's orders and takings, and the queue per status. Takings only count orders the restaurant has confirmed. */
+/** Header numbers for the dashboard: today's orders and takings, and the queue per status. Takings only count finished (completed) orders. */
 export async function getOrderStatsAdmin() {
   await requireAdmin();
   const [[today], byStatus] = await Promise.all([
     db
       .select({
         orders: count(),
-        revenue: sql<number>`coalesce(sum(${order.total}) filter (where ${order.status} <> 'PENDING'), 0)`.mapWith(Number),
+        revenue: sql<number>`coalesce(sum(${order.total}) filter (where ${order.status} = 'COMPLETED'), 0)`.mapWith(Number),
       })
       .from(order)
       .where(and(gte(order.createdAt, startOfToday), ne(order.status, "CANCELLED"))),

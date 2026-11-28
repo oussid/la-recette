@@ -55,21 +55,21 @@ export function ProductForm({
       remove={deleteProductAction}
       listHref="/admin/products"
       deletion={{ what: "ce produit" }}
+      media={
+        <FormSection title="Photo">
+          <ImageUpload folder="products" currentPublicId={product?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
+        </FormSection>
+      }
       aside={
-        <>
-          <FormSection title="Photo">
-            <ImageUpload folder="products" currentPublicId={product?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
-          </FormSection>
-          <FormSection title="Disponibilité">
-            <Toggle
-              label="En stock"
-              hint="Épuisé, il reste sur la carte mais ne peut pas être commandé."
-              checked={data.isAvailable ?? true}
-              onChange={(v) => set("isAvailable", v)}
-            />
-            <Toggle label="Visible sur la carte" hint="Masqué, il disparaît de la carte." checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
-          </FormSection>
-        </>
+        <FormSection title="Disponibilité">
+          <Toggle
+            label="En stock"
+            hint="Épuisé, il reste sur la carte mais ne peut pas être commandé."
+            checked={data.isAvailable ?? true}
+            onChange={(v) => set("isAvailable", v)}
+          />
+          <Toggle label="Visible sur la carte" hint="Masqué, il disparaît de la carte." checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
+        </FormSection>
       }
     >
       <FormSection title="Informations">

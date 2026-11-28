@@ -37,20 +37,20 @@ export function CategoryForm({ category }: { category: Category | null }) {
           ? `Elle contient ${plural(products, "produit")} : déplacez-les dans une autre catégorie ou supprimez-les d'abord.`
           : null,
       }}
+      media={
+        <FormSection title="Photo">
+          <ImageUpload folder="categories" currentPublicId={category?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
+        </FormSection>
+      }
       aside={
-        <>
-          <FormSection title="Photo">
-            <ImageUpload folder="categories" currentPublicId={category?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
-          </FormSection>
-          <FormSection title="Publication">
-            <Toggle
-              label="Visible sur la carte"
-              hint="Masquée, la rubrique et ses produits disparaissent de la carte."
-              checked={data.isActive ?? true}
-              onChange={(v) => set("isActive", v)}
-            />
-          </FormSection>
-        </>
+        <FormSection title="Publication">
+          <Toggle
+            label="Visible sur la carte"
+            hint="Masquée, la rubrique et ses produits disparaissent de la carte."
+            checked={data.isActive ?? true}
+            onChange={(v) => set("isActive", v)}
+          />
+        </FormSection>
       }
     >
       <FormSection title="Informations">
