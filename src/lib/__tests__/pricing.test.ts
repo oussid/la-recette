@@ -14,9 +14,9 @@ const tacos: PricingProduct = {
   basePrice: 4500,
   isAvailable: true,
   sections: [
-    { id: "incl", label: "Sauces (2 included)", minSelect: 0, maxSelect: 2, freeQuantity: 2, maxPerOption: 1, options: sauces },
-    { id: "paid", label: "Extra sauces", minSelect: 0, maxSelect: 3, freeQuantity: 0, maxPerOption: 2, options: sauces },
-    { id: "size", label: "Size", minSelect: 1, maxSelect: 1, freeQuantity: 0, maxPerOption: 1, options: [
+    { id: "incl", label: "Sauces (2 included)", minSelect: 0, maxSelect: 2, included: true, maxPerOption: 1, options: sauces },
+    { id: "paid", label: "Extra sauces", minSelect: 0, maxSelect: 3, included: false, maxPerOption: 2, options: sauces },
+    { id: "size", label: "Size", minSelect: 1, maxSelect: 1, included: false, maxPerOption: 1, options: [
       { id: "m", name: "M", price: 0, isAvailable: true },
       { id: "l", name: "L", price: 1000, isAvailable: true },
     ] },
@@ -45,26 +45,17 @@ describe("priceProduct", () => {
     expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne", 2)]).ok).toBe(false);
   });
 
-  it("applies free quantity to the cheapest units regardless of order", () => {
-    const p: PricingProduct = {
-      ...tacos,
-      sections: [{ id: "s", label: "Up to 4, 2 free", minSelect: 0, maxSelect: 4, freeQuantity: 2, maxPerOption: 2, options: sauces }],
-    };
-    const a = priceProduct(p, [sel("s", "truffe"), sel("s", "algerienne"), sel("s", "samourai")]);
-    const b = priceProduct(p, [sel("s", "samourai"), sel("s", "algerienne"), sel("s", "truffe")]);
-    expect(a.ok && a.value.unitPrice).toBe(4500 + 1500);
-    expect(b.ok && b.value.unitPrice).toBe(4500 + 1500);
-    const truffe = a.ok ? a.value.modifiers.find((m) => m.optionName === "Truffe") : undefined;
-    expect(truffe?.chargedPrice).toBe(1500);
+  it("charges nothing for any pick of an included section, however pricey the option", () => {
+    const r = priceProduct(tacos, [sel("size", "m"), sel("incl", "truffe"), sel("incl", "samourai")]);
+    expect(r.ok && r.value.unitPrice).toBe(4500);
+    expect(r.ok && r.value.modifiers.every((m) => m.chargedPrice === 0)).toBe(true);
   });
 
-  it("splits free units within one option's quantity", () => {
-    const p: PricingProduct = {
-      ...tacos,
-      sections: [{ id: "s", label: "s", minSelect: 0, maxSelect: 3, freeQuantity: 1, maxPerOption: 3, options: sauces }],
-    };
-    const r = priceProduct(p, [sel("s", "algerienne", 3)]);
-    expect(r.ok && r.value.unitPrice).toBe(4500 + 1000);
+  it("charges each unit of a paid section at its option's price", () => {
+    const r = priceProduct(tacos, [sel("size", "m"), sel("paid", "algerienne", 2), sel("paid", "truffe")]);
+    expect(r.ok && r.value.unitPrice).toBe(4500 + 2 * 500 + 1500);
+    const algerienne = r.ok ? r.value.modifiers.find((m) => m.optionName === "Algérienne") : undefined;
+    expect(algerienne?.chargedPrice).toBe(1000);
   });
 
   it("rejects unavailable products", () => {

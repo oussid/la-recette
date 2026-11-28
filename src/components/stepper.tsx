@@ -15,13 +15,15 @@ type StepperProps = {
   /** What is being counted, completing the button labels: "Augmenter {label}". */
   label: string;
   size?: keyof typeof sizes;
+  /** Collapse to a lone "+" at 0 and show a bin at 1 (an item that can be taken away). Defaults to `min === 0`. */
+  removable?: boolean;
 };
 
 /**
- * − n + pill. With `min` 0 it starts collapsed as a lone "+", and its decrement
+ * − n + pill. When `removable` it starts collapsed as a lone "+", and its decrement
  * turns into a bin at 1, since the next tap removes the item.
  */
-export function Stepper({ value, min = 0, max, onChange, label, size = "sm" }: StepperProps) {
+export function Stepper({ value, min = 0, max, onChange, label, size = "sm", removable = min === 0 }: StepperProps) {
   const s = sizes[size];
   const button = (name: string, icon: ReactNode, next: number, disabled: boolean) => (
     <button
@@ -38,11 +40,11 @@ export function Stepper({ value, min = 0, max, onChange, label, size = "sm" }: S
     </button>
   );
 
-  if (min === 0 && value === 0) {
+  if (removable && value === 0) {
     return <span className={cn("inline-flex rounded-full bg-muted", s.pill)}>{button("Ajouter", <PlusIcon className={s.icon} />, 1, max < 1)}</span>;
   }
 
-  const removes = min === 0 && value === 1;
+  const removes = removable && value === 1;
   return (
     <span className={cn("inline-flex items-center rounded-full bg-muted", s.pill)}>
       {button(

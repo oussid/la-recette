@@ -1,14 +1,14 @@
 "use client";
 
+import Link from "next/link";
+import { PlusIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { MODIFIER_KIND_LABELS, type ModifierKind } from "@/lib/modifier-kinds";
 import type { ProductInput, SectionInput } from "@/lib/validators/menu";
 import { deleteProductAction, saveProductAction } from "@/server/actions/admin";
 import { EntityForm, ImageUpload, MoneyInput, NumberInput, SelectInput, TextArea, TextInput, Toggle, useFormState } from "./form-kit";
+import { newSection, SectionEditor, type SectionGroup } from "./section-editor";
 
 type Product = Omit<ProductInput, "image"> & { id: string; imagePublicId: string | null; sections: (SectionInput & { id: string })[] };
-type Group = { id: string; name: string; kind: ModifierKind };
 
 export function ProductForm({
   product,
@@ -17,7 +17,7 @@ export function ProductForm({
 }: {
   product: Product | null;
   categories: { id: string; name: string }[];
-  groups: Group[];
+  groups: SectionGroup[];
 }) {
   const [data, set] = useFormState<ProductInput>({
     categoryId: product?.categoryId ?? categories[0]?.id ?? "",
@@ -29,30 +29,13 @@ export function ProductForm({
     isActive: product?.isActive ?? true,
     sortOrder: product?.sortOrder ?? 0,
     sections:
-      product?.sections.map(({ id, groupId, label, minSelect, maxSelect, freeQuantity, maxPerOption, sortOrder }) => ({
-        id, groupId, label, minSelect, maxSelect, freeQuantity, maxPerOption, sortOrder,
+      product?.sections.map(({ id, groupId, label, included, minSelect, maxSelect, maxPerOption, sortOrder }) => ({
+        id, groupId, label, included, minSelect, maxSelect, maxPerOption, sortOrder,
       })) ?? [],
   });
   const sections = data.sections ?? [];
   const setSection = (i: number, patch: Partial<SectionInput>) =>
     set("sections", sections.map((s, j) => (j === i ? { ...s, ...patch } : s)));
-
-  function addSection(included: boolean) {
-    const group = groups[0];
-    if (!group) return;
-    set("sections", [
-      ...sections,
-      {
-        groupId: group.id,
-        label: included ? `${group.name} (inclus)` : `${group.name} en plus`,
-        minSelect: 0,
-        maxSelect: included ? 2 : 3,
-        freeQuantity: included ? 2 : 0,
-        maxPerOption: 1,
-        sortOrder: sections.length,
-      },
-    ]);
-  }
 
   return (
     <EntityForm id={product?.id} data={data} save={saveProductAction} remove={deleteProductAction} listHref="/admin/products">
@@ -71,39 +54,44 @@ export function ProductForm({
       <Toggle label="En stock" hint="Épuisé : visible sur la carte mais pas commandable" checked={data.isAvailable ?? true} onChange={(v) => set("isAvailable", v)} />
       <Toggle label="Visible sur la carte" checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
 
-      <h2>Options et suppléments</h2>
-      <p className="text-sm text-muted-foreground">
-        Chaque section utilise un groupe. Les premiers choix <em>offerts</em> ne coûtent rien (les moins chers d&apos;abord). Utilisez une section pour les sauces incluses et une autre pour les sauces payantes en plus.
-      </p>
-      {sections.map((s, i) => (
-        <Card key={s.id ?? `new-${i}`}>
-          <CardContent className="space-y-4">
-            <p className="text-xs font-semibold uppercase text-muted-foreground">{s.freeQuantity > 0 ? "Inclus" : "En plus (payant)"}</p>
-            <SelectInput
-              label="Groupe"
-              value={s.groupId}
-              onChange={(v) => setSection(i, { groupId: v })}
-              options={groups.map((g) => ({ value: g.id, label: `${MODIFIER_KIND_LABELS[g.kind]} · ${g.name}` }))}
-            />
-            <TextInput label="Intitulé affiché au client" value={s.label} onChange={(v) => setSection(i, { label: v })} required />
-            <div className="grid grid-cols-2 gap-3">
-              <NumberInput label="Choix min." value={s.minSelect} onChange={(v) => setSection(i, { minSelect: v })} />
-              <NumberInput label="Choix max." min={1} value={s.maxSelect} onChange={(v) => setSection(i, { maxSelect: v })} />
-              <NumberInput label="Choix offerts" value={s.freeQuantity} onChange={(v) => setSection(i, { freeQuantity: v })} />
-              <NumberInput label="Max. par option" min={1} value={s.maxPerOption ?? 1} onChange={(v) => setSection(i, { maxPerOption: v })} />
-            </div>
-            <Button variant="destructive" size="sm" onClick={() => set("sections", sections.filter((_, j) => j !== i))}>Retirer la section</Button>
-          </CardContent>
-        </Card>
-      ))}
-      {groups.length ? (
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={() => addSection(true)}>+ Inclus</Button>
-          <Button variant="secondary" onClick={() => addSection(false)}>+ En plus (payant)</Button>
+      <section className="space-y-4 border-t border-border pt-6">
+        <div>
+          <h2>Options et suppléments</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Chaque section propose un groupe d&apos;options. <strong className="text-foreground">Inclus</strong> : les choix sont
+            offerts. <strong className="text-foreground">Payant</strong> : chaque choix est facturé à son prix. Pour 2 sauces offertes
+            puis des sauces en plus, ajoutez une section de chaque.
+          </p>
         </div>
-      ) : (
-        <p className="text-sm text-muted-foreground">Créez d&apos;abord des groupes de sauces, suppléments ou options.</p>
-      )}
+        {sections.map((s, i) => (
+          <SectionEditor
+            key={s.id ?? `new-${i}`}
+            section={s}
+            groups={groups}
+            onChange={(patch) => setSection(i, patch)}
+            onRemove={() => set("sections", sections.filter((_, j) => j !== i))}
+          />
+        ))}
+        {groups.length ? (
+          <Button
+            variant="outline"
+            size="lg"
+            className="border-dashed"
+            onClick={() => set("sections", [...sections, newSection(groups[0], sections.length)])}
+          >
+            <PlusIcon />
+            Ajouter une section
+          </Button>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Créez d&apos;abord un groupe de{" "}
+            <Link href="/admin/modifiers/sauce" className="font-semibold text-foreground underline underline-offset-2">
+              sauces, suppléments ou options
+            </Link>
+            .
+          </p>
+        )}
+      </section>
     </EntityForm>
   );
 }

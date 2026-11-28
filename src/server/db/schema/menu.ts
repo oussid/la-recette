@@ -68,7 +68,7 @@ export const modifierOption = pgTable(
   ],
 );
 
-/** How a group is used on one product: what's included free and what's paid. */
+/** How a group is offered on one product: its picks are either included (free) or paid at each option's price. */
 export const productModifierSection = pgTable(
   "product_modifier_section",
   {
@@ -82,7 +82,7 @@ export const productModifierSection = pgTable(
     label: text("label").notNull(),
     minSelect: integer("min_select").notNull().default(0),
     maxSelect: integer("max_select").notNull().default(1),
-    freeQuantity: integer("free_quantity").notNull().default(0),
+    included: boolean("included").notNull().default(false),
     maxPerOption: integer("max_per_option").notNull().default(1),
     sortOrder: sortOrder(),
   },
@@ -90,7 +90,7 @@ export const productModifierSection = pgTable(
     index("pms_product_idx").on(t.productId),
     check(
       "pms_bounds",
-      sql`${t.minSelect} >= 0 AND ${t.maxSelect} >= 1 AND ${t.minSelect} <= ${t.maxSelect} AND ${t.freeQuantity} >= 0 AND ${t.maxPerOption} >= 1`,
+      sql`${t.minSelect} >= 0 AND ${t.maxSelect} >= 1 AND ${t.minSelect} <= ${t.maxSelect} AND ${t.maxPerOption} >= 1`,
     ),
   ],
 );

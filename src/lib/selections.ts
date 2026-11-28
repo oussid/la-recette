@@ -49,26 +49,18 @@ export function setOptionQuantity(
   return quantity > 0 ? [...rest, { sectionId: section.id, optionId, quantity }] : rest;
 }
 
-/** The rule line under a section title: "Choisissez 2 articles · 1 inclus". */
-export function sectionHint({ minSelect: min, maxSelect: max, maxPerOption, freeQuantity, options }: PricingSection): string {
+/** The rule line under a section title: "Choisissez 2 articles". */
+export function sectionHint({ minSelect: min, maxSelect: max, maxPerOption, options }: Omit<PricingSection, "id" | "label">): string {
   const capacity = options.length * maxPerOption;
-  const rule =
-    max === 1
-      ? "1 au choix"
-      : min === max
-        ? `Choisissez ${plural(max, "article")}`
-        : min > 0
-          ? `Choisissez entre ${min} et ${max} articles`
-          : max < capacity
-            ? `Jusqu'à ${plural(max, "article")}`
-            : "Au choix";
-  // Only worth saying when some picks are free and others aren't.
-  return freeQuantity > 0 && freeQuantity < max ? `${rule} · ${freeQuantity} inclus` : rule;
+  if (max === 1) return "1 au choix";
+  if (min === max) return `Choisissez ${plural(max, "article")}`;
+  if (min > 0) return `Choisissez entre ${min} et ${max} articles`;
+  return max < capacity ? `Jusqu'à ${plural(max, "article")}` : "Au choix";
 }
 
-/** "+6,00 MAD", or nothing when the option is free or the section's free quantity covers every pick. */
-export const optionPriceLabel = (section: PricingSection, option: PricingOption) =>
-  option.price === 0 || section.freeQuantity >= section.maxSelect ? "" : `+${formatMAD(option.price)}`;
+/** "+6,00 MAD", or nothing when the option is free or the section is included. */
+export const optionPriceLabel = (section: Pick<PricingSection, "included">, option: Pick<PricingOption, "price">) =>
+  option.price === 0 || section.included ? "" : `+${formatMAD(option.price)}`;
 
 /** Human-readable summary of selections for the cart: ["2× Cheddar", "Algérienne"]. */
 export function describeSelections(sections: PricingSection[], selections: Selection[]): string[] {

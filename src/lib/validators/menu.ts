@@ -21,12 +21,11 @@ export const sectionInput = z
     label: name,
     minSelect: z.int().min(0).max(50),
     maxSelect: z.int().min(1).max(50),
-    freeQuantity: z.int().min(0).max(50),
+    included: z.boolean().default(false),
     maxPerOption: z.int().min(1).max(10).default(1),
     sortOrder,
   })
-  .refine((s) => s.minSelect <= s.maxSelect, { message: "Le minimum doit être ≤ au maximum", path: ["minSelect"] })
-  .refine((s) => s.freeQuantity <= s.maxSelect, { message: "Les choix offerts doivent être ≤ au maximum", path: ["freeQuantity"] });
+  .refine((s) => s.minSelect <= s.maxSelect, { message: "Le minimum doit être ≤ au maximum", path: ["minSelect"] });
 export type SectionInput = z.input<typeof sectionInput>;
 
 export const productInput = z.object({

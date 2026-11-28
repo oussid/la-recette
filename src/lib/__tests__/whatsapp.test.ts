@@ -159,8 +159,9 @@ describe("buildOrderMessage with the real pricing engine", () => {
     basePrice: 4500,
     isAvailable: true,
     sections: [
-      { id: "s", label: "Sauces (1 incluse)", minSelect: 0, maxSelect: 2, freeQuantity: 1, maxPerOption: 1, options: sauces },
-      { id: "x", label: "Suppléments", minSelect: 0, maxSelect: 4, freeQuantity: 0, maxPerOption: 3, options: [{ id: "bacon", name: "Bacon", price: 1000, isAvailable: true }] },
+      { id: "s", label: "Vos sauces", minSelect: 0, maxSelect: 1, included: true, maxPerOption: 1, options: sauces },
+      { id: "e", label: "Sauces en plus", minSelect: 0, maxSelect: 2, included: false, maxPerOption: 1, options: sauces },
+      { id: "x", label: "Suppléments", minSelect: 0, maxSelect: 4, included: false, maxPerOption: 3, options: [{ id: "bacon", name: "Bacon", price: 1000, isAvailable: true }] },
     ],
   };
   const drink: PricingProduct = { id: "coca", name: "Coca", basePrice: 1200, isAvailable: true, sections: [] };
@@ -176,10 +177,11 @@ describe("buildOrderMessage with the real pricing engine", () => {
   const products = new Map([product, drink].map((p) => [p.id, p]));
   const sel = (sectionId: string, optionId: string, quantity = 1) => ({ sectionId, optionId, quantity });
 
-  it("prints exactly what was charged, including a partly-free section and deal upcharges", () => {
-    // Two sauces with one free: the cheaper one is free, Truffe is charged. Bacon ×3 = 30.
-    const p = priceProduct(product, [sel("s", "truffe"), sel("s", "alg"), sel("x", "bacon", 3)]);
-    const d = priceDeal(deal, [{ slotId: "main", productId: "tacos", selections: [sel("s", "truffe"), sel("s", "alg")] }, { slotId: "drink", productId: "coca", selections: [] }], products);
+  it("prints exactly what was charged: included picks free, paid picks and deal upcharges priced", () => {
+    // Algérienne is included (free), Truffe is an extra sauce (+15), Bacon ×3 = 30.
+    const sauces = [sel("s", "alg"), sel("e", "truffe")];
+    const p = priceProduct(product, [...sauces, sel("x", "bacon", 3)]);
+    const d = priceDeal(deal, [{ slotId: "main", productId: "tacos", selections: sauces }, { slotId: "drink", productId: "coca", selections: [] }], products);
     if (!p.ok || !d.ok) throw new Error("fixture should price");
 
     const lines: PricedLine[] = [
@@ -193,11 +195,13 @@ describe("buildOrderMessage with the real pricing engine", () => {
     expect(msg).toContain(
       [
         "*3× Tacos* — 270,00 MAD (3 × 90,00 MAD)",
-        "   Sauces (1 incluse) : Truffe (+15,00 MAD), Algérienne",
+        "   Vos sauces : Algérienne",
+        "   Sauces en plus : Truffe (+15,00 MAD)",
         "   Suppléments : Bacon ×3 (+30,00 MAD)",
         "*2× Menu* — 154,00 MAD (2 × 77,00 MAD)",
         "   • Tacos",
-        "      Sauces (1 incluse) : Truffe (+15,00 MAD), Algérienne",
+        "      Vos sauces : Algérienne",
+        "      Sauces en plus : Truffe (+15,00 MAD)",
         "   • Coca (+3,00 MAD)",
         "",
         "*Total : 424,00 MAD*",

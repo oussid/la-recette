@@ -53,7 +53,7 @@ export function toMenuProduct(row: ProductRow): MenuProduct {
         label: s.label,
         minSelect: s.minSelect,
         maxSelect: s.maxSelect,
-        freeQuantity: s.freeQuantity,
+        included: s.included,
         maxPerOption: s.maxPerOption,
         options: s.group.options.map((o) => ({
           id: o.id,

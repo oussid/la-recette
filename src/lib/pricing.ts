@@ -10,7 +10,8 @@ export type PricingSection = {
   label: string;
   minSelect: number;
   maxSelect: number;
-  freeQuantity: number;
+  /** Picks are free (part of the product) rather than charged at each option's price. */
+  included: boolean;
   maxPerOption: number;
   options: PricingOption[];
 };
@@ -54,8 +55,7 @@ export type PricingOptions = { requireComplete?: boolean };
 
 /**
  * Validates selections against a product's sections and prices the modifiers.
- * Within a section the first `freeQuantity` units are free, applied to the
- * cheapest units so the result is independent of click order.
+ * Picks in an included section are free; in any other section each unit costs its option's price.
  */
 export function priceModifiers(
   product: PricingProduct,
@@ -92,17 +92,8 @@ export function priceModifiers(
     if (requireComplete && count < section.minSelect) return fail(`${section.label} : choisissez-en au moins ${section.minSelect}`);
     if (count > section.maxSelect) return fail(`${section.label} : ${section.maxSelect} au maximum`);
 
-    // Allocate free units to the cheapest picks first.
-    let freeLeft = section.freeQuantity;
-    const charged = new Map<string, number>();
-    for (const { option, quantity } of [...picked].sort((a, b) => a.option.price - b.option.price)) {
-      const free = Math.min(freeLeft, quantity);
-      freeLeft -= free;
-      charged.set(option.id, (quantity - free) * option.price);
-    }
-
     for (const { option, quantity } of picked) {
-      const chargedPrice = charged.get(option.id) ?? 0;
+      const chargedPrice = section.included ? 0 : quantity * option.price;
       total += chargedPrice;
       modifiers.push({ sectionLabel: section.label, optionName: option.name, quantity, chargedPrice });
     }

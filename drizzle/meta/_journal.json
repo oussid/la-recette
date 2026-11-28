@@ -15,6 +15,20 @@
       "when": 1795828411727,
       "tag": "0001_whatsapp_orders",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795878644114,
+      "tag": "0002_section_included",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795878647990,
+      "tag": "0003_drop_free_quantity",
+      "breakpoints": true
     }
   ]
 }

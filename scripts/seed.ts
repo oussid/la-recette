@@ -86,19 +86,19 @@ async function seedMenu() {
   const [poulet, viande, burger, coca, eau, mixte, doubleCheese, chicken] = products;
 
   const tacosSections = (productId: string) => [
-    { productId, groupId: size, label: "Taille", minSelect: 1, maxSelect: 1, freeQuantity: 0, sortOrder: 0 },
-    { productId, groupId: sauces, label: "Vos sauces (2 incluses)", minSelect: 0, maxSelect: 2, freeQuantity: 2, sortOrder: 1 },
-    { productId, groupId: sauces, label: "Sauces en plus", minSelect: 0, maxSelect: 3, freeQuantity: 0, sortOrder: 2 },
-    { productId, groupId: gratine, label: "Gratiné", minSelect: 0, maxSelect: 1, freeQuantity: 0, sortOrder: 3 },
-    { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 5, freeQuantity: 0, maxPerOption: 2, sortOrder: 4 },
+    { productId, groupId: size, label: "Taille", minSelect: 1, maxSelect: 1, included: false, sortOrder: 0 },
+    { productId, groupId: sauces, label: "Vos sauces (2 incluses)", minSelect: 0, maxSelect: 2, included: true, sortOrder: 1 },
+    { productId, groupId: sauces, label: "Sauces en plus", minSelect: 0, maxSelect: 3, included: false, sortOrder: 2 },
+    { productId, groupId: gratine, label: "Gratiné", minSelect: 0, maxSelect: 1, included: false, sortOrder: 3 },
+    { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 5, included: false, maxPerOption: 2, sortOrder: 4 },
   ];
   await db.insert(s.productModifierSection).values([
     ...tacosSections(poulet.id),
     ...tacosSections(viande.id),
     ...tacosSections(mixte.id),
     ...[burger, doubleCheese, chicken].flatMap(({ id: productId }) => [
-      { productId, groupId: sauces, label: "Votre sauce (1 incluse)", minSelect: 0, maxSelect: 1, freeQuantity: 1, sortOrder: 0 },
-      { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 4, freeQuantity: 0, sortOrder: 1 },
+      { productId, groupId: sauces, label: "Votre sauce (1 incluse)", minSelect: 0, maxSelect: 1, included: true, sortOrder: 0 },
+      { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 4, included: false, sortOrder: 1 },
     ]),
   ]);
 

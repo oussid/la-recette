@@ -1,0 +1,1 @@
+ALTER TABLE "product_modifier_section" DROP COLUMN "free_quantity";

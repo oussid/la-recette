@@ -21,7 +21,7 @@ const section = (rules: Partial<PricingSection> = {}): PricingSection => ({
   label: "Sauces",
   minSelect: 0,
   maxSelect: 1,
-  freeQuantity: 0,
+  included: false,
   maxPerOption: 1,
   options,
   ...rules,
@@ -41,10 +41,6 @@ describe("sectionHint", () => {
     expect(sectionHint(section({ maxSelect: 5, maxPerOption: 2 }))).toBe("Jusqu'à 5 articles");
   });
 
-  it("mentions included units when only some picks are free", () => {
-    expect(sectionHint(section({ minSelect: 2, maxSelect: 3, freeQuantity: 2 }))).toBe("Choisissez entre 2 et 3 articles · 2 inclus");
-    expect(sectionHint(section({ minSelect: 2, maxSelect: 2, freeQuantity: 2 }))).toBe("Choisissez 2 articles");
-  });
 });
 
 describe("optionControl", () => {
@@ -82,10 +78,10 @@ describe("isSectionMet / isSectionFull", () => {
 });
 
 describe("optionPriceLabel", () => {
-  it("shows the surcharge unless it's free or always included", () => {
+  it("shows the surcharge unless the option is free or the section included", () => {
     expect(optionPriceLabel(section(), options[0])).toBe(`+${formatMAD(300)}`);
     expect(optionPriceLabel(section(), options[2])).toBe("");
-    expect(optionPriceLabel(section({ maxSelect: 2, freeQuantity: 2 }), options[0])).toBe("");
+    expect(optionPriceLabel(section({ included: true }), options[0])).toBe("");
   });
 });
 
