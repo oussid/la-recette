@@ -18,7 +18,7 @@ export default async function DealsPage() {
   return (
     <AdminPage
       title="Offres"
-      description="Les menus à prix fixe, avec leurs dates de validité."
+      description="Les menus à prix réduit, avec leurs dates de validité."
       actions={
         <Button asChild>
           <Link href="/admin/deals/new">
@@ -32,7 +32,7 @@ export default async function DealsPage() {
         deals={deals.map((d) => ({
           id: d.id,
           name: d.name,
-          price: d.price,
+          discountPercent: d.discountPercent,
           imagePublicId: d.imagePublicId,
           isActive: d.isActive,
           schedule: dealSchedule(d, now),

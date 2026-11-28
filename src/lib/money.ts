@@ -19,3 +19,8 @@ export function parseMAD(input: string): number {
 export function centimesToInput(centimes: number): string {
   return (centimes / 100).toFixed(2);
 }
+
+/** 20 → "−20 %" (French spacing: narrow no-break space before the sign). */
+export function formatDiscount(percent: number): string {
+  return `−${percent} %`;
+}

@@ -17,7 +17,3 @@ export function modifierSummary(modifiers: readonly Modifier[]): string[] {
   }
   return [...bySection].map(([label, picks]) => `${label} : ${picks.join(", ")}`);
 }
-
-/** A deal component's price is its slot upcharge plus its paid modifiers: this is the upcharge alone. */
-export const componentUpcharge = (c: { unitPrice: number; modifiers: readonly Modifier[] }) =>
-  c.unitPrice - c.modifiers.reduce((sum, m) => sum + m.chargedPrice, 0);

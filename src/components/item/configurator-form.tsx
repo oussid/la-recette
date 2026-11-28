@@ -21,12 +21,15 @@ const SHAKE: Keyframe[] = [0, -6, 6, -4, 4, 0].map((x) => ({ transform: `transla
  */
 export function ConfiguratorForm({
   unitPrice,
+  originalUnitPrice = unitPrice,
   blocker,
   unavailable,
   onAdd,
   children,
 }: {
   unitPrice: number;
+  /** The unit price without a deal's reduction: shown struck through when higher. */
+  originalUnitPrice?: number;
   blocker: Blocker | null;
   /** Why the item can't be ordered at all; disables the button. */
   unavailable?: string;
@@ -63,7 +66,18 @@ export function ConfiguratorForm({
           {attempted && blocker?.message}
         </p>
         <Button type="submit" size="lg" disabled={unavailable !== undefined}>
-          <span className="tabular-nums">{unavailable ?? `Ajouter ${quantity} pour ${formatMAD(unitPrice * quantity)}`}</span>
+          {unavailable ?? (
+            <span className="tabular-nums">
+              Ajouter {quantity} pour{" "}
+              {originalUnitPrice > unitPrice && (
+                <s className="font-normal opacity-60">
+                  <span className="sr-only">au lieu de </span>
+                  {formatMAD(originalUnitPrice * quantity)}
+                </s>
+              )}{" "}
+              {formatMAD(unitPrice * quantity)}
+            </span>
+          )}
         </Button>
       </BottomBar>
     </form>

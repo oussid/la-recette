@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priceDeal, priceProduct, type PricingDeal, type PricingProduct } from "../pricing";
+import { dealPriceRange, discountedPrice, priceDeal, priceProduct, type PricingDeal, type PricingProduct } from "../pricing";
 
 const sauces = [
   { id: "algerienne", name: "Algérienne", price: 500, isAvailable: true },
@@ -70,25 +70,57 @@ describe("priceProduct", () => {
   });
 });
 
+describe("discountedPrice", () => {
+  it("takes the percentage off and rounds down to the whole MAD", () => {
+    expect(discountedPrice(4500, 20)).toBe(3600);
+    expect(discountedPrice(4500, 15)).toBe(3800); // 38,25 → 38
+    expect(discountedPrice(1250, 10)).toBe(1100); // 11,25 → 11
+    expect(discountedPrice(0, 50)).toBe(0);
+  });
+});
+
+describe("dealPriceRange", () => {
+  it("spans the cheapest to the dearest combination", () => {
+    expect(dealPriceRange(20, [[5000, 4500], [1500, 1000]])).toEqual({
+      min: { original: 5500, price: 4400 },
+      max: { original: 6500, price: 5200 },
+      fixed: false,
+    });
+  });
+
+  it("is fixed when every slot has one price", () => {
+    expect(dealPriceRange(10, [[4500, 4500], [1200]])?.fixed).toBe(true);
+  });
+
+  it("is null when a slot has nothing to order", () => {
+    expect(dealPriceRange(10, [[4500], []])).toBeNull();
+    expect(dealPriceRange(10, [])).toBeNull();
+  });
+});
+
 describe("priceDeal", () => {
   const drink: PricingProduct = { id: "coke", name: "Coke", basePrice: 1200, isAvailable: true, sections: [] };
   const deal: PricingDeal = {
     id: "menu",
     name: "Menu Tacos",
-    price: 6900,
+    discountPercent: 20,
     slots: [
-      { id: "main", name: "Main", products: [{ productId: "tacos", extraPrice: 0 }] },
-      { id: "drink", name: "Drink", products: [{ productId: "coke", extraPrice: 300 }] },
+      { id: "main", name: "Main", products: [{ productId: "tacos" }] },
+      { id: "drink", name: "Drink", products: [{ productId: "coke" }] },
     ],
   };
   const products = new Map([["tacos", tacos], ["coke", drink]]);
 
-  it("prices fixed deal + upcharges + paid modifiers, ignoring component base prices", () => {
+  it("reduces each product's base price; paid modifiers stay full price", () => {
     const r = priceDeal(deal, [
       { slotId: "main", productId: "tacos", selections: [sel("size", "l")] },
       { slotId: "drink", productId: "coke", selections: [] },
     ], products);
-    expect(r.ok && r.value.unitPrice).toBe(6900 + 1000 + 300);
+    if (!r.ok) throw new Error(r.error);
+    // Tacos 45 → 36, + size L 10; Coke 12 → 9,60 → 9.
+    expect(r.value.components.map((c) => [c.unitPrice, c.originalPrice])).toEqual([[3600 + 1000, 4500 + 1000], [900, 1200]]);
+    expect(r.value.unitPrice).toBe(5500);
+    expect(r.value.originalUnitPrice).toBe(6700);
   });
 
   it("rejects missing slots, disallowed products and duplicates", () => {
@@ -106,7 +138,7 @@ describe("priceDeal", () => {
   it("previews an incomplete deal when asked to", () => {
     const partial = [{ slotId: "drink", productId: "coke", selections: [] }];
     const r = priceDeal(deal, partial, products, { requireComplete: false });
-    expect(r.ok && r.value.unitPrice).toBe(6900 + 300);
+    expect(r.ok && [r.value.unitPrice, r.value.originalUnitPrice]).toEqual([900, 1200]);
     expect(priceDeal(deal, partial, products).ok).toBe(false);
   });
 });

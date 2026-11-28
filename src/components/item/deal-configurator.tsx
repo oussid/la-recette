@@ -2,10 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { DiscountedPrice } from "@/components/discounted-price";
 import { cart } from "@/lib/cart-store";
 import { menuItemHref } from "@/lib/menu";
-import { formatMAD } from "@/lib/money";
-import { priceDeal, type DealChoice } from "@/lib/pricing";
+import { dealPriceRange, dealSlotPrices, discountedPrice, priceDeal, type DealChoice, type PricePair } from "@/lib/pricing";
 import { describeSelections } from "@/lib/selections";
 import type { MenuDeal } from "@/server/services/menu";
 import { ConfiguratorForm, type Blocker } from "./configurator-form";
@@ -28,12 +28,20 @@ function initialChoices(deal: MenuDeal, products: Map<string, MenuDeal["products
   );
 }
 
+/** The least the slots still to choose will add: the price shown starts at the deal's "from" price, not 0. */
+function pendingFloor(deal: MenuDeal, products: Map<string, MenuDeal["products"][number]>, choices: Choices): PricePair {
+  const pending = deal.slots.filter((s) => !choices[s.id]);
+  const range = pending.length ? dealPriceRange(deal.discountPercent, dealSlotPrices({ ...deal, slots: pending }, products)) : null;
+  return range?.min ?? { original: 0, price: 0 };
+}
+
 export function DealConfigurator({ deal }: { deal: MenuDeal }) {
   const router = useRouter();
   const products = new Map(deal.products.map((p) => [p.id, p]));
   const [choices, setChoices] = useState(() => initialChoices(deal, products));
   const list = deal.slots.flatMap((s) => (choices[s.id] ? [choices[s.id]] : []));
   const preview = priceDeal(deal, list, products, { requireComplete: false });
+  const floor = pendingFloor(deal, products, choices);
 
   const setChoice = (slotId: string, choice: Omit<DealChoice, "slotId">) =>
     setChoices((c) => ({ ...c, [slotId]: { slotId, ...choice } }));
@@ -51,7 +59,8 @@ export function DealConfigurator({ deal }: { deal: MenuDeal }) {
 
   return (
     <ConfiguratorForm
-      unitPrice={preview.ok ? preview.value.unitPrice : 0}
+      unitPrice={preview.ok ? preview.value.unitPrice + floor.price : 0}
+      originalUnitPrice={preview.ok ? preview.value.originalUnitPrice + floor.original : 0}
       unavailable={preview.ok ? undefined : preview.error}
       blocker={blocker()}
       onAdd={(quantity) => {
@@ -77,10 +86,16 @@ export function DealConfigurator({ deal }: { deal: MenuDeal }) {
         return (
           <div key={slot.id}>
             <OptionSection id={slotDomId(slot.id)} title={slot.name} hint="1 au choix" required met={!!chosen}>
-              {slot.products.map(({ productId, extraPrice }) => {
+              {slot.products.map(({ productId }) => {
                 const p = products.get(productId)!;
                 return (
-                  <OptionRow key={p.id} name={p.name} price={extraPrice > 0 ? `+${formatMAD(extraPrice)}` : ""} disabled={!p.isAvailable} tappable>
+                  <OptionRow
+                    key={p.id}
+                    name={p.name}
+                    price={<DiscountedPrice price={discountedPrice(p.basePrice, deal.discountPercent)} original={p.basePrice} className="font-medium text-foreground" />}
+                    disabled={!p.isAvailable}
+                    tappable
+                  >
                     <ChoiceInput
                       type="radio"
                       name={slotDomId(slot.id)}

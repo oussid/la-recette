@@ -2,13 +2,14 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { CloudImage } from "@/components/cloud-image";
 import { CollapsingHeader } from "@/components/collapsing-header";
+import { DiscountedPrice } from "@/components/discounted-price";
 import { ActionPill } from "@/components/header-bar";
 import { CloseIcon } from "@/components/icons";
 import { HeaderActions } from "@/components/layout/header-actions";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/button";
-import { menuItemHref } from "@/lib/menu";
+import { menuItemHref, type DealPricing } from "@/lib/menu";
 import { formatMAD } from "@/lib/money";
 import { ImageLightbox } from "./image-lightbox";
 
@@ -16,7 +17,10 @@ export type ItemSummary = {
   type: "product" | "deal";
   id: string;
   name: string;
+  /** For a deal, its cheapest combination after the reduction. */
   price: number;
+  /** Set for deals only. */
+  deal?: DealPricing;
   description: string | null;
   imagePublicId: string | null;
 };
@@ -71,16 +75,22 @@ function ItemHero({ item: { name, imagePublicId } }: { item: ItemSummary }) {
   );
 }
 
-function ItemIntro({ item: { type, name, price, description } }: { item: ItemSummary }) {
+function ItemIntro({ item: { name, price, deal, description } }: { item: ItemSummary }) {
   return (
     <div className="mx-auto max-w-2xl px-4 pt-5">
-      {type === "deal" && (
+      {deal && (
         <Badge variant="brand" className="mb-2">
           Offre
         </Badge>
       )}
       <h1 className="text-2xl font-bold leading-tight tracking-tight">{name}</h1>
-      <p className="mt-1.5 text-lg font-semibold tabular-nums">{formatMAD(price)}</p>
+      <p className="mt-1.5 text-lg font-semibold tabular-nums">
+        {deal ? (
+          <DiscountedPrice price={price} original={deal.originalPrice} percent={deal.percent} from={deal.from} />
+        ) : (
+          formatMAD(price)
+        )}
+      </p>
       {description && <p className="mt-2 whitespace-pre-line leading-snug text-muted-foreground">{description}</p>}
     </div>
   );

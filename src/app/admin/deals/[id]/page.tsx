@@ -19,7 +19,13 @@ export default async function DealEditPage({ params }: PageProps<"/admin/deals/[
   const rank = new Map(categories.map((c, i) => [c.id, i]));
   const pickable = products
     .toSorted((a, b) => (rank.get(a.categoryId) ?? 0) - (rank.get(b.categoryId) ?? 0))
-    .map((p) => ({ id: p.id, name: p.name, categoryName: p.category.name }));
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      categoryName: p.category.name,
+      basePrice: p.basePrice,
+      orderable: p.isActive && p.isAvailable && p.category.isActive,
+    }));
 
   return (
     <AdminPage

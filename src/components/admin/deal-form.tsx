@@ -1,19 +1,23 @@
 "use client";
 
 import { useState } from "react";
+import { DiscountBadge, DiscountedPrice } from "@/components/discounted-price";
 import { ArrowDownIcon, ArrowUpIcon, CloseIcon, PlusIcon, TrashIcon } from "@/components/icons";
+import { Badge } from "@/components/ui/badge";
 import { Button, IconButton } from "@/components/ui/button";
 import { dealSchedule } from "@/lib/menu";
+import { dealPriceRange, discountedPrice } from "@/lib/pricing";
+import { cn } from "@/lib/utils";
 import { dealInput, type DealInput } from "@/lib/validators/menu";
 import { deleteDealAction, saveDealAction } from "@/server/actions/admin";
 import { DealScheduleBadge } from "./deal-schedule";
+import { DealPriceSummary, DiscountPicker } from "./discount-picker";
 import {
   DateTimeInput,
   EntityForm,
   FormSection,
   GroupError,
   ImageUpload,
-  MoneyInput,
   NumberInput,
   SlugInput,
   TextArea,
@@ -30,7 +34,7 @@ type Deal = Omit<DealInput, "image" | "startsAt" | "endsAt" | "slots"> & {
   imagePublicId: string | null;
   startsAt: Date | null;
   endsAt: Date | null;
-  slots: { id: string; name: string; sortOrder: number; products: { productId: string; extraPrice: number }[] }[];
+  slots: { id: string; name: string; sortOrder: number; products: { productId: string }[] }[];
 };
 
 const blankSlot = (): Slot => ({ name: "", sortOrder: 0, products: [] });
@@ -40,7 +44,7 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
     name: deal?.name ?? "",
     slug: deal?.slug,
     description: deal?.description ?? "",
-    price: deal?.price ?? 0,
+    discountPercent: deal?.discountPercent ?? 20,
     isActive: deal?.isActive ?? true,
     sortOrder: deal?.sortOrder ?? 0,
     startsAt: deal?.startsAt ?? null,
@@ -49,13 +53,25 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
       id,
       name,
       sortOrder,
-      products: products.map(({ productId, extraPrice }) => ({ productId, extraPrice })),
+      products: products.map(({ productId }) => ({ productId })),
     })) ?? [blankSlot()],
   });
   const slots = useListField(data.slots, (v) => set("slots", v));
   const [dated, setDated] = useState(Boolean(deal?.startsAt || deal?.endsAt));
   const startsAt = (data.startsAt as Date | null) ?? null;
   const endsAt = (data.endsAt as Date | null) ?? null;
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const percent = data.discountPercent;
+  // Priced like the menu: only what the customer can actually pick counts.
+  const range = dealPriceRange(
+    percent,
+    data.slots.map((slot) =>
+      slot.products.flatMap(({ productId }) => {
+        const p = byId.get(productId);
+        return p?.orderable ? [p.basePrice] : [];
+      }),
+    ),
+  );
 
   return (
     <EntityForm
@@ -86,9 +102,17 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
     >
       <FormSection title="Informations">
         <TextInput label="Nom" name="name" value={data.name} onChange={(v) => set("name", v)} required placeholder="ex. Menu Maxi" />
-        <MoneyInput label="Prix de l'offre" name="price" hint="Avant les suppléments éventuels des produits choisis." value={data.price} onChange={(v) => set("price", v)} />
         <TextArea label="Description" name="description" placeholder="Ce que comprend l'offre" value={data.description} onChange={(v) => set("description", v)} />
         <SlugInput value={data.slug} onChange={(v) => set("slug", v)} from={data.name} prefix="/deal/" />
+      </FormSection>
+
+      <FormSection
+        title="Réduction"
+        description="Appliquée au prix de chaque produit choisi. Les suppléments payants restent au prix normal."
+        action={<DiscountBadge percent={percent} className="px-2.5 py-1 text-sm" />}
+      >
+        <DiscountPicker value={percent} onChange={(v) => set("discountPercent", v)} />
+        <DealPriceSummary percent={percent} range={range} />
       </FormSection>
 
       <FormSection title="Période" action={dated && <DealScheduleBadge schedule={dealSchedule({ startsAt, endsAt })} />}>
@@ -112,7 +136,7 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
         )}
       </FormSection>
 
-      <FormSection title="Choix du menu" description="Pour chaque étape, le client choisit un des produits proposés.">
+      <FormSection title="Choix du menu" description="Pour chaque étape, le client choisit un des produits proposés, au prix réduit.">
         {data.slots.map((slot, i) => (
           <SlotEditor
             key={slots.keys[i]}
@@ -120,6 +144,8 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
             index={i}
             count={data.slots.length}
             products={products}
+            byId={byId}
+            percent={percent}
             onChange={(patch) => slots.update(i, patch)}
             onRemove={() => slots.remove(i)}
             onMove={(delta) => slots.move(i, delta)}
@@ -135,12 +161,14 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
   );
 }
 
-/** One step of the deal ("Votre boisson"): its title and the products offered, each with an optional supplement. */
+/** One step of the deal ("Votre boisson"): its title and the products offered, each at its reduced price. */
 function SlotEditor({
   slot,
   index,
   count,
   products,
+  byId,
+  percent,
   onChange,
   onRemove,
   onMove,
@@ -149,19 +177,18 @@ function SlotEditor({
   index: number;
   count: number;
   products: PickableProduct[];
+  byId: ReadonlyMap<string, PickableProduct>;
+  percent: number;
   onChange: (patch: Partial<Slot>) => void;
   onRemove: () => void;
   onMove: (delta: -1 | 1) => void;
 }) {
   const [picking, setPicking] = useState(slot.products.length === 0);
   const path = `slots.${index}`;
-  const byId = new Map(products.map((p) => [p.id, p]));
-  const chosen = slot.products.map((sp, j) => ({ ...sp, j, product: byId.get(sp.productId) }));
+  const chosen = slot.products.map((sp) => ({ ...sp, product: byId.get(sp.productId) }));
 
   const toggle = (productId: string, on: boolean) =>
-    onChange({
-      products: on ? [...slot.products, { productId, extraPrice: 0 }] : slot.products.filter((p) => p.productId !== productId),
-    });
+    onChange({ products: on ? [...slot.products, { productId }] : slot.products.filter((p) => p.productId !== productId) });
 
   return (
     <div className="rounded-xl border border-border">
@@ -185,21 +212,20 @@ function SlotEditor({
           <p className="text-sm font-semibold">Produits proposés</p>
           {chosen.length > 0 && (
             <ul className="divide-y divide-border rounded-xl ring-1 ring-border">
-              {chosen.map(({ productId, extraPrice, j, product }) => (
-                <li key={productId} className="flex items-center gap-3 py-2 pl-4 pr-2">
+              {chosen.map(({ productId, product }) => (
+                <li key={productId} className={cn("flex items-center gap-3 py-2 pl-4 pr-2", product && !product.orderable && "text-muted-foreground")}>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate font-medium">{product?.name ?? "Produit supprimé"}</span>
                     {product && <span className="block truncate text-xs text-muted-foreground">{product.categoryName}</span>}
                   </span>
-                  <div className="w-32 shrink-0">
-                    <MoneyInput
-                      label={`Supplément pour ${product?.name ?? "ce produit"}`}
-                      hideLabel
-                      name={`${path}.products.${j}.extraPrice`}
-                      value={extraPrice ?? 0}
-                      onChange={(v) => onChange({ products: slot.products.map((sp) => (sp.productId === productId ? { ...sp, extraPrice: v } : sp)) })}
+                  {product && !product.orderable && <Badge>Indisponible</Badge>}
+                  {product && (
+                    <DiscountedPrice
+                      price={discountedPrice(product.basePrice, percent)}
+                      original={product.basePrice}
+                      className="shrink-0 flex-col items-end gap-0 text-sm font-semibold sm:flex-row sm:items-baseline sm:gap-x-1.5"
                     />
-                  </div>
+                  )}
                   <IconButton label={`Retirer ${product?.name ?? "ce produit"}`} size="icon-sm" onClick={() => toggle(productId, false)} className="text-muted-foreground hover:text-destructive">
                     <CloseIcon className="size-4" />
                   </IconButton>
@@ -207,7 +233,6 @@ function SlotEditor({
               ))}
             </ul>
           )}
-          {chosen.length > 0 && <p className="text-xs text-muted-foreground">Le montant est le supplément payé en choisissant ce produit (0 = sans supplément).</p>}
           <GroupError name={`${path}.products`} />
           {picking ? (
             <ProductPicker products={products} selected={new Set(slot.products.map((p) => p.productId))} onToggle={toggle} onDone={() => setPicking(false)} />

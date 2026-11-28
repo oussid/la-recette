@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { DiscountBadge } from "@/components/discounted-price";
 import { DealsIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
 import type { DealSchedule } from "@/lib/menu";
-import { formatMAD } from "@/lib/money";
 import { DealScheduleBadge } from "./deal-schedule";
 import { EntityList, EntityRow, metaLine } from "./list/entity-row";
 import { ListEmpty, NoResults } from "./list/list-empty";
@@ -16,7 +16,7 @@ import { matchesVisibility, useListQuery, visibilityChips, type VisibilityFilter
 export type DealListItem = {
   id: string;
   name: string;
-  price: number;
+  discountPercent: number;
   imagePublicId: string | null;
   isActive: boolean;
   /** Computed on the server, for the time of the request. */
@@ -68,11 +68,12 @@ export function DealList({ deals }: { deals: DealListItem[] }) {
               title={d.name}
               badges={
                 <>
+                  <DiscountBadge percent={d.discountPercent} />
                   {!d.isActive && <Badge>Masquée</Badge>}
                   <DealScheduleBadge schedule={d.schedule} />
                 </>
               }
-              meta={metaLine(formatMAD(d.price), d.range)}
+              meta={metaLine("Sur chaque produit choisi", d.range)}
               trailing={<VisibilitySwitch entity="deal" id={d.id} name={d.name} isActive={d.isActive} />}
             />
           ))}

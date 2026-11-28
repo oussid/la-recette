@@ -64,7 +64,7 @@ const rowClass =
   "-mx-2 flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors aria-disabled:opacity-40";
 
 /**
- * A choice row: name with its surcharge below, control on the right. `label` rows are
+ * A choice row: name with its price below (a surcharge, or a deal's reduced price), control on the right. `label` rows are
  * fully tappable (radio/checkbox); stepper rows aren't, their buttons are the targets.
  */
 export function OptionRow({
@@ -75,7 +75,7 @@ export function OptionRow({
   children: control,
 }: {
   name: string;
-  price?: string;
+  price?: ReactNode;
   disabled: boolean;
   tappable?: boolean;
   children: ReactNode;

@@ -12,17 +12,21 @@ const product = (slug: string, extra: Partial<{ isAvailable: boolean; descriptio
   isAvailable: true,
   ...extra,
 });
-const deal = (slug: string, schedule: { isActive?: boolean; startsAt?: Date | null; endsAt?: Date | null } = {}) => ({
+const deal = (
+  slug: string,
+  extra: { isActive?: boolean; startsAt?: Date | null; endsAt?: Date | null; slotPrices?: number[][] } = {},
+) => ({
   id: `id-${slug}`,
   slug,
   name: slug,
   description: null,
   imagePublicId: null,
-  price: 5900,
+  discountPercent: 20,
+  slotPrices: [[4500], [1500]],
   isActive: true,
   startsAt: null,
   endsAt: null,
-  ...schedule,
+  ...extra,
 });
 
 describe("isDealLive", () => {
@@ -44,7 +48,21 @@ describe("toMenuSections", () => {
     const sections = toMenuSections({ categories, deals: [deal("menu"), deal("old", { endsAt: new Date("2026-01-01") })] }, now);
     expect(sections.map((s) => s.id)).toEqual([DEALS_SECTION_ID, "c-tacos"]);
     expect(sections[0].items.map((i) => i.href)).toEqual(["/deal/menu"]);
-    expect(sections[0].items[0]).toMatchObject({ isDeal: true, isAvailable: true, price: 5900 });
+    expect(sections[0].items[0]).toMatchObject({
+      isAvailable: true,
+      price: 4800,
+      deal: { originalPrice: 6000, percent: 20, from: false },
+    });
+  });
+
+  it("prices a deal from its cheapest combination when choices vary", () => {
+    const [offers] = toMenuSections({ categories, deals: [deal("menu", { slotPrices: [[5000, 4500], [1500, 1000]] })] }, now);
+    expect(offers.items[0]).toMatchObject({ price: 4400, deal: { originalPrice: 5500, from: true } });
+  });
+
+  it("drops a deal with a slot left with nothing to order", () => {
+    const sections = toMenuSections({ categories, deals: [deal("menu", { slotPrices: [[4500], []] })] }, now);
+    expect(sections.map((s) => s.id)).toEqual(["c-tacos"]);
   });
 
   it("omits the deals section when nothing is live", () => {

@@ -1,9 +1,12 @@
 import { relations, sql } from "drizzle-orm";
-import { check, index, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { id, imageColumns, isActive, money, sortOrder, timestamps } from "./_shared";
+import { check, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { id, imageColumns, isActive, sortOrder, timestamps } from "./_shared";
 import { product } from "./menu";
 
-/** Combo bundle: fixed price, customer picks one product per slot. */
+/**
+ * Combo bundle: the customer picks one product per slot and each is sold `discountPercent`
+ * off its own base price (paid extras stay full price).
+ */
 export const deal = pgTable(
   "deal",
   {
@@ -11,7 +14,7 @@ export const deal = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull().unique(),
     description: text("description"),
-    price: money("price"),
+    discountPercent: integer("discount_percent").notNull().default(10),
     ...imageColumns(),
     startsAt: timestamp("starts_at", { withTimezone: true }),
     endsAt: timestamp("ends_at", { withTimezone: true }),
@@ -19,7 +22,7 @@ export const deal = pgTable(
     isActive: isActive(),
     ...timestamps(),
   },
-  (t) => [check("deal_price_positive", sql`${t.price} >= 0`)],
+  (t) => [check("deal_discount_percent_range", sql`${t.discountPercent} BETWEEN 1 AND 90`)],
 );
 
 export const dealSlot = pgTable(
@@ -44,12 +47,8 @@ export const dealSlotProduct = pgTable(
     productId: uuid("product_id")
       .notNull()
       .references(() => product.id, { onDelete: "cascade" }),
-    extraPrice: money("extra_price"),
   },
-  (t) => [
-    primaryKey({ columns: [t.slotId, t.productId] }),
-    check("dsp_extra_price_positive", sql`${t.extraPrice} >= 0`),
-  ],
+  (t) => [primaryKey({ columns: [t.slotId, t.productId] })],
 );
 
 export const dealRelations = relations(deal, ({ many }) => ({ slots: many(dealSlot) }));

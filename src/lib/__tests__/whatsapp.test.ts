@@ -10,6 +10,7 @@ const water: PricedLine = {
   refId: "p0",
   name: "Eau 50cl",
   unitPrice: 600,
+  originalUnitPrice: 600,
   quantity: 1,
   lineTotal: 600,
   modifiers: [],
@@ -22,6 +23,7 @@ const tacos: PricedLine = {
   refId: "p1",
   name: "Tacos Poulet",
   unitPrice: 8500,
+  originalUnitPrice: 8500,
   quantity: 2,
   lineTotal: 17000,
   modifiers: [
@@ -34,26 +36,28 @@ const tacos: PricedLine = {
   components: [],
 };
 
-// Menu 59 + tacos size L (+15) + drink upcharge 3 + paid sauce 5 = 82.
+// Menu at -20 %: tacos 36 + size L (+15) + paid sauce 5 = 56, Orangina 12 → 9; 65 in all (77 without the deal).
 const menu: PricedLine = {
   type: "deal",
   refId: "d1",
   name: "Menu Tacos",
-  unitPrice: 8200,
+  unitPrice: 6500,
+  originalUnitPrice: 7700,
   quantity: 1,
-  lineTotal: 8200,
+  lineTotal: 6500,
   modifiers: [],
   components: [
     {
       productId: "p1",
       name: "Tacos Poulet",
-      unitPrice: 2000,
+      unitPrice: 5600,
+      originalPrice: 6500,
       modifiers: [
         { sectionLabel: "Taille", optionName: "L", quantity: 1, chargedPrice: 1500 },
         { sectionLabel: "Sauces en plus", optionName: "Samouraï", quantity: 1, chargedPrice: 500 },
       ],
     },
-    { productId: "p2", name: "Orangina", unitPrice: 300, modifiers: [] },
+    { productId: "p2", name: "Orangina", unitPrice: 900, originalPrice: 1200, modifiers: [] },
   ],
 };
 
@@ -71,7 +75,7 @@ const base: OrderMessage = {
 
 describe("buildOrderMessage", () => {
   it("lists every kind of line: plain product, configured product ×2, deal with components", () => {
-    const msg = text({ ...base, lines: [water, tacos, menu], subtotal: 25800, total: 25800, notes: "Sans oignons\nInterphone 3" });
+    const msg = text({ ...base, lines: [water, tacos, menu], subtotal: 24100, total: 24100, notes: "Sans oignons\nInterphone 3" });
     expect(msg.split("\n")).toEqual([
       "*Commande n°1042*",
       "",
@@ -81,13 +85,13 @@ describe("buildOrderMessage", () => {
       "   Vos sauces (2 incluses) : Algérienne, Biggy",
       "   Sauces en plus : Harissa (+5,00 MAD)",
       "   Suppléments : Bacon ×2 (+20,00 MAD)",
-      "*1× Menu Tacos* — 82,00 MAD",
+      "*1× Menu Tacos* — 65,00 MAD",
       "   • Tacos Poulet",
       "      Taille : L (+15,00 MAD)",
       "      Sauces en plus : Samouraï (+5,00 MAD)",
-      "   • Orangina (+3,00 MAD)",
+      "   • Orangina",
       "",
-      "*Total : 258,00 MAD*",
+      "*Total : 241,00 MAD*",
       "",
       "*Livraison*",
       "Nom : Sara",
@@ -100,7 +104,7 @@ describe("buildOrderMessage", () => {
 
   it("adds up: each line's total is quantity × unit, and the lines sum to the total", () => {
     for (const l of [water, tacos, menu]) expect(l.lineTotal).toBe(l.unitPrice * l.quantity);
-    expect(water.lineTotal + tacos.lineTotal + menu.lineTotal).toBe(25800);
+    expect(water.lineTotal + tacos.lineTotal + menu.lineTotal).toBe(24100);
   });
 
   it("shows the subtotal and delivery fee only when there is a fee", () => {
@@ -168,16 +172,16 @@ describe("buildOrderMessage with the real pricing engine", () => {
   const deal: PricingDeal = {
     id: "menu",
     name: "Menu",
-    price: 5900,
+    discountPercent: 20,
     slots: [
-      { id: "main", name: "Votre tacos", products: [{ productId: "tacos", extraPrice: 0 }] },
-      { id: "drink", name: "Votre boisson", products: [{ productId: "coca", extraPrice: 300 }] },
+      { id: "main", name: "Votre tacos", products: [{ productId: "tacos" }] },
+      { id: "drink", name: "Votre boisson", products: [{ productId: "coca" }] },
     ],
   };
   const products = new Map([product, drink].map((p) => [p.id, p]));
   const sel = (sectionId: string, optionId: string, quantity = 1) => ({ sectionId, optionId, quantity });
 
-  it("prints exactly what was charged: included picks free, paid picks and deal upcharges priced", () => {
+  it("prints exactly what was charged: included picks free, paid picks priced, deal reduced", () => {
     // Algérienne is included (free), Truffe is an extra sauce (+15), Bacon ×3 = 30.
     const sauces = [sel("s", "alg"), sel("e", "truffe")];
     const p = priceProduct(product, [...sauces, sel("x", "bacon", 3)]);
@@ -185,26 +189,26 @@ describe("buildOrderMessage with the real pricing engine", () => {
     if (!p.ok || !d.ok) throw new Error("fixture should price");
 
     const lines: PricedLine[] = [
-      { type: "product", refId: "tacos", name: "Tacos", unitPrice: p.value.unitPrice, quantity: 3, lineTotal: p.value.unitPrice * 3, modifiers: p.value.modifiers, components: [] },
-      { type: "deal", refId: "menu", name: "Menu", unitPrice: d.value.unitPrice, quantity: 2, lineTotal: d.value.unitPrice * 2, modifiers: [], components: d.value.components },
+      { type: "product", refId: "tacos", name: "Tacos", unitPrice: p.value.unitPrice, originalUnitPrice: p.value.unitPrice, quantity: 3, lineTotal: p.value.unitPrice * 3, modifiers: p.value.modifiers, components: [] },
+      { type: "deal", refId: "menu", name: "Menu", unitPrice: d.value.unitPrice, originalUnitPrice: d.value.originalUnitPrice, quantity: 2, lineTotal: d.value.unitPrice * 2, modifiers: [], components: d.value.components },
     ];
     const total = lines.reduce((s, l) => s + l.lineTotal, 0);
     const msg = buildOrderMessage({ ...base, fulfilment: "pickup", address: null, lines, subtotal: total, total });
 
-    // 45 + 15 (Truffe) + 30 (bacon) = 90 each; menu 59 + 15 (Truffe) + 3 (Coca upcharge) = 77 each.
+    // 45 + 15 (Truffe) + 30 (bacon) = 90 each; menu at -20 %: tacos 36 + 15 (Truffe, full price) + Coca 9 = 60 each.
     expect(msg).toContain(
       [
         "*3× Tacos* — 270,00 MAD (3 × 90,00 MAD)",
         "   Vos sauces : Algérienne",
         "   Sauces en plus : Truffe (+15,00 MAD)",
         "   Suppléments : Bacon ×3 (+30,00 MAD)",
-        "*2× Menu* — 154,00 MAD (2 × 77,00 MAD)",
+        "*2× Menu* — 120,00 MAD (2 × 60,00 MAD)",
         "   • Tacos",
         "      Vos sauces : Algérienne",
         "      Sauces en plus : Truffe (+15,00 MAD)",
-        "   • Coca (+3,00 MAD)",
+        "   • Coca",
         "",
-        "*Total : 424,00 MAD*",
+        "*Total : 390,00 MAD*",
       ].join("\n"),
     );
   });

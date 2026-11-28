@@ -104,7 +104,7 @@ async function seedMenu() {
 
   const [menu] = await db
     .insert(s.deal)
-    .values({ name: "Menu Tacos", slug: "menu-tacos", price: MAD(59), description: "1 tacos + 1 boisson" })
+    .values({ name: "Menu Tacos", slug: "menu-tacos", discountPercent: 15, description: "1 tacos + 1 boisson" })
     .returning();
   const [main, drink] = await db
     .insert(s.dealSlot)
@@ -114,10 +114,10 @@ async function seedMenu() {
     ])
     .returning();
   await db.insert(s.dealSlotProduct).values([
-    { slotId: main.id, productId: poulet.id, extraPrice: 0 },
-    { slotId: main.id, productId: viande.id, extraPrice: MAD(5) },
-    { slotId: drink.id, productId: coca.id, extraPrice: 0 },
-    { slotId: drink.id, productId: eau.id, extraPrice: 0 },
+    { slotId: main.id, productId: poulet.id },
+    { slotId: main.id, productId: viande.id },
+    { slotId: drink.id, productId: coca.id },
+    { slotId: drink.id, productId: eau.id },
   ]);
   console.log("✓ sample menu inserted (photos: pnpm db:sample-images)");
 }

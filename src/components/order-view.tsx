@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/dates";
 import { formatMAD } from "@/lib/money";
-import { componentUpcharge, modifierSummary, surcharge } from "@/lib/order-lines";
+import { modifierSummary } from "@/lib/order-lines";
 import { FULFILMENT_LABELS, PAYMENT_LABELS } from "@/lib/order-status";
 import { RESTAURANT } from "@/lib/restaurant";
 import { plural } from "@/lib/text";
@@ -131,10 +131,7 @@ function OrderItemLine({ item }: { item: OrderDetail["items"][number] }) {
     >
       {item.children.map((c) => (
         <div key={c.id} className="mt-2 border-l-2 border-border pl-3">
-          <p className="text-sm font-medium">
-            {c.name}
-            <span className="font-normal text-muted-foreground">{surcharge(componentUpcharge(c))}</span>
-          </p>
+          <p className="text-sm font-medium">{c.name}</p>
           <LineDetails lines={modifierSummary(c.modifiers)} />
         </div>
       ))}

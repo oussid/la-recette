@@ -101,16 +101,43 @@ export async function getMenu() {
         name: true,
         slug: true,
         description: true,
-        price: true,
+        discountPercent: true,
         isActive: true,
         startsAt: true,
         endsAt: true,
         ...imageCols,
       },
+      with: {
+        slots: {
+          columns: {},
+          with: {
+            products: {
+              columns: {},
+              with: {
+                product: {
+                  columns: { basePrice: true, isActive: true, isAvailable: true },
+                  with: { category: { columns: { isActive: true } } },
+                },
+              },
+            },
+          },
+        },
+      },
     }),
   ]);
 
-  return { categories: categories.filter((c) => c.products.length > 0), deals };
+  return {
+    categories: categories.filter((c) => c.products.length > 0),
+    deals: deals.map(({ slots, ...d }) => ({
+      ...d,
+      // Base prices of what can be ordered in each slot: the menu shows the deal "from" its cheapest combination.
+      slotPrices: slots.map((s) =>
+        s.products
+          .filter(({ product: p }) => p.isActive && p.isAvailable && p.category.isActive)
+          .map(({ product: p }) => p.basePrice),
+      ),
+    })),
+  };
 }
 
 export async function getProductBySlug(slug: string): Promise<MenuProduct | null> {
@@ -169,7 +196,7 @@ export async function loadDeals(where: SQL | undefined): Promise<MenuDeal[]> {
     slug: d.slug,
     description: d.description,
     imagePublicId: d.imagePublicId,
-    price: d.price,
+    discountPercent: d.discountPercent,
     isActive: d.isActive,
     startsAt: d.startsAt,
     endsAt: d.endsAt,
@@ -178,7 +205,7 @@ export async function loadDeals(where: SQL | undefined): Promise<MenuDeal[]> {
       name: s.name,
       products: s.products
         .filter((p) => products.has(p.productId))
-        .map((p) => ({ productId: p.productId, extraPrice: p.extraPrice })),
+        .map((p) => ({ productId: p.productId })),
     })),
     products: [...products.values()].filter((p) =>
       d.slots.some((s) => s.products.some((sp) => sp.productId === p.id)),

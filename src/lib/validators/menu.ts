@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { MODIFIER_KINDS } from "@/lib/modifier-kinds";
+import { DEAL_DISCOUNT_MAX, DEAL_DISCOUNT_MIN } from "@/lib/pricing";
 import { imageInput, name, optionalText, price, slug, sortOrder, uuid } from "./common";
 
 const base = {
@@ -60,7 +61,10 @@ export type ModifierGroupInput = z.input<typeof modifierGroupInput>;
 export const dealInput = z
   .object({
     ...base,
-    price,
+    discountPercent: z
+      .int("Réduction invalide")
+      .min(DEAL_DISCOUNT_MIN, `Au moins ${DEAL_DISCOUNT_MIN} %`)
+      .max(DEAL_DISCOUNT_MAX, `${DEAL_DISCOUNT_MAX} % au maximum`),
     startsAt: z.coerce.date().nullable().optional(),
     endsAt: z.coerce.date().nullable().optional(),
     slots: z
@@ -70,7 +74,7 @@ export const dealInput = z
           name,
           sortOrder,
           products: z
-            .array(z.object({ productId: uuid, extraPrice: price.default(0) }))
+            .array(z.object({ productId: uuid }))
             .min(1, "Chaque choix doit proposer au moins un produit")
             .max(100),
         }),

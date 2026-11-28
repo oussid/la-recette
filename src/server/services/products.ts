@@ -12,7 +12,7 @@ export async function listProductsAdmin() {
   return db.query.product.findMany({
     orderBy: [asc(product.sortOrder), asc(product.name)],
     with: {
-      category: { columns: { name: true } },
+      category: { columns: { name: true, isActive: true } },
       sections: { columns: { id: true } },
     },
   });

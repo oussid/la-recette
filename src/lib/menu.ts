@@ -1,3 +1,4 @@
+import { dealPriceRange } from "./pricing";
 import { normalizeSearch } from "./text";
 
 type Schedule = { isActive: boolean; startsAt: Date | null; endsAt: Date | null };
@@ -17,16 +18,21 @@ export function dealSchedule(d: Pick<Schedule, "startsAt" | "endsAt">, now = new
   return "live";
 }
 
+/** How a deal's price reads: a reduction off `originalPrice`, "from" when choices vary it. */
+export type DealPricing = { originalPrice: number; percent: number; from: boolean };
+
 /** One row of the storefront menu: a product or a deal, display fields only. */
 export type MenuItem = {
   key: string;
   name: string;
   description: string | null;
+  /** For a deal, its cheapest combination after the reduction. */
   price: number;
   imagePublicId: string | null;
   href: string;
   isAvailable: boolean;
-  isDeal: boolean;
+  /** Set for deals only. */
+  deal: DealPricing | null;
 };
 
 export type MenuSection = { id: string; name: string; items: MenuItem[] };
@@ -34,7 +40,7 @@ export type MenuSection = { id: string; name: string; items: MenuItem[] };
 type Base = { id: string; slug: string; name: string; description: string | null; imagePublicId: string | null };
 type MenuInput = {
   categories: { slug: string; name: string; products: (Base & { basePrice: number; isAvailable: boolean })[] }[];
-  deals: (Base & Schedule & { price: number })[];
+  deals: (Base & Schedule & { discountPercent: number; slotPrices: number[][] })[];
 };
 
 /** Stable key of a menu row, also its anchor on the menu page ("/#product-…"). */
@@ -51,9 +57,21 @@ export function toMenuSections({ categories, deals }: MenuInput, now = new Date(
   const offers: MenuSection = {
     id: DEALS_SECTION_ID,
     name: "Offres",
-    items: deals
-      .filter((d) => isDealLive(d, now))
-      .map((d) => ({ ...display(d), key: menuItemKey("deal", d.id), price: d.price, href: `/deal/${d.slug}`, isAvailable: true, isDeal: true })),
+    items: deals.flatMap((d) => {
+      const range = isDealLive(d, now) && dealPriceRange(d.discountPercent, d.slotPrices);
+      // A deal with a slot left with nothing to order can't be ordered at all.
+      if (!range) return [];
+      return [
+        {
+          ...display(d),
+          key: menuItemKey("deal", d.id),
+          price: range.min.price,
+          href: `/deal/${d.slug}`,
+          isAvailable: true,
+          deal: { originalPrice: range.min.original, percent: d.discountPercent, from: !range.fixed },
+        },
+      ];
+    }),
   };
   const byCategory = categories.map((c) => ({
     id: `c-${c.slug}`,
@@ -64,7 +82,7 @@ export function toMenuSections({ categories, deals }: MenuInput, now = new Date(
       price: p.basePrice,
       href: `/product/${p.slug}`,
       isAvailable: p.isAvailable,
-      isDeal: false,
+      deal: null,
     })),
   }));
   return [offers, ...byCategory].filter((s) => s.items.length > 0);

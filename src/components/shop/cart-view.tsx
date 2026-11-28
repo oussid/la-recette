@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { DiscountedPrice } from "@/components/discounted-price";
 import { EmptyState } from "@/components/empty-state";
 import { AlertIcon, BagIcon, PlusIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
@@ -131,7 +132,11 @@ function CartLine({
       }
     >
       <p className={cn("mt-1.5 text-sm font-semibold", priceClass)}>
-        <Price value={quoted?.ok ? quoted.line.lineTotal : null} />
+        {quoted?.ok ? (
+          <DiscountedPrice price={quoted.line.lineTotal} original={quoted.line.originalUnitPrice * quoted.line.quantity} />
+        ) : (
+          <Price value={null} />
+        )}
       </p>
     </LineItem>
   );

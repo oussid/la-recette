@@ -27,8 +27,9 @@ export type PricingProduct = {
 export type PricingDeal = {
   id: string;
   name: string;
-  price: number;
-  slots: { id: string; name: string; products: { productId: string; extraPrice: number }[] }[];
+  /** Reduction applied to the base price of every product picked in the deal. */
+  discountPercent: number;
+  slots: { id: string; name: string; products: { productId: string }[] }[];
 };
 
 export type Selection = { sectionId: string; optionId: string; quantity: number };
@@ -115,8 +116,10 @@ export function priceProduct(product: PricingProduct, selections: Selection[], o
 export type PricedDealComponent = {
   productId: string;
   name: string;
-  /** Slot upcharge + paid modifiers for this component. */
+  /** Reduced base price + paid modifiers (charged in full). */
   unitPrice: number;
+  /** What the same choice costs outside the deal. */
+  originalPrice: number;
   modifiers: PricedModifier[];
 };
 
@@ -126,6 +129,8 @@ export type PricedLine = {
   refId: string;
   name: string;
   unitPrice: number;
+  /** The unit price without the deal's reduction (equals `unitPrice` for a product). Display only, not saved. */
+  originalUnitPrice: number;
   quantity: number;
   lineTotal: number;
   modifiers: PricedModifier[];
@@ -137,34 +142,94 @@ export function priceDeal(
   choices: DealChoice[],
   productsById: Map<string, PricingProduct>,
   options: PricingOptions = {},
-): Result<{ unitPrice: number; components: PricedDealComponent[] }> {
+): Result<{ unitPrice: number; originalUnitPrice: number; components: PricedDealComponent[] }> {
   const requireComplete = options.requireComplete ?? true;
   if (requireComplete && choices.length !== deal.slots.length) return fail(`${deal.name} : complétez tous les choix`);
   const choiceBySlot = new Map(choices.map((c) => [c.slotId, c]));
   if (choiceBySlot.size !== choices.length) return fail(`${deal.name} : choix en double`);
 
-  let unitPrice = deal.price;
+  let unitPrice = 0;
+  let originalUnitPrice = 0;
   const components: PricedDealComponent[] = [];
 
   for (const slot of deal.slots) {
     const choice = choiceBySlot.get(slot.id);
     if (!choice && !requireComplete) continue;
     if (!choice) return fail(`${deal.name} : « ${slot.name} » est obligatoire`);
-    const allowed = slot.products.find((p) => p.productId === choice.productId);
+    const allowed = slot.products.some((p) => p.productId === choice.productId);
     const product = productsById.get(choice.productId);
     if (!allowed || !product) return fail(`${deal.name} : choix invalide pour « ${slot.name} »`);
     if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
     const mods = priceModifiers(product, choice.selections, options);
     if (!mods.ok) return mods;
-    const componentPrice = allowed.extraPrice + mods.value.total;
-    unitPrice += componentPrice;
-    components.push({
+    const component = {
       productId: product.id,
       name: product.name,
-      unitPrice: componentPrice,
+      unitPrice: discountedPrice(product.basePrice, deal.discountPercent) + mods.value.total,
+      originalPrice: product.basePrice + mods.value.total,
       modifiers: mods.value.modifiers,
-    });
+    };
+    unitPrice += component.unitPrice;
+    originalUnitPrice += component.originalPrice;
+    components.push(component);
   }
 
-  return { ok: true, value: { unitPrice, components } };
+  return { ok: true, value: { unitPrice, originalUnitPrice, components } };
+}
+
+/* ---------------------------------------------------------------- Deal reductions */
+
+export const DEAL_DISCOUNT_MIN = 1;
+export const DEAL_DISCOUNT_MAX = 90;
+/** One-click reductions offered to the admin. */
+export const DEAL_DISCOUNT_PRESETS = [10, 15, 20, 25, 30, 40, 50] as const;
+
+/**
+ * A product's price inside a deal: `percent` off, rounded down to the whole MAD.
+ * Rounding each product (not the total) keeps the prices shown on each choice adding
+ * up to the deal's price, and never gives the customer less than the advertised reduction.
+ */
+export function discountedPrice(base: number, percent: number): number {
+  return Math.floor((base * (100 - percent)) / 10_000) * 100;
+}
+
+export type PricePair = { original: number; price: number };
+
+export type DealPriceRange = {
+  /** Cheapest product in every slot. */
+  min: PricePair;
+  /** Dearest product in every slot. */
+  max: PricePair;
+  /** Every combination costs the same: no "from" needed. */
+  fixed: boolean;
+};
+
+/** Base prices of the products that can be ordered in each of the deal's slots, for `dealPriceRange`. */
+export function dealSlotPrices(deal: PricingDeal, productsById: ReadonlyMap<string, PricingProduct>): number[][] {
+  return deal.slots.map((slot) =>
+    slot.products.flatMap(({ productId }) => {
+      const product = productsById.get(productId);
+      return product?.isAvailable ? [product.basePrice] : [];
+    }),
+  );
+}
+
+/**
+ * What a deal costs before extras, from its cheapest to its dearest combination.
+ * `slots` holds the base prices of each slot's orderable products; null when a slot
+ * has none (the deal can't be ordered).
+ */
+export function dealPriceRange(percent: number, slots: readonly (readonly number[])[]): DealPriceRange | null {
+  if (!slots.length || slots.some((prices) => !prices.length)) return null;
+  const pair = (pick: (prices: readonly number[]) => number): PricePair =>
+    slots.reduce<PricePair>(
+      (sum, prices) => {
+        const base = pick(prices);
+        return { original: sum.original + base, price: sum.price + discountedPrice(base, percent) };
+      },
+      { original: 0, price: 0 },
+    );
+  const min = pair((p) => Math.min(...p));
+  const max = pair((p) => Math.max(...p));
+  return { min, max, fixed: min.price === max.price && min.original === max.original };
 }

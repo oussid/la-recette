@@ -1,5 +1,5 @@
 import { formatMAD } from "@/lib/money";
-import { componentUpcharge, modifierSummary, surcharge } from "@/lib/order-lines";
+import { modifierSummary } from "@/lib/order-lines";
 import { FULFILMENT_LABELS, PAYMENT_LABELS, type Fulfilment } from "@/lib/order-status";
 import type { PricedLine, PricedModifier } from "@/lib/pricing";
 
@@ -23,7 +23,7 @@ function itemLines(l: PricedLine): string[] {
   const price = l.quantity > 1 ? `${formatMAD(l.lineTotal)} (${l.quantity} × ${formatMAD(l.unitPrice)})` : formatMAD(l.lineTotal);
   const out = [`*${l.quantity}× ${l.name}* — ${price}`, ...modifierLines(l.modifiers, "   ")];
   for (const c of l.components) {
-    out.push(`   • ${c.name}${surcharge(componentUpcharge(c))}`, ...modifierLines(c.modifiers, "      "));
+    out.push(`   • ${c.name}`, ...modifierLines(c.modifiers, "      "));
   }
   return out;
 }

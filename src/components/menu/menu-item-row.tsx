@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DiscountedPrice } from "@/components/discounted-price";
 import { PlusIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -24,12 +25,16 @@ export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <h3 className="line-clamp-2 text-base font-medium leading-snug">{item.name}</h3>
-          <p className="shrink-0 whitespace-nowrap text-sm tabular-nums">{formatMAD(item.price)}</p>
+          {!item.deal && <p className="shrink-0 whitespace-nowrap text-sm tabular-nums">{formatMAD(item.price)}</p>}
         </div>
-        {item.isDeal && (
-          <Badge variant="brand" className="mt-1.5 self-start">
-            Offre
-          </Badge>
+        {item.deal && (
+          <DiscountedPrice
+            price={item.price}
+            original={item.deal.originalPrice}
+            percent={item.deal.percent}
+            from={item.deal.from}
+            className="mt-1 text-sm font-semibold"
+          />
         )}
         {item.description && <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-muted-foreground">{item.description}</p>}
 

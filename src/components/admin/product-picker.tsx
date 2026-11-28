@@ -3,10 +3,18 @@
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { formatMAD } from "@/lib/money";
 import { SearchField } from "./list/list-toolbar";
 import { useListQuery } from "./list/use-list-query";
 
-export type PickableProduct = { id: string; name: string; categoryName: string };
+export type PickableProduct = {
+  id: string;
+  name: string;
+  categoryName: string;
+  basePrice: number;
+  /** Shown on the menu and in stock: the customer can pick it. */
+  orderable: boolean;
+};
 
 /**
  * Tick products to offer, from a searchable list grouped by category. Inline (no dialog),
@@ -68,7 +76,8 @@ function PickRow({ product, checked, onChange }: { product: PickableProduct; che
     <li>
       <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/60">
         <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
-        <span className="font-medium">{product.name}</span>
+        <span className="flex-1 font-medium">{product.name}</span>
+        <span className="text-sm tabular-nums text-muted-foreground">{product.orderable ? formatMAD(product.basePrice) : "Indisponible"}</span>
       </label>
     </li>
   );
