@@ -11,15 +11,15 @@ export default function CartPage() {
   if (!lines.length) {
     return (
       <div className="space-y-3 text-center">
-        <p>Your cart is empty.</p>
-        <ButtonLink href="/">Browse the menu</ButtonLink>
+        <p>Votre panier est vide.</p>
+        <ButtonLink href="/">Voir la carte</ButtonLink>
       </div>
     );
   }
 
   return (
     <div className="space-y-3">
-      <h1>Cart</h1>
+      <h1>Panier</h1>
       {lines.map((l, i) => {
         const q = quote?.lines[i];
         return (
@@ -34,19 +34,19 @@ export default function CartPage() {
               <Button variant="secondary" onClick={() => cart.setQuantity(l.key, l.quantity - 1)}>−</Button>
               <span>{l.quantity}</span>
               <Button variant="secondary" onClick={() => cart.setQuantity(l.key, l.quantity + 1)}>+</Button>
-              <Button variant="secondary" className="ml-auto" onClick={() => cart.setQuantity(l.key, 0)}>Remove</Button>
+              <Button variant="secondary" className="ml-auto" onClick={() => cart.setQuantity(l.key, 0)}>Retirer</Button>
             </div>
           </Card>
         );
       })}
       <ErrorText>{error}</ErrorText>
       <div className="flex items-center justify-between font-semibold">
-        <span>Subtotal</span>
+        <span>Sous-total</span>
         <span>{quote ? formatMAD(quote.subtotal) : "…"}</span>
       </div>
-      {quote && !quote.valid && <ErrorText>Remove unavailable items to continue.</ErrorText>}
+      {quote && !quote.valid && <ErrorText>Retirez les articles indisponibles pour continuer.</ErrorText>}
       <ButtonLink href="/checkout" className={`w-full ${quote?.valid ? "" : "pointer-events-none opacity-50"}`}>
-        Checkout
+        Commander
       </ButtonLink>
     </div>
   );

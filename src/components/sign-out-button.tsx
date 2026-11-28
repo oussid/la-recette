@@ -15,7 +15,7 @@ export function SignOutButton() {
         router.refresh();
       }}
     >
-      Sign out
+      Se déconnecter
     </button>
   );
 }

@@ -14,7 +14,7 @@ export default async function MenuPage() {
     <div className="space-y-6">
       {liveDeals.length > 0 && (
         <section className="space-y-2">
-          <h2>Deals</h2>
+          <h2>Offres</h2>
           <div className="flex snap-x gap-3 overflow-x-auto pb-2">
             {liveDeals.map((d) => (
               <Link key={d.id} href={`/deal/${d.slug}`} className="w-56 shrink-0 snap-start">
@@ -47,7 +47,7 @@ export default async function MenuPage() {
                 <div className="flex-1">
                   <p className="font-semibold">{p.name}</p>
                   {p.description && <p className="line-clamp-2 text-sm text-neutral-500">{p.description}</p>}
-                  <p className="text-sm font-semibold">{p.isAvailable ? formatMAD(p.basePrice) : "Sold out"}</p>
+                  <p className="text-sm font-semibold">{p.isAvailable ? formatMAD(p.basePrice) : "Épuisé"}</p>
                 </div>
                 <CloudImage publicId={p.imagePublicId} alt={p.name} width={96} height={96} sizes="96px" className="h-24 w-24 rounded-lg" />
               </Card>
@@ -56,7 +56,7 @@ export default async function MenuPage() {
         </section>
       ))}
 
-      {categories.length === 0 && <p className="text-neutral-500">The menu is empty for now.</p>}
+      {categories.length === 0 && <p className="text-neutral-500">La carte est vide pour le moment.</p>}
     </div>
   );
 }

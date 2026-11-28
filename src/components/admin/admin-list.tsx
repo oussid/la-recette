@@ -8,9 +8,9 @@ export function AdminList({ title, rows, baseHref }: { title: string; rows: Row[
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <h1>{title}</h1>
-        <ButtonLink href={`${baseHref}/new`}>New</ButtonLink>
+        <ButtonLink href={`${baseHref}/new`}>Nouveau</ButtonLink>
       </div>
-      {rows.length === 0 && <p className="text-neutral-500">Nothing here yet.</p>}
+      {rows.length === 0 && <p className="text-neutral-500">Rien pour le moment.</p>}
       {rows.map((r) => (
         <Link key={r.id} href={`${baseHref}/${r.id}`} className="block">
           <Card className={r.muted ? "opacity-50" : ""}>

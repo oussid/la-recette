@@ -52,16 +52,16 @@ export function EntityForm<D>({
       {children}
       <ErrorText>{error}</ErrorText>
       <div className="flex gap-2">
-        <Button type="submit" disabled={pending}>Save</Button>
-        <Link href={listHref} className="px-4 py-2 text-sm">Cancel</Link>
+        <Button type="submit" disabled={pending}>Enregistrer</Button>
+        <Link href={listHref} className="px-4 py-2 text-sm">Annuler</Link>
         {id && remove && (
           <Button
             variant="danger"
             className="ml-auto"
             disabled={pending}
-            onClick={() => window.confirm("Delete permanently?") && run(remove, { id }, done)}
+            onClick={() => window.confirm("Supprimer définitivement ?") && run(remove, { id }, done)}
           >
-            Delete
+            Supprimer
           </Button>
         )}
       </div>
@@ -141,8 +141,8 @@ export function ImageUpload({
 
   async function upload(file: File) {
     setError(null);
-    if (!file.type.startsWith("image/")) return setError("Please choose an image");
-    if (file.size > MAX_UPLOAD_BYTES) return setError("Image must be under 8 MB");
+    if (!file.type.startsWith("image/")) return setError("Choisissez une image");
+    if (file.size > MAX_UPLOAD_BYTES) return setError("L'image doit faire moins de 8 Mo");
     setBusy(true);
     try {
       const sig = await getUploadSignatureAction({ folder });
@@ -158,7 +158,7 @@ export function ImageUpload({
       setPreview(res.public_id);
       onChange({ publicId: res.public_id, version: res.version, signature: res.signature, width: res.width, height: res.height });
     } catch {
-      setError("Upload failed");
+      setError("Échec de l'envoi");
     } finally {
       setBusy(false);
     }
@@ -170,10 +170,10 @@ export function ImageUpload({
       <input type="file" accept="image/*" disabled={busy} onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
       {preview && (
         <Button variant="secondary" onClick={() => { setPreview(null); onChange(null); }}>
-          Remove image
+          Retirer l&apos;image
         </Button>
       )}
-      {busy && <p className="text-sm">Uploading…</p>}
+      {busy && <p className="text-sm">Envoi…</p>}
       <ErrorText>{error}</ErrorText>
     </Field>
   );

@@ -12,6 +12,35 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const FULFILMENT_TYPES = ["delivery", "pickup"] as const;
 export type Fulfilment = (typeof FULFILMENT_TYPES)[number];
 
+export const STATUS_LABELS: Record<OrderStatus, string> = {
+  PENDING: "En attente",
+  CONFIRMED: "Confirmée",
+  PREPARING: "En préparation",
+  READY: "Prête",
+  OUT_FOR_DELIVERY: "En livraison",
+  COMPLETED: "Terminée",
+  CANCELLED: "Annulée",
+};
+
+/** Button text for moving an order *to* a status. */
+export const STATUS_ACTIONS: Record<OrderStatus, string> = {
+  PENDING: "Remettre en attente",
+  CONFIRMED: "Confirmer",
+  PREPARING: "Lancer la préparation",
+  READY: "Marquer prête",
+  OUT_FOR_DELIVERY: "Envoyer en livraison",
+  COMPLETED: "Terminer",
+  CANCELLED: "Annuler",
+};
+
+export const FULFILMENT_LABELS: Record<Fulfilment, string> = {
+  delivery: "Livraison",
+  pickup: "À emporter",
+};
+
+/** Orders the kitchen still has to deal with. */
+export const ACTIVE_STATUSES: readonly OrderStatus[] = ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"];
+
 const TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
   PENDING: ["CONFIRMED", "CANCELLED"],
   CONFIRMED: ["PREPARING", "CANCELLED"],

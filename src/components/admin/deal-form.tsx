@@ -40,27 +40,27 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: { id
 
   return (
     <EntityForm id={deal?.id} data={data} save={saveDealAction} remove={deleteDealAction} listHref="/admin/deals">
-      <TextInput label="Name" value={data.name} onChange={(v) => set("name", v)} required />
-      <TextInput label="Slug" value={data.slug} onChange={(v) => set("slug", v || undefined)} hint="Leave empty to generate from the name" />
+      <TextInput label="Nom" value={data.name} onChange={(v) => set("name", v)} required />
+      <TextInput label="Slug" value={data.slug} onChange={(v) => set("slug", v || undefined)} hint="Laisser vide pour le générer à partir du nom" />
       <TextArea label="Description" value={data.description} onChange={(v) => set("description", v)} />
-      <MoneyInput label="Deal price" value={data.price} onChange={(v) => set("price", v)} />
-      <NumberInput label="Sort order" value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
+      <MoneyInput label="Prix de l'offre" value={data.price} onChange={(v) => set("price", v)} />
+      <NumberInput label="Ordre d'affichage" value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
       <Toggle label="Active" checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
       <div className="grid grid-cols-2 gap-2">
-        <Field label="Starts (optional)">
+        <Field label="Début (facultatif)">
           <input type="datetime-local" value={toLocal(data.startsAt as Date | null)} onChange={(e) => set("startsAt", e.target.value ? new Date(e.target.value) : null)} />
         </Field>
-        <Field label="Ends (optional)">
+        <Field label="Fin (facultatif)">
           <input type="datetime-local" value={toLocal(data.endsAt as Date | null)} onChange={(e) => set("endsAt", e.target.value ? new Date(e.target.value) : null)} />
         </Field>
       </div>
       <ImageUpload folder="deals" currentPublicId={deal?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
 
-      <h2>Slots</h2>
+      <h2>Choix du menu</h2>
       {data.slots.map((slot, i) => (
         <Card key={slot.id ?? `new-${i}`} className="space-y-2">
-          <TextInput label="Slot name" value={slot.name} onChange={(v) => setSlot(i, { name: v })} required placeholder="e.g. Choose your drink" />
-          <p className="text-sm font-medium">Allowed products (+ upcharge)</p>
+          <TextInput label="Intitulé du choix" value={slot.name} onChange={(v) => setSlot(i, { name: v })} required placeholder="ex. Votre boisson" />
+          <p className="text-sm font-medium">Produits proposés (+ supplément)</p>
           {products.map((p) => {
             const chosen = slot.products.find((sp) => sp.productId === p.id);
             return (
@@ -78,11 +78,11 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: { id
               </div>
             );
           })}
-          <Button variant="secondary" onClick={() => set("slots", data.slots.filter((_, j) => j !== i))}>Remove slot</Button>
+          <Button variant="secondary" onClick={() => set("slots", data.slots.filter((_, j) => j !== i))}>Retirer ce choix</Button>
         </Card>
       ))}
       <Button variant="secondary" onClick={() => set("slots", [...data.slots, { name: "", sortOrder: data.slots.length, products: [] }])}>
-        Add slot
+        Ajouter un choix
       </Button>
     </EntityForm>
   );

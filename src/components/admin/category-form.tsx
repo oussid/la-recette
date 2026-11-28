@@ -16,10 +16,10 @@ export function CategoryForm({ category }: { category: Category | null }) {
   });
   return (
     <EntityForm id={category?.id} data={data} save={saveCategoryAction} remove={deleteCategoryAction} listHref="/admin/categories">
-      <TextInput label="Name" value={data.name} onChange={(v) => set("name", v)} required />
-      <TextInput label="Slug" value={data.slug} onChange={(v) => set("slug", v || undefined)} hint="Leave empty to generate from the name" />
+      <TextInput label="Nom" value={data.name} onChange={(v) => set("name", v)} required />
+      <TextInput label="Slug" value={data.slug} onChange={(v) => set("slug", v || undefined)} hint="Laisser vide pour le générer à partir du nom" />
       <TextArea label="Description" value={data.description} onChange={(v) => set("description", v)} />
-      <NumberInput label="Sort order" value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
+      <NumberInput label="Ordre d'affichage" value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
       <Toggle label="Active" checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
       <ImageUpload folder="categories" currentPublicId={category?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
     </EntityForm>

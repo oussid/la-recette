@@ -5,11 +5,11 @@ import { MODIFIER_KIND_LABELS, MODIFIER_KINDS } from "@/lib/modifier-kinds";
 import { requireAdmin } from "@/server/auth/session";
 
 const links = [
-  ["/admin/orders", "Orders"],
-  ["/admin/categories", "Categories"],
-  ["/admin/products", "Products"],
+  ["/admin/orders", "Commandes"],
+  ["/admin/categories", "Catégories"],
+  ["/admin/products", "Produits"],
   ...MODIFIER_KINDS.map((k) => [`/admin/modifiers/${k}`, MODIFIER_KIND_LABELS[k]]),
-  ["/admin/deals", "Deals"],
+  ["/admin/deals", "Offres"],
 ] as const;
 
 /** Children only render after the admin check; every admin service re-checks too. */

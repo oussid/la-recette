@@ -6,7 +6,7 @@ export default async function DealsPage() {
   const rows = await listDealsAdmin();
   return (
     <AdminList
-      title="Deals"
+      title="Offres"
       baseHref="/admin/deals"
       rows={rows.map((d) => ({ id: d.id, title: d.name, subtitle: formatMAD(d.price), muted: !d.isActive }))}
     />

@@ -33,9 +33,9 @@ export function ModifierPicker({
             <legend className="font-semibold">
               {section.label}{" "}
               <span className="text-xs font-normal text-neutral-500">
-                {section.minSelect > 0 ? `required · ` : ""}
-                {section.maxSelect > 1 ? `up to ${section.maxSelect}` : "choose 1"}
-                {section.freeQuantity > 0 ? ` · ${section.freeQuantity} included` : ""}
+                {section.minSelect > 0 ? `obligatoire · ` : ""}
+                {section.maxSelect > 1 ? `jusqu'à ${section.maxSelect}` : "1 au choix"}
+                {section.freeQuantity > 0 ? ` · ${section.freeQuantity} inclus` : ""}
               </span>
             </legend>
             {section.options.map((o) => {

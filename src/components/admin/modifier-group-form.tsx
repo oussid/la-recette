@@ -24,20 +24,20 @@ export function ModifierGroupForm({ kind, group }: { kind: ModifierKind; group: 
 
   return (
     <EntityForm id={group?.id} data={data} save={saveModifierGroupAction} remove={deleteModifierGroupAction} listHref={`/admin/modifiers/${kind}`}>
-      <TextInput label="Group name" value={data.name} onChange={(v) => set("name", v)} required placeholder="e.g. Sauces, Gratiné" />
-      <NumberInput label="Sort order" value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
-      <Toggle label="Active" checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
+      <TextInput label="Nom du groupe" value={data.name} onChange={(v) => set("name", v)} required placeholder="ex. Sauces, Gratiné" />
+      <NumberInput label="Ordre d'affichage" value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
+      <Toggle label="Actif" checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
       <h2>Options</h2>
       {data.options.map((o, i) => (
         <Card key={o.id ?? `new-${i}`} className="space-y-2">
-          <TextInput label="Name" value={o.name} onChange={(v) => setOption(i, { name: v })} required />
-          <MoneyInput label="Price" value={o.price} onChange={(v) => setOption(i, { price: v })} />
-          <Toggle label="Available" checked={o.isAvailable ?? true} onChange={(v) => setOption(i, { isAvailable: v })} />
-          <Button variant="secondary" onClick={() => set("options", data.options.filter((_, j) => j !== i))}>Remove option</Button>
+          <TextInput label="Nom" value={o.name} onChange={(v) => setOption(i, { name: v })} required />
+          <MoneyInput label="Prix" value={o.price} onChange={(v) => setOption(i, { price: v })} />
+          <Toggle label="Disponible" checked={o.isAvailable ?? true} onChange={(v) => setOption(i, { isAvailable: v })} />
+          <Button variant="secondary" onClick={() => set("options", data.options.filter((_, j) => j !== i))}>Retirer l&apos;option</Button>
         </Card>
       ))}
       <Button variant="secondary" onClick={() => set("options", [...data.options, { name: "", price: 0, isAvailable: true, sortOrder: data.options.length }])}>
-        Add option
+        Ajouter une option
       </Button>
     </EntityForm>
   );

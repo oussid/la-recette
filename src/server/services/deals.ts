@@ -43,7 +43,7 @@ export async function saveDeal(id: string | null, input: DealOutput) {
         const [row] = id
           ? await tx.update(deal).set(values).where(eq(deal.id, id)).returning({ id: deal.id })
           : await tx.insert(deal).values(values).returning({ id: deal.id });
-        if (!row) notFoundError("Deal");
+        if (!row) notFoundError("Offre");
 
         const existing = await tx.select({ id: dealSlot.id }).from(dealSlot).where(eq(dealSlot.dealId, row.id));
 

@@ -15,11 +15,11 @@ export default async function MyOrderPage({ params }: PageProps<"/orders/[id]">)
   if (!order) notFound();
   return (
     <div className="space-y-3">
-      <h1>Order #{order.id.slice(0, 8)}</h1>
+      <h1>Commande n°{order.number}</h1>
       <OrderView order={order} />
       {CUSTOMER_CANCELLABLE.includes(order.status) && (
-        <ActionButton action={cancelOrderAction} input={{ id: order.id }} variant="danger" confirm="Cancel this order?">
-          Cancel order
+        <ActionButton action={cancelOrderAction} input={{ id: order.id }} variant="danger" confirm="Annuler cette commande ?">
+          Annuler la commande
         </ActionButton>
       )}
     </div>

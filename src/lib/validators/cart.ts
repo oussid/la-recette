@@ -26,27 +26,20 @@ export const cartLineInput = z.discriminatedUnion("type", [
 ]);
 export type CartLineInput = z.input<typeof cartLineInput>;
 
-export const cartInput = z.array(cartLineInput).min(1, "Your cart is empty").max(30);
+export const cartInput = z.array(cartLineInput).min(1, "Votre panier est vide").max(30);
 
-/** Moroccan mobile/landline: 06/07/05 + 8 digits, or +212 / 00212 prefix. Normalized to +212XXXXXXXXX. */
-export const moroccanPhone = z
-  .string()
-  .trim()
-  .transform((v) => v.replace(/[\s.-]/g, ""))
-  .refine((v) => /^(?:\+212|00212|0)[5-7]\d{8}$/.test(v), "Enter a valid Moroccan phone number")
-  .transform((v) => `+212${v.replace(/^(?:\+212|00212|0)/, "")}`);
-
-export const checkoutInput = z
+export const orderInput = z
   .object({
     fulfilment: z.enum(FULFILMENT_TYPES),
-    customerName: z.string().trim().min(2).max(80),
-    phone: moroccanPhone,
+    customerName: z.string().trim().min(2, "Indiquez votre nom").max(80),
     address: optionalText(300),
     notes: optionalText(500),
     lines: cartInput,
+    /** The guest's previous, still-pending order to cancel (they edited and re-sent it). */
+    replace: z.object({ id: uuid, token: z.string().min(16).max(64) }).optional(),
   })
   .refine((c) => c.fulfilment === "pickup" || !!c.address, {
-    message: "Address is required for delivery",
+    message: "L'adresse est obligatoire pour une livraison",
     path: ["address"],
   });
-export type CheckoutInput = z.input<typeof checkoutInput>;
+export type OrderInput = z.input<typeof orderInput>;

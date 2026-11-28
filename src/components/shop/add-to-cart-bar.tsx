@@ -25,7 +25,7 @@ export function AddToCartBar({
         <span>{quantity}</span>
         <Button variant="secondary" onClick={() => setQuantity(Math.min(20, quantity + 1))}>+</Button>
         <Button className="flex-1" disabled={unitPrice === null} onClick={onAdd}>
-          Add {unitPrice !== null && `· ${formatMAD(unitPrice * quantity)}`}
+          Ajouter {unitPrice !== null && `· ${formatMAD(unitPrice * quantity)}`}
         </Button>
       </div>
     </div>

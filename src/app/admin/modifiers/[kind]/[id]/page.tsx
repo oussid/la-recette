@@ -10,7 +10,7 @@ export default async function ModifierGroupEditPage({ params }: PageProps<"/admi
   if (group && group.kind !== kind) notFound();
   return (
     <div className="space-y-3">
-      <h1>{group ? "Edit" : "New"} {MODIFIER_KIND_LABELS[kind].toLowerCase()} group</h1>
+      <h1>{group ? "Modifier le groupe" : "Nouveau groupe"} · {MODIFIER_KIND_LABELS[kind]}</h1>
       <ModifierGroupForm kind={kind} group={group} />
     </div>
   );

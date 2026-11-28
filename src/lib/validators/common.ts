@@ -1,7 +1,10 @@
 import { z } from "zod";
 
+// French default messages for every schema (client and server); every validator imports this module.
+z.config(z.locales.fr());
+
 export const uuid = z.uuid();
-export const name = z.string().trim().min(1, "Required").max(120);
+export const name = z.string().trim().min(1, "Obligatoire").max(120);
 export const optionalText = (max = 1000) =>
   z
     .string()
@@ -14,7 +17,7 @@ export const slug = z
   .trim()
   .toLowerCase()
   .max(120)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and dashes only");
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lettres minuscules, chiffres et tirets uniquement");
 /** Money in integer centimes; cap at 100 000 MAD. */
 export const price = z.int().min(0).max(10_000_000);
 export const sortOrder = z.int().min(0).max(10_000).default(0);

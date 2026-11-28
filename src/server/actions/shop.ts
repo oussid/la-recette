@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { cartInput, checkoutInput } from "@/lib/validators/cart";
+import { cartInput, orderInput } from "@/lib/validators/cart";
 import { uuid } from "@/lib/validators/common";
 import { quoteCart } from "@/server/services/cart-pricing";
 import { cancelMyOrder, placeOrder } from "@/server/services/orders";
@@ -13,8 +13,9 @@ export const quoteCartAction = defineAction(
   ({ lines }) => quoteCart(lines),
 );
 
+/** Public: guest checkout. Saves the order and returns the WhatsApp link to send it. */
 export const placeOrderAction = defineAction(
-  { name: "order.place", access: "user", rateLimitPerMinute: 5, schema: checkoutInput },
+  { name: "order.place", access: "public", rateLimitPerMinute: 5, schema: orderInput },
   (input, { user }) => placeOrder(user, input),
 );
 

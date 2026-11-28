@@ -1,9 +1,12 @@
 import "server-only";
-import { and, desc, eq, inArray, isNull } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, count, desc, eq, gte, inArray, isNull, ne, sql, sum, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import { CUSTOMER_CANCELLABLE, canTransition, type OrderStatus } from "@/lib/order-status";
+import { whatsappNumber } from "@/env";
+import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
 import type { PricedModifier } from "@/lib/pricing";
-import type { checkoutInput } from "@/lib/validators/cart";
+import type { orderInput } from "@/lib/validators/cart";
+import { buildOrderMessage, whatsappUrl } from "@/lib/whatsapp";
 import { ActionError } from "@/server/actions/define-action";
 import { requireAdmin, type SessionUser } from "@/server/auth/session";
 import type { Tx } from "@/server/db/client";
@@ -13,41 +16,59 @@ import { quoteCart } from "./cart-pricing";
 import { notFoundError } from "./_helpers";
 
 const DELIVERY_FEE = 0; // flat for now; delivery zones come later
+const TIME_ZONE = "Africa/Casablanca";
 
 async function insertModifiers(tx: Tx, orderItemId: string, modifiers: PricedModifier[]) {
   if (modifiers.length) await tx.insert(orderItemModifier).values(modifiers.map((m) => ({ ...m, orderItemId })));
 }
 
-export async function placeOrder(user: SessionUser, input: z.output<typeof checkoutInput>) {
+/**
+ * Saves the order (guest or signed-in) and returns the wa.me link with the
+ * order typed in. The message is built from the same priced lines that are
+ * saved, so what the restaurant reads always matches the dashboard.
+ */
+export async function placeOrder(user: SessionUser | null, input: z.output<typeof orderInput>) {
+  if (!whatsappNumber) throw new ActionError("La commande en ligne n'est pas encore disponible");
+
   const quote = await quoteCart(input.lines);
   const failed = quote.lines.find((l) => !l.ok);
   if (failed && !failed.ok) throw new ActionError(failed.error);
+  const lines = quote.lines.flatMap((l) => (l.ok ? [l.line] : []));
 
   const deliveryFee = input.fulfilment === "delivery" ? DELIVERY_FEE : 0;
+  const address = input.fulfilment === "delivery" ? input.address : null;
+  const guestToken = randomBytes(24).toString("base64url");
 
-  return db.transaction(async (tx) => {
-    const [created] = await tx
+  const created = await db.transaction(async (tx) => {
+    // Only a still-pending order holding the matching secret can be replaced.
+    const [replaced] = input.replace
+      ? await tx
+          .update(order)
+          .set({ status: "CANCELLED", guestToken: null })
+          .where(and(eq(order.id, input.replace.id), eq(order.guestToken, input.replace.token), eq(order.status, "PENDING")))
+          .returning({ number: order.number })
+      : [];
+
+    const [row] = await tx
       .insert(order)
       .values({
-        userId: user.id,
+        userId: user?.id ?? null,
         fulfilment: input.fulfilment,
         customerName: input.customerName,
-        phone: input.phone,
-        address: input.fulfilment === "delivery" ? input.address : null,
+        address,
         notes: input.notes,
         subtotal: quote.subtotal,
         deliveryFee,
         total: quote.subtotal + deliveryFee,
+        guestToken,
       })
-      .returning({ id: order.id });
+      .returning({ id: order.id, number: order.number });
 
-    for (const entry of quote.lines) {
-      if (!entry.ok) continue;
-      const line = entry.line;
+    for (const line of lines) {
       const [item] = await tx
         .insert(orderItem)
         .values({
-          orderId: created.id,
+          orderId: row.id,
           productId: line.type === "product" ? line.refId : null,
           dealId: line.type === "deal" ? line.refId : null,
           name: line.name,
@@ -63,7 +84,7 @@ export async function placeOrder(user: SessionUser, input: z.output<typeof check
         const [child] = await tx
           .insert(orderItem)
           .values({
-            orderId: created.id,
+            orderId: row.id,
             parentItemId: item.id,
             productId: c.productId,
             name: c.name,
@@ -75,17 +96,51 @@ export async function placeOrder(user: SessionUser, input: z.output<typeof check
         await insertModifiers(tx, child.id, c.modifiers);
       }
     }
-    return created;
+    return { ...row, replaces: replaced?.number ?? null };
+  });
+
+  const message = buildOrderMessage({
+    number: created.number,
+    replaces: created.replaces,
+    fulfilment: input.fulfilment,
+    customerName: input.customerName,
+    address,
+    notes: input.notes,
+    lines,
+    subtotal: quote.subtotal,
+    deliveryFee,
+    total: quote.subtotal + deliveryFee,
+  });
+
+  return { id: created.id, number: created.number, token: guestToken, url: whatsappUrl(whatsappNumber, message) };
+}
+
+const listColumns = {
+  id: true,
+  number: true,
+  status: true,
+  fulfilment: true,
+  customerName: true,
+  address: true,
+  total: true,
+  createdAt: true,
+} as const;
+
+function findOrders(where: SQL | undefined, limit = 100) {
+  return db.query.order.findMany({
+    where,
+    columns: listColumns,
+    orderBy: [desc(order.createdAt)],
+    limit,
+    with: { items: { where: isNull(orderItem.parentItemId), columns: { name: true, quantity: true } } },
   });
 }
+export type OrderRow = Awaited<ReturnType<typeof findOrders>>[number];
 
-function findOrders(where: ReturnType<typeof and>, limit = 100) {
-  return db.query.order.findMany({ where, orderBy: [desc(order.createdAt)], limit });
-}
-
-function findOrderDetail(where: ReturnType<typeof and>) {
+function findOrderDetail(where: SQL | undefined) {
   return db.query.order.findFirst({
     where,
+    columns: { guestToken: false },
     with: {
       items: {
         where: isNull(orderItem.parentItemId),
@@ -107,12 +162,37 @@ export async function cancelMyOrder(user: SessionUser, id: string) {
     .set({ status: "CANCELLED" })
     .where(and(eq(order.id, id), eq(order.userId, user.id), inArray(order.status, [...CUSTOMER_CANCELLABLE])))
     .returning({ id: order.id });
-  if (!row) throw new ActionError("This order can no longer be cancelled");
+  if (!row) throw new ActionError("Cette commande ne peut plus être annulée");
 }
 
-export async function listOrdersAdmin(status?: OrderStatus) {
+/** Dashboard filter: "active" (still to handle), "all", or one status. */
+export type OrderFilter = "active" | "all" | OrderStatus;
+
+export async function listOrdersAdmin(filter: OrderFilter) {
   await requireAdmin();
-  return findOrders(status ? eq(order.status, status) : undefined, 200);
+  const where =
+    filter === "all" ? undefined : filter === "active" ? inArray(order.status, [...ACTIVE_STATUSES]) : eq(order.status, filter);
+  return findOrders(where, 200);
+}
+
+const startOfToday = sql`(date_trunc('day', now() at time zone ${TIME_ZONE}) at time zone ${TIME_ZONE})`;
+
+/** Header numbers for the dashboard: today's orders and takings, and the queue per status. */
+export async function getOrderStatsAdmin() {
+  await requireAdmin();
+  const [[today], byStatus] = await Promise.all([
+    db
+      .select({ orders: count(), revenue: sum(order.total).mapWith(Number) })
+      .from(order)
+      .where(and(gte(order.createdAt, startOfToday), ne(order.status, "CANCELLED"))),
+    db
+      .select({ status: order.status, n: count() })
+      .from(order)
+      .where(inArray(order.status, [...ACTIVE_STATUSES]))
+      .groupBy(order.status),
+  ]);
+  const queue = Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<Record<OrderStatus, number>>;
+  return { todayOrders: today.orders, todayRevenue: today.revenue ?? 0, queue };
 }
 
 export async function getOrderAdmin(id: string) {
@@ -125,15 +205,16 @@ export async function updateOrderStatus(id: string, to: OrderStatus) {
     where: eq(order.id, id),
     columns: { status: true, fulfilment: true },
   });
-  if (!current) notFoundError("Order");
+  if (!current) notFoundError("Commande");
   if (!canTransition(current.status, to, current.fulfilment)) {
-    throw new ActionError(`Cannot move from ${current.status} to ${to}`);
+    throw new ActionError(`Impossible de passer de « ${STATUS_LABELS[current.status]} » à « ${STATUS_LABELS[to]} »`);
   }
   // Compare-and-set on the previous status guards against concurrent updates.
+  // Once staff handle the order, the guest can no longer replace it.
   const [row] = await db
     .update(order)
-    .set({ status: to })
+    .set({ status: to, guestToken: null })
     .where(and(eq(order.id, id), eq(order.status, current.status)))
     .returning({ id: order.id });
-  if (!row) throw new ActionError("Order was updated by someone else, refresh and retry");
+  if (!row) throw new ActionError("La commande a été modifiée entre-temps, actualisez la page");
 }

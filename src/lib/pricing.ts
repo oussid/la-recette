@@ -60,15 +60,15 @@ export function priceModifiers(
 
   for (const sel of selections) {
     const section = sectionsById.get(sel.sectionId);
-    if (!section) return fail(`Invalid option for ${product.name}`);
+    if (!section) return fail(`Option invalide pour ${product.name}`);
     const option = section.options.find((o) => o.id === sel.optionId);
-    if (!option) return fail(`Invalid option for ${product.name}`);
-    if (!option.isAvailable) return fail(`${option.name} is unavailable`);
+    if (!option) return fail(`Option invalide pour ${product.name}`);
+    if (!option.isAvailable) return fail(`${option.name} n'est plus disponible`);
     const key = `${sel.sectionId}:${sel.optionId}`;
-    if (seen.has(key)) return fail(`Duplicate option ${option.name}`);
+    if (seen.has(key)) return fail(`Option en double : ${option.name}`);
     seen.add(key);
     if (!Number.isInteger(sel.quantity) || sel.quantity < 1 || sel.quantity > section.maxPerOption) {
-      return fail(`Invalid quantity for ${option.name}`);
+      return fail(`Quantité invalide pour ${option.name}`);
     }
     const list = bySection.get(section.id) ?? [];
     list.push({ option, quantity: sel.quantity });
@@ -81,8 +81,8 @@ export function priceModifiers(
   for (const section of product.sections) {
     const picked = bySection.get(section.id) ?? [];
     const count = picked.reduce((n, p) => n + p.quantity, 0);
-    if (count < section.minSelect) return fail(`${section.label}: choose at least ${section.minSelect}`);
-    if (count > section.maxSelect) return fail(`${section.label}: choose at most ${section.maxSelect}`);
+    if (count < section.minSelect) return fail(`${section.label} : choisissez-en au moins ${section.minSelect}`);
+    if (count > section.maxSelect) return fail(`${section.label} : ${section.maxSelect} au maximum`);
 
     // Allocate free units to the cheapest picks first.
     let freeLeft = section.freeQuantity;
@@ -104,7 +104,7 @@ export function priceModifiers(
 }
 
 export function priceProduct(product: PricingProduct, selections: Selection[]) {
-  if (!product.isAvailable) return fail(`${product.name} is unavailable`);
+  if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
   const mods = priceModifiers(product, selections);
   if (!mods.ok) return mods;
   return {
@@ -121,25 +121,37 @@ export type PricedDealComponent = {
   modifiers: PricedModifier[];
 };
 
+/** A fully priced cart line, as quoted to the customer and saved on the order. */
+export type PricedLine = {
+  type: "product" | "deal";
+  refId: string;
+  name: string;
+  unitPrice: number;
+  quantity: number;
+  lineTotal: number;
+  modifiers: PricedModifier[];
+  components: PricedDealComponent[];
+};
+
 export function priceDeal(
   deal: PricingDeal,
   choices: DealChoice[],
   productsById: Map<string, PricingProduct>,
 ): Result<{ unitPrice: number; components: PricedDealComponent[] }> {
-  if (choices.length !== deal.slots.length) return fail(`${deal.name}: complete every choice`);
+  if (choices.length !== deal.slots.length) return fail(`${deal.name} : complétez tous les choix`);
   const choiceBySlot = new Map(choices.map((c) => [c.slotId, c]));
-  if (choiceBySlot.size !== choices.length) return fail(`${deal.name}: duplicate choice`);
+  if (choiceBySlot.size !== choices.length) return fail(`${deal.name} : choix en double`);
 
   let unitPrice = deal.price;
   const components: PricedDealComponent[] = [];
 
   for (const slot of deal.slots) {
     const choice = choiceBySlot.get(slot.id);
-    if (!choice) return fail(`${deal.name}: ${slot.name} is required`);
+    if (!choice) return fail(`${deal.name} : « ${slot.name} » est obligatoire`);
     const allowed = slot.products.find((p) => p.productId === choice.productId);
     const product = productsById.get(choice.productId);
-    if (!allowed || !product) return fail(`${deal.name}: invalid choice for ${slot.name}`);
-    if (!product.isAvailable) return fail(`${product.name} is unavailable`);
+    if (!allowed || !product) return fail(`${deal.name} : choix invalide pour « ${slot.name} »`);
+    if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
     const mods = priceModifiers(product, choice.selections);
     if (!mods.ok) return mods;
     const componentPrice = allowed.extraPrice + mods.value.total;

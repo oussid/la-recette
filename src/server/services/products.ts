@@ -36,7 +36,7 @@ export async function saveProduct(id: string | null, input: z.output<typeof prod
         const [row] = id
           ? await tx.update(product).set(values).where(eq(product.id, id)).returning({ id: product.id })
           : await tx.insert(product).values(values).returning({ id: product.id });
-        if (!row) notFoundError("Product");
+        if (!row) notFoundError("Produit");
 
         const existing = await tx
           .select({ id: productModifierSection.id })
@@ -64,7 +64,7 @@ export async function saveProduct(id: string | null, input: z.output<typeof prod
 
 export async function setProductAvailability(id: string, isAvailable: boolean) {
   const [row] = await db.update(product).set({ isAvailable }).where(eq(product.id, id)).returning({ id: product.id });
-  if (!row) notFoundError("Product");
+  if (!row) notFoundError("Produit");
   invalidateMenu();
 }
 

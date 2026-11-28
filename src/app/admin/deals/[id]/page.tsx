@@ -10,7 +10,7 @@ export default async function DealEditPage({ params }: PageProps<"/admin/deals/[
   ]);
   return (
     <div className="space-y-3">
-      <h1>{deal ? "Edit deal" : "New deal"}</h1>
+      <h1>{deal ? "Modifier l'offre" : "Nouvelle offre"}</h1>
       <DealForm deal={deal} products={products.map((p) => ({ id: p.id, name: p.name }))} />
     </div>
   );

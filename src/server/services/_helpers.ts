@@ -17,12 +17,12 @@ export function invalidateMenu() {
 
 export function resolveSlug(slug: string | undefined, name: string): string {
   const value = slug || slugify(name);
-  if (!value) throw new ActionError("Could not derive a slug from the name");
+  if (!value) throw new ActionError("Impossible de générer un slug à partir du nom");
   return value;
 }
 
 export function notFoundError(entity: string): never {
-  throw new ActionError(`${entity} not found`);
+  throw new ActionError(`${entity} introuvable`);
 }
 
 /**
@@ -46,7 +46,7 @@ export async function syncChildren<T extends { id?: string }>(opts: {
       toInsert.push(item);
       continue;
     }
-    if (!existing.has(item.id)) throw new ActionError("Invalid child id");
+    if (!existing.has(item.id)) throw new ActionError("Identifiant invalide");
     kept.add(item.id);
     await opts.update(item as T & { id: string });
   }
@@ -76,7 +76,7 @@ export async function saveWithImage<T>(opts: {
       .select({ imagePublicId: opts.table.imagePublicId })
       .from(opts.table)
       .where(eq(opts.table.id, opts.id));
-    if (!current) notFoundError("Record");
+    if (!current) notFoundError("Élément");
     currentPublicId = current.imagePublicId;
   }
   const image = resolveImageChange(opts.image, opts.folder, currentPublicId);
@@ -91,7 +91,7 @@ export async function deleteWithImage(table: ImageTable, id: string) {
     .delete(table)
     .where(eq(table.id, id))
     .returning({ imagePublicId: table.imagePublicId });
-  if (!row) notFoundError("Record");
+  if (!row) notFoundError("Élément");
   await deleteImage(row.imagePublicId);
   invalidateMenu();
 }

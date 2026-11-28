@@ -4,41 +4,77 @@ import { useSyncExternalStore } from "react";
 import { z } from "zod";
 import { cartLineInput, type CartLineInput } from "@/lib/validators/cart";
 
+/** A small localStorage-backed store, synced across tabs. */
+function createStore<T>(key: string, schema: z.ZodType<T>, empty: T) {
+  let value: T | undefined;
+  const listeners = new Set<() => void>();
+
+  function read(): T {
+    try {
+      const parsed = schema.safeParse(JSON.parse(localStorage.getItem(key) ?? "null"));
+      return parsed.success ? parsed.data : empty;
+    } catch {
+      return empty;
+    }
+  }
+  const get = () => (value ??= read());
+
+  function set(next: T) {
+    value = next;
+    localStorage.setItem(key, JSON.stringify(next));
+    listeners.forEach((l) => l());
+  }
+
+  function subscribe(cb: () => void) {
+    listeners.add(cb);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === key) {
+        value = read();
+        cb();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      listeners.delete(cb);
+      window.removeEventListener("storage", onStorage);
+    };
+  }
+
+  const use = () => useSyncExternalStore(subscribe, get, () => empty);
+  return { get, set, use };
+}
+
 /** Display-only info is stored alongside ids; prices always come from the server quote. */
 const storedLine = z.intersection(cartLineInput, z.object({ key: z.string(), name: z.string(), summary: z.array(z.string()) }));
 export type StoredLine = z.output<typeof storedLine>;
 
-const STORAGE_KEY = "la-recette:cart:v1";
 const EMPTY: StoredLine[] = [];
-let lines: StoredLine[] | null = null;
-const listeners = new Set<() => void>();
+const lines = createStore("la-recette:cart:v1", z.array(storedLine), EMPTY);
 
-function read(): StoredLine[] {
-  try {
-    const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    const parsed = z.array(storedLine).safeParse(raw);
-    return parsed.success ? parsed.data : [];
-  } catch {
-    return [];
-  }
-}
-
-function commit(next: StoredLine[]) {
-  lines = next;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  listeners.forEach((l) => l());
-}
-
-const current = () => (lines ??= read());
+/**
+ * The order last sent to WhatsApp from this browser. Kept so that editing and
+ * re-sending replaces it, and so the customer can reopen the chat.
+ */
+const sentOrderSchema = z
+  .object({ id: z.string(), token: z.string(), number: z.number(), url: z.string(), cartKey: z.string() })
+  .nullable();
+export type SentOrder = NonNullable<z.output<typeof sentOrderSchema>>;
+const sent = createStore("la-recette:sent-order:v1", sentOrderSchema, null);
 
 export const cart = {
   add(line: CartLineInput & { name: string; summary: string[] }) {
-    commit([...current(), { ...line, key: crypto.randomUUID() } as StoredLine]);
+    lines.set([...lines.get(), { ...line, key: crypto.randomUUID() } as StoredLine]);
   },
   setQuantity(key: string, quantity: number) {
-    commit(current().flatMap((l) => (l.key !== key ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, 20) }])));
+    lines.set(lines.get().flatMap((l) => (l.key !== key ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, 20) }])));
   },
-  clear: () => commit([]),
+  /** Starts over: empties the cart and forgets the sent order. */
+  clear() {
+    lines.set([]);
+    sent.set(null);
+  },
+  setSentOrder: (order: SentOrder) => sent.set(order),
+  forgetSentOrder: () => sent.set(null),
 };
 
 /** Strips display fields → exact payload the server validates. */
@@ -46,21 +82,8 @@ export function toPayload(items: StoredLine[]): CartLineInput[] {
   return items.map(({ key: _k, name: _n, summary: _s, ...rest }) => rest as CartLineInput);
 }
 
-function subscribe(cb: () => void) {
-  listeners.add(cb);
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === STORAGE_KEY) {
-      lines = read();
-      cb();
-    }
-  };
-  window.addEventListener("storage", onStorage);
-  return () => {
-    listeners.delete(cb);
-    window.removeEventListener("storage", onStorage);
-  };
-}
+/** Identifies the cart contents, to tell whether a sent order still matches the cart. */
+export const cartKey = (items: StoredLine[]) => JSON.stringify(toPayload(items));
 
-export function useCart(): StoredLine[] {
-  return useSyncExternalStore(subscribe, current, () => EMPTY);
-}
+export const useCart = lines.use;
+export const useSentOrder = sent.use;

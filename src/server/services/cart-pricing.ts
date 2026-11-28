@@ -1,6 +1,6 @@
 import "server-only";
 import { inArray } from "drizzle-orm";
-import { priceDeal, priceProduct, type PricedDealComponent, type PricedModifier } from "@/lib/pricing";
+import { priceDeal, priceProduct, type PricedLine } from "@/lib/pricing";
 import type { cartInput } from "@/lib/validators/cart";
 import { deal } from "@/server/db/schema";
 import type { z } from "zod";
@@ -8,16 +8,7 @@ import { isDealLive, loadDeals, loadProductsByIds } from "./menu";
 
 type CartLines = z.output<typeof cartInput>;
 
-export type PricedLine = {
-  type: "product" | "deal";
-  refId: string;
-  name: string;
-  unitPrice: number;
-  quantity: number;
-  lineTotal: number;
-  modifiers: PricedModifier[];
-  components: PricedDealComponent[];
-};
+export type { PricedLine };
 
 export type CartQuote = {
   lines: ({ ok: true; line: PricedLine } | { ok: false; error: string })[];
@@ -46,7 +37,7 @@ export async function quoteCart(lines: CartLines): Promise<CartQuote> {
   const priced: CartQuote["lines"] = lines.map((l) => {
     if (l.type === "product") {
       const p = products.get(l.productId);
-      if (!p) return { ok: false, error: "This item is no longer available" };
+      if (!p) return { ok: false, error: "Cet article n'est plus disponible" };
       const r = priceProduct(p, l.selections);
       if (!r.ok) return r;
       return {
@@ -64,7 +55,7 @@ export async function quoteCart(lines: CartLines): Promise<CartQuote> {
       };
     }
     const d = dealsById.get(l.dealId);
-    if (!d) return { ok: false, error: "This deal is no longer available" };
+    if (!d) return { ok: false, error: "Cette offre n'est plus disponible" };
     const r = priceDeal(d, l.choices, products);
     if (!r.ok) return r;
     return {

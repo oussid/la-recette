@@ -34,20 +34,20 @@ export function defineAction<S extends z.ZodType, A extends Access, R>(
   return async (raw: z.input<S>): Promise<ActionResult<R>> => {
     try {
       const user = await getCurrentUser();
-      if (opts.access !== "public" && !user) return { ok: false, error: "Please sign in" };
-      if (opts.access === "admin" && user?.role !== "admin") return { ok: false, error: "Forbidden" };
+      if (opts.access !== "public" && !user) return { ok: false, error: "Veuillez vous connecter" };
+      if (opts.access === "admin" && user?.role !== "admin") return { ok: false, error: "Accès refusé" };
 
       if (opts.rateLimitPerMinute) {
         const who = user?.id ?? (await clientIp());
         if (!rateLimit(`${opts.name ?? "action"}:${who}`, opts.rateLimitPerMinute, 60_000)) {
-          return { ok: false, error: "Too many requests, please slow down" };
+          return { ok: false, error: "Trop de requêtes, réessayez dans un instant" };
         }
       }
 
       const parsed = opts.schema.safeParse(raw);
       if (!parsed.success) {
         const issues = parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message }));
-        return { ok: false, error: issues[0]?.message ?? "Invalid input", issues };
+        return { ok: false, error: issues[0]?.message ?? "Données invalides", issues };
       }
 
       return { ok: true, data: await handler(parsed.data, { user } as Ctx<A>) };
@@ -57,16 +57,16 @@ export function defineAction<S extends z.ZodType, A extends Access, R>(
       const known = mapDbError(error);
       if (known) return { ok: false, error: known };
       console.error("[action]", opts.name ?? "", error);
-      return { ok: false, error: "Something went wrong" };
+      return { ok: false, error: "Une erreur est survenue" };
     }
   };
 }
 
 function mapDbError(error: unknown): string | null {
   const code = pgCode(error) ?? pgCode((error as { cause?: unknown })?.cause);
-  if (code === "23505") return "This already exists (name/slug must be unique)";
-  if (code === "23503") return "This is still used by other records";
-  if (code === "23514") return "Invalid value";
+  if (code === "23505") return "Existe déjà (le nom et le slug doivent être uniques)";
+  if (code === "23503") return "Encore utilisé ailleurs, impossible de supprimer";
+  if (code === "23514") return "Valeur invalide";
   return null;
 }
 

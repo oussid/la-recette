@@ -3,6 +3,6 @@ export type ModifierKind = (typeof MODIFIER_KINDS)[number];
 
 export const MODIFIER_KIND_LABELS: Record<ModifierKind, string> = {
   sauce: "Sauces",
-  extra: "Extras",
+  extra: "Suppléments",
   option: "Options",
 };

@@ -14,19 +14,23 @@ export const order = pgTable(
   "order",
   {
     id: id(),
-    userId: text("user_id")
-      .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
+    /** Short human-friendly number, quoted in the WhatsApp message so staff can match the chat. */
+    number: integer("number").notNull().unique().generatedAlwaysAsIdentity({ startWith: 1001 }),
+    /** Null for guest checkout. */
+    userId: text("user_id").references(() => user.id, { onDelete: "restrict" }),
     status: orderStatus("status").notNull().default("PENDING"),
     fulfilment: fulfilmentType("fulfilment").notNull(),
     customerName: text("customer_name").notNull(),
-    phone: text("phone").notNull(),
+    /** Null for WhatsApp orders: the customer's number is the WhatsApp sender. */
+    phone: text("phone"),
     address: text("address"),
     notes: text("notes"),
     subtotal: money("subtotal"),
     deliveryFee: money("delivery_fee"),
     total: money("total"),
     paymentMethod: paymentMethod("payment_method").notNull().default("cod"),
+    /** Random secret returned once to the guest browser; lets it replace its own still-pending order. */
+    guestToken: text("guest_token"),
     ...timestamps(),
   },
   (t) => [

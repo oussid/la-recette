@@ -11,10 +11,10 @@ export default async function ProductEditPage({ params }: PageProps<"/admin/prod
     listCategoriesAdmin(),
     listModifierGroupsAdmin(),
   ]);
-  if (!categories.length) return <ButtonLink href="/admin/categories/new">Create a category first</ButtonLink>;
+  if (!categories.length) return <ButtonLink href="/admin/categories/new">Créez d&apos;abord une catégorie</ButtonLink>;
   return (
     <div className="space-y-3">
-      <h1>{product ? "Edit product" : "New product"}</h1>
+      <h1>{product ? "Modifier le produit" : "Nouveau produit"}</h1>
       <ProductForm product={product} categories={categories} groups={groups} />
     </div>
   );

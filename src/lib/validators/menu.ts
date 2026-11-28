@@ -25,8 +25,8 @@ export const sectionInput = z
     maxPerOption: z.int().min(1).max(10).default(1),
     sortOrder,
   })
-  .refine((s) => s.minSelect <= s.maxSelect, { message: "min must be ≤ max", path: ["minSelect"] })
-  .refine((s) => s.freeQuantity <= s.maxSelect, { message: "free must be ≤ max", path: ["freeQuantity"] });
+  .refine((s) => s.minSelect <= s.maxSelect, { message: "Le minimum doit être ≤ au maximum", path: ["minSelect"] })
+  .refine((s) => s.freeQuantity <= s.maxSelect, { message: "Les choix offerts doivent être ≤ au maximum", path: ["freeQuantity"] });
 export type SectionInput = z.input<typeof sectionInput>;
 
 export const productInput = z.object({
@@ -53,7 +53,7 @@ export const modifierGroupInput = z.object({
         sortOrder,
       }),
     )
-    .min(1, "Add at least one option")
+    .min(1, "Ajoutez au moins une option")
     .max(100),
 });
 export type ModifierGroupInput = z.input<typeof modifierGroupInput>;
@@ -72,15 +72,15 @@ export const dealInput = z
           sortOrder,
           products: z
             .array(z.object({ productId: uuid, extraPrice: price.default(0) }))
-            .min(1, "Each slot needs at least one product")
+            .min(1, "Chaque choix doit proposer au moins un produit")
             .max(100),
         }),
       )
-      .min(1, "Add at least one slot")
+      .min(1, "Ajoutez au moins un choix")
       .max(10),
   })
   .refine((d) => !d.startsAt || !d.endsAt || d.startsAt < d.endsAt, {
-    message: "End must be after start",
+    message: "La fin doit être après le début",
     path: ["endsAt"],
   });
 export type DealInput = z.input<typeof dealInput>;

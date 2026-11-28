@@ -6,7 +6,7 @@ export default async function CategoryEditPage({ params }: PageProps<"/admin/cat
   const category = await loadForEdit(await resolveEditId(params), getCategoryAdmin);
   return (
     <div className="space-y-3">
-      <h1>{category ? "Edit category" : "New category"}</h1>
+      <h1>{category ? "Modifier la catégorie" : "Nouvelle catégorie"}</h1>
       <CategoryForm category={category} />
     </div>
   );

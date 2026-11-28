@@ -35,13 +35,21 @@ src/
 - **Deals** are combos with a fixed price. Each slot lists its allowed products, with an optional upcharge. Paid modifiers on a chosen product are added to the deal price.
 - **Money** is integer centimes (MAD). **Orders** store snapshots of names and prices, so later menu edits never change past orders.
 
+### Ordering (WhatsApp)
+- Checkout needs no account. The customer picks delivery or pickup and enters their name, address and notes. When they tap "Commander sur WhatsApp", the server prices the cart, **saves the order** (`PENDING`, with a short number like `n°1042`), and returns a `wa.me/<WHATSAPP_NUMBER>` link with the order typed in. The customer presses send.
+- The message is built in `lib/whatsapp.ts` from the same priced lines that are saved, so the message and the dashboard always agree. It covers paid modifiers, partly free sections, deal components with upcharges, quantities, the delivery fee (shown only when non-zero) and payment.
+- The browser keeps the sent order next to the cart. If the customer edits and re-sends, the new order cancels the previous one, as long as it is still `PENDING` (it is authorised by a random `guest_token`), and the message says "Remplace la commande n°…". Once staff act on an order, it can no longer be replaced.
+- Dashboard (`/admin/orders`): it refreshes every 20 s. It shows how many orders are waiting for confirmation, today's order count and takings (Morocco time, cancelled orders excluded), and tabs per status. "En attente" orders older than an hour are greyed out because they were probably never sent. Staff confirm an order when the matching WhatsApp message arrives.
+- `WHATSAPP_NUMBER` is the restaurant's number, Moroccan or international (`0612345678`, `212612345678`, `+212 6 12 34 56 78`); local numbers get the 212 prefix. It is read at runtime, so no rebuild is needed. Until it is set, checkout says ordering is unavailable.
+- The UI is in French. Zod's French locale is set globally in `lib/validators/common.ts`.
+
 ### Security
 - Authorization is enforced in actions and services, never only in `proxy.ts`. The proxy only redirects early as a UX nicety.
 - Sign-up always creates a `customer`, because `role` is `input: false`. The first admin is created by the seed.
 - Checkout prices are recomputed on the server from the DB (`services/cart-pricing.ts`, using `lib/pricing.ts`). Client prices are ignored.
 - Rate limits:
   - Better Auth limits sign-in and sign-up (stored in the DB).
-  - An in-memory limiter covers order placement, cart quotes and upload signing. It assumes a single container; move it to Redis if you scale out.
+  - An in-memory limiter covers order placement (public, 5/min per IP), cart quotes and upload signing. It assumes a single container; move it to Redis if you scale out.
 - Other hardening:
   - security headers and CSP in `next.config.ts`
   - non-root container user and `no-new-privileges`
