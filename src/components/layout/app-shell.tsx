@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { BrandMark } from "@/components/brand";
+import { BrandBadge } from "@/components/brand";
 import { HeaderBar } from "@/components/header-bar";
 import { RESTAURANT } from "@/lib/restaurant";
 import { HeaderActions } from "./header-actions";
@@ -11,7 +11,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <>
       <HeaderBar>
         <Link href="/" className="mr-auto flex items-center gap-2.5 rounded-xl text-lg font-extrabold tracking-tight">
-          <BrandMark />
+          <BrandBadge />
           {RESTAURANT.name}
         </Link>
         <HeaderActions />

@@ -1,22 +1,21 @@
+import Image from "next/image";
+import logo from "@/assets/brand/logo.webp";
 import { RESTAURANT } from "@/lib/restaurant";
 import { cn } from "@/lib/utils";
 
-const sizes = {
-  sm: "size-9 rounded-xl text-sm",
-  lg: "size-16 rounded-2xl text-2xl",
-};
+/**
+ * The restaurant's logo (it spells out the name, so `alt` defaults to it). Served as-is:
+ * the asset is already web-sized, and the Cloudinary loader only handles uploaded photos.
+ */
+export function BrandLogo({ className, preload }: { className?: string; preload?: boolean }) {
+  return <Image src={logo} alt={RESTAURANT.name} unoptimized preload={preload} className={cn("h-auto select-none", className)} />;
+}
 
-/** Yellow monogram tile: the restaurant's mark until a real logo exists. */
-export function BrandMark({ size = "sm" }: { size?: keyof typeof sizes }) {
-  const initials = RESTAURANT.name
-    .split(/\s+/)
-    .map((w) => w[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
+/** Small logo on an ink disc, so the white chef's hat reads on light headers. Decorative: a name sits next to it. */
+export function BrandBadge({ className }: { className?: string }) {
   return (
-    <span aria-hidden className={cn("grid shrink-0 place-items-center bg-brand font-black tracking-tight text-ink", sizes[size])}>
-      {initials}
+    <span aria-hidden className={cn("grid size-10 shrink-0 place-items-center rounded-full bg-ink p-0.5", className)}>
+      <Image src={logo} alt="" unoptimized className="size-full" />
     </span>
   );
 }

@@ -1,6 +1,6 @@
+import type { ReactNode } from "react";
 import { BrandGlow } from "@/components/brand";
 import { ClockIcon } from "@/components/icons";
-import { InfoChip } from "@/components/menu/store-hero";
 import { formatDateTime } from "@/lib/dates";
 import { ACTIVE_STATUSES, orderProgress, type Fulfilment, type OrderStatus } from "@/lib/order-status";
 import { RESTAURANT } from "@/lib/restaurant";
@@ -82,5 +82,15 @@ function StepBar({ steps, current }: { steps: number; current: number }) {
         />
       ))}
     </div>
+  );
+}
+
+/** Icon + text chip on the ink card. */
+function InfoChip({ icon, children }: { icon: ReactNode; children: ReactNode }) {
+  return (
+    <li className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 ring-1 ring-white/10">
+      <span className="text-brand">{icon}</span>
+      {children}
+    </li>
   );
 }

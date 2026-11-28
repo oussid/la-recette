@@ -70,6 +70,18 @@
   }
 }
 
+/* Backdrop centred behind the menu logo: a warm glow and faint rings echoing its circular swoosh. */
+@utility logo-halo {
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--brand) 30%, transparent), transparent 42%),
+    repeating-radial-gradient(
+      closest-side,
+      transparent 0 2.75rem,
+      color-mix(in oklab, var(--brand) 12%, transparent) 2.75rem calc(2.75rem + 1px)
+    );
+  mask-image: radial-gradient(closest-side, #000 25%, transparent);
+}
+
 @layer base {
   :root {
     --header-h: 4rem;

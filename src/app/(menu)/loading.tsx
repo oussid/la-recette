@@ -5,11 +5,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 export default function MenuLoading() {
   return (
     <div aria-busy aria-label="Chargement de la carte">
-      <div className="bg-ink">
-        <div className="mx-auto max-w-2xl space-y-3 px-4 pb-8 pt-[calc(var(--header-h)+1.5rem)]">
-          <Skeleton className="size-16 rounded-2xl bg-white/10" />
-          <Skeleton className="h-8 w-48 bg-white/10" />
-          <Skeleton className="h-4 w-64 bg-white/10" />
+      <div className="rounded-b-[50%_1.75rem] bg-ink sm:rounded-b-[50%_2.5rem]">
+        <div className="mx-auto flex max-w-2xl flex-col items-center px-4 pb-12 pt-(--header-h)">
+          <Skeleton className="size-40 rounded-full bg-white/10 sm:size-48" />
+          <Skeleton className="mt-4 h-3 w-40 bg-white/10" />
+          <Skeleton className="mt-3 h-4 w-64 bg-white/10" />
         </div>
       </div>
       <div className="h-(--tabs-h) border-b border-border">
