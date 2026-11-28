@@ -39,7 +39,7 @@ export function OrderView({ order }: { order: OrderDetail }) {
         {order.address && mapsUrl && (
           <p>
             {order.address}{" "}
-            <a href={mapsUrl} target="_blank" rel="noreferrer" className="text-orange-600 underline">
+            <a href={mapsUrl} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
               Voir sur la carte
             </a>
           </p>

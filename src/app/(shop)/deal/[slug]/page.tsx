@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 import { CloudImage } from "@/components/cloud-image";
 import { DealConfigurator } from "@/components/shop/deal-configurator";
 import { formatMAD } from "@/lib/money";
-import { getDealBySlug, isDealLive } from "@/server/services/menu";
+import { isDealLive } from "@/lib/menu";
+import { getDealBySlug } from "@/server/services/menu";
 
 export default async function DealPage({ params }: PageProps<"/deal/[slug]">) {
   const deal = await getDealBySlug((await params).slug);

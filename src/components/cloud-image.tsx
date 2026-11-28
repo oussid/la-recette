@@ -8,6 +8,7 @@ export function CloudImage({
   height = 300,
   className = "",
   sizes = "(max-width: 640px) 100vw, 400px",
+  loading,
 }: {
   publicId: string | null | undefined;
   alt: string;
@@ -15,7 +16,8 @@ export function CloudImage({
   height?: number;
   className?: string;
   sizes?: string;
+  loading?: "eager" | "lazy";
 }) {
   if (!publicId) return null;
-  return <Image src={publicId} alt={alt} width={width} height={height} sizes={sizes} className={`object-cover ${className}`} />;
+  return <Image src={publicId} alt={alt} width={width} height={height} sizes={sizes} loading={loading} className={`object-cover ${className}`} />;
 }

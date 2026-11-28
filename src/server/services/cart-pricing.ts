@@ -1,10 +1,11 @@
 import "server-only";
 import { inArray } from "drizzle-orm";
+import { isDealLive } from "@/lib/menu";
 import { priceDeal, priceProduct, type PricedLine } from "@/lib/pricing";
 import type { cartInput } from "@/lib/validators/cart";
 import { deal } from "@/server/db/schema";
 import type { z } from "zod";
-import { isDealLive, loadDeals, loadProductsByIds } from "./menu";
+import { loadDeals, loadProductsByIds } from "./menu";
 
 type CartLines = z.output<typeof cartInput>;
 

@@ -4,7 +4,8 @@ import { slugify } from "@/lib/validators/common";
 import { ActionError } from "@/server/actions/define-action";
 import { eq } from "drizzle-orm";
 import type { ImageInput } from "@/lib/validators/common";
-import { resolveImageChange, deleteImage, type ImageFolder } from "@/server/cloudinary";
+import { resolveImageChange, deleteImage } from "@/server/cloudinary";
+import type { ImageFolder } from "@/server/cloudinary-params";
 import { db } from "@/server/db";
 import { category, deal, product } from "@/server/db/schema";
 

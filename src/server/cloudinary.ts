@@ -4,14 +4,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { cloudinaryEnabled, env } from "@/env";
 import type { ImageInput } from "@/lib/validators/common";
 import { ActionError } from "@/server/actions/define-action";
-
-export const IMAGE_FOLDERS = ["categories", "products", "deals"] as const;
-export type ImageFolder = (typeof IMAGE_FOLDERS)[number];
-
-const ROOT = "la-recette";
-// Incoming transformation: originals are stored downscaled + compressed.
-const INCOMING_TRANSFORMATION = "c_limit,w_1600,h_1600/q_auto:good";
-const ALLOWED_FORMATS = "jpg,jpeg,png,webp,avif,heic";
+import { ALLOWED_FORMATS, folderPath, INCOMING_TRANSFORMATION, type ImageFolder } from "./cloudinary-params";
 
 if (cloudinaryEnabled) {
   cloudinary.config({
@@ -31,9 +24,9 @@ export function signUpload(folder: ImageFolder) {
   assertEnabled();
   const params = {
     timestamp: Math.round(Date.now() / 1000),
-    folder: `${ROOT}/${folder}`,
+    folder: folderPath(folder),
     transformation: INCOMING_TRANSFORMATION,
-    allowed_formats: ALLOWED_FORMATS,
+    allowed_formats: ALLOWED_FORMATS.join(","),
   };
   const signature = cloudinary.utils.api_sign_request(params, env.CLOUDINARY_API_SECRET!);
   return {
@@ -47,7 +40,7 @@ export function signUpload(folder: ImageFolder) {
 /** Proves the upload came from Cloudinary for our account and lives in the expected folder. */
 function verifyUpload(image: NonNullable<ImageInput>, folder: ImageFolder) {
   assertEnabled();
-  const inFolder = image.publicId.startsWith(`${ROOT}/${folder}/`);
+  const inFolder = image.publicId.startsWith(`${folderPath(folder)}/`);
   const expected = cloudinary.utils.api_sign_request(
     { public_id: image.publicId, version: image.version },
     env.CLOUDINARY_API_SECRET!,

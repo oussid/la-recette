@@ -1,28 +1,18 @@
 import type { Metadata, Viewport } from "next";
-import Link from "next/link";
-import { Suspense } from "react";
-import { AccountLinks } from "@/components/account-links";
-import { CartBadge } from "@/components/shop/cart-badge";
+import { Figtree } from "next/font/google";
+import { RESTAURANT } from "@/lib/restaurant";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "La Recette", description: "Commandez en ligne" };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#f97316" };
+const sans = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
 
+export const metadata: Metadata = { title: RESTAURANT.name, description: RESTAURANT.tagline };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+
+/** Page chrome lives in the route groups: the menu has its own store header, other pages use AppShell. */
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="fr">
-      <body>
-        <header className="sticky top-0 z-10 flex items-center gap-3 bg-white px-4 py-3 shadow-sm">
-          <Link href="/" className="mr-auto text-lg font-bold text-orange-500">
-            La Recette
-          </Link>
-          <Suspense fallback={null}>
-            <AccountLinks />
-          </Suspense>
-          <CartBadge />
-        </header>
-        <main className="mx-auto w-full max-w-2xl p-4">{children}</main>
-      </body>
+    <html lang="fr" className={sans.variable}>
+      <body>{children}</body>
     </html>
   );
 }

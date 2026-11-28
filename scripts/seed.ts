@@ -52,12 +52,13 @@ async function seedMenu() {
   if (SEED_SAMPLE_MENU === "0") return;
   if (await db.query.category.findFirst()) return console.log("· catalog not empty, skipping sample menu");
 
-  const [tacos, burgers, drinks] = await db
+  const [tacos, burgers, sides, drinks] = await db
     .insert(s.category)
     .values([
       { name: "Tacos", slug: "tacos", sortOrder: 0 },
       { name: "Burgers", slug: "burgers", sortOrder: 1 },
-      { name: "Boissons", slug: "boissons", sortOrder: 2 },
+      { name: "Accompagnements", slug: "accompagnements", sortOrder: 2 },
+      { name: "Boissons", slug: "boissons", sortOrder: 3 },
     ])
     .returning();
 
@@ -74,9 +75,15 @@ async function seedMenu() {
       { categoryId: burgers.id, name: "Cheese Burger", slug: "cheese-burger", basePrice: MAD(40) },
       { categoryId: drinks.id, name: "Coca-Cola 33cl", slug: "coca-cola", basePrice: MAD(12) },
       { categoryId: drinks.id, name: "Eau 50cl", slug: "eau", basePrice: MAD(6) },
+      { categoryId: tacos.id, name: "Tacos Mixte", slug: "tacos-mixte", basePrice: MAD(55), description: "Poulet et viande hachée, frites, sauce fromagère" },
+      { categoryId: burgers.id, name: "Double Cheese", slug: "double-cheese", basePrice: MAD(55), description: "Deux steaks, double cheddar, oignons" },
+      { categoryId: burgers.id, name: "Chicken Burger", slug: "chicken-burger", basePrice: MAD(45), description: "Poulet croustillant, salade, sauce blanche" },
+      { categoryId: sides.id, name: "Frites", slug: "frites", basePrice: MAD(15) },
+      { categoryId: sides.id, name: "Nuggets x6", slug: "nuggets", basePrice: MAD(25) },
+      { categoryId: drinks.id, name: "Jus d'orange", slug: "jus-orange", basePrice: MAD(15), description: "Pressé minute" },
     ])
     .returning();
-  const [poulet, viande, burger, coca, eau] = products;
+  const [poulet, viande, burger, coca, eau, mixte, doubleCheese, chicken] = products;
 
   const tacosSections = (productId: string) => [
     { productId, groupId: size, label: "Taille", minSelect: 1, maxSelect: 1, freeQuantity: 0, sortOrder: 0 },
@@ -88,8 +95,11 @@ async function seedMenu() {
   await db.insert(s.productModifierSection).values([
     ...tacosSections(poulet.id),
     ...tacosSections(viande.id),
-    { productId: burger.id, groupId: sauces, label: "Votre sauce (1 incluse)", minSelect: 0, maxSelect: 1, freeQuantity: 1, sortOrder: 0 },
-    { productId: burger.id, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 4, freeQuantity: 0, sortOrder: 1 },
+    ...tacosSections(mixte.id),
+    ...[burger, doubleCheese, chicken].flatMap(({ id: productId }) => [
+      { productId, groupId: sauces, label: "Votre sauce (1 incluse)", minSelect: 0, maxSelect: 1, freeQuantity: 1, sortOrder: 0 },
+      { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 4, freeQuantity: 0, sortOrder: 1 },
+    ]),
   ]);
 
   const [menu] = await db
@@ -109,7 +119,7 @@ async function seedMenu() {
     { slotId: drink.id, productId: coca.id, extraPrice: 0 },
     { slotId: drink.id, productId: eau.id, extraPrice: 0 },
   ]);
-  console.log("✓ sample menu inserted");
+  console.log("✓ sample menu inserted (photos: pnpm db:sample-images)");
 }
 
 seedAdmin()

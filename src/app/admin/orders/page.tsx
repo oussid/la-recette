@@ -50,7 +50,7 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
           <Link
             key={f}
             href={f === "active" ? "/admin/orders" : `/admin/orders?status=${f}`}
-            className={`shrink-0 rounded-full px-3 py-1 ${f === filter ? "bg-orange-500 text-white" : "bg-white shadow-sm"}`}
+            className={`shrink-0 rounded-full px-3 py-1 ${f === filter ? "bg-ink text-white" : "bg-surface-2 hover:bg-line"}`}
           >
             {label(f)}
           </Link>

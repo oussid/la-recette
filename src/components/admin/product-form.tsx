@@ -75,7 +75,7 @@ export function ProductForm({
       </p>
       {sections.map((s, i) => (
         <Card key={s.id ?? `new-${i}`} className="space-y-2">
-          <p className="text-xs font-semibold uppercase text-orange-600">{s.freeQuantity > 0 ? "Inclus" : "En plus (payant)"}</p>
+          <p className="text-xs font-semibold uppercase text-muted">{s.freeQuantity > 0 ? "Inclus" : "En plus (payant)"}</p>
           <Field label="Groupe">
             <select value={s.groupId} onChange={(e) => setSection(i, { groupId: e.target.value })}>
               {groups.map((g) => <option key={g.id} value={g.id}>{MODIFIER_KIND_LABELS[g.kind]} · {g.name}</option>)}

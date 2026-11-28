@@ -85,5 +85,8 @@ export function toPayload(items: StoredLine[]): CartLineInput[] {
 /** Identifies the cart contents, to tell whether a sent order still matches the cart. */
 export const cartKey = (items: StoredLine[]) => JSON.stringify(toPayload(items));
 
+/** Total units in the cart (quantities summed). */
+export const cartCount = (items: StoredLine[]) => items.reduce((n, l) => n + l.quantity, 0);
+
 export const useCart = lines.use;
 export const useSentOrder = sent.use;

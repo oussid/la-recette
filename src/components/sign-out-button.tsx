@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
   return (
     <button
       type="button"
-      className="text-sm text-neutral-500"
+      className={className}
       onClick={async () => {
         await authClient.signOut();
         router.push("/");

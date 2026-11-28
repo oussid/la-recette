@@ -25,7 +25,7 @@ src/
     actions/      Server Actions, all built with defineAction() (auth → role → rate limit → zod → safe errors)
     services/     business logic and data access; admin reads call requireAdmin()
     cloudinary.ts signed uploads, response verification, asset cleanup
-  components/     bare mobile-first UI (to be redesigned)
+  components/     mobile-first UI: ui.tsx primitives, layout/ (AppShell, headers), menu/ (Glovo-style storefront)
   app/            routes: (shop), (auth), admin/*
 ```
 
@@ -61,6 +61,7 @@ src/
 - On save, the server verifies the response signature and checks the asset is in the `la-recette/*` folder.
 - Delivery uses `f_webp,q_auto,w_<n>` through a custom `next/image` loader. WebP was chosen over `f_auto`, which served JPEG in testing.
 - Replaced or deleted images are removed from Cloudinary.
+- `pnpm db:sample-images` gives the sample menu photos: it uploads them to Cloudinary with the same folder and incoming transformation as admin uploads, and only fills items that have no image. Photos are from Pexels (free licence). It needs `DATABASE_URL` and the Cloudinary keys, which it reads from `.env`.
 
 Required env vars (Console → Settings → API Keys): `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. The cloud name is inlined at build time, so rebuild `web` after setting it.
 

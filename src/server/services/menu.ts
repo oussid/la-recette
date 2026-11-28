@@ -65,10 +65,6 @@ export function toMenuProduct(row: ProductRow): MenuProduct {
   };
 }
 
-export function isDealLive(d: { isActive: boolean; startsAt: Date | null; endsAt: Date | null }, now = new Date()) {
-  return d.isActive && (!d.startsAt || d.startsAt <= now) && (!d.endsAt || d.endsAt > now);
-}
-
 const imageCols = { imagePublicId: true, imageWidth: true, imageHeight: true } as const;
 
 export async function getMenu() {
