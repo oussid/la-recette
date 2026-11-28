@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEALS_SECTION_ID, isDealLive, menuItemHref, relatedMenuItems, searchMenuItems, toMenuSections } from "../menu";
+import { dealSchedule, DEALS_SECTION_ID, isDealLive, menuItemHref, relatedMenuItems, searchMenuItems, toMenuSections } from "../menu";
 
 const now = new Date("2026-06-01T12:00:00Z");
 const product = (slug: string, extra: Partial<{ isAvailable: boolean; description: string | null }> = {}) => ({
@@ -112,5 +112,14 @@ describe("relatedMenuItems", () => {
 
   it("links back to the item's row on the menu", () => {
     expect(menuItemHref("product", "id-a1")).toBe("/#product-id-a1");
+  });
+});
+
+describe("dealSchedule", () => {
+  it("places a deal's dates around now", () => {
+    expect(dealSchedule({ startsAt: null, endsAt: null }, now)).toBe("always");
+    expect(dealSchedule({ startsAt: new Date("2026-07-01"), endsAt: null }, now)).toBe("upcoming");
+    expect(dealSchedule({ startsAt: new Date("2026-05-01"), endsAt: new Date("2026-07-01") }, now)).toBe("live");
+    expect(dealSchedule({ startsAt: null, endsAt: new Date("2026-05-01") }, now)).toBe("ended");
   });
 });

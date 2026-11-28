@@ -11,7 +11,10 @@ export async function listProductsAdmin() {
   await requireAdmin();
   return db.query.product.findMany({
     orderBy: [asc(product.sortOrder), asc(product.name)],
-    with: { category: { columns: { name: true } } },
+    with: {
+      category: { columns: { name: true } },
+      sections: { columns: { id: true } },
+    },
   });
 }
 

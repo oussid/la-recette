@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 
-export type Chip = { href: string; label: string; active: boolean };
+export type Chip = { href: string; label: string; active: boolean; count?: number };
 
 /**
  * A row of link pills that scrolls sideways when it overflows: swipe on touch, a thin
@@ -18,11 +18,12 @@ export function ChipStrip({ label, chips }: { label: string; chips: Chip[] }) {
             href={c.href}
             aria-current={c.active ? "page" : undefined}
             className={cn(
-              "shrink-0 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
+              "inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-colors",
               c.active ? "bg-foreground text-background" : "bg-muted hover:bg-border",
             )}
           >
             {c.label}
+            {!!c.count && <span className={cn("tabular-nums", c.active ? "text-background/60" : "text-muted-foreground")}>{c.count}</span>}
           </Link>
         ))}
       </nav>

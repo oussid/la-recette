@@ -1,0 +1,99 @@
+import { Suspense, type ReactNode } from "react";
+import { BrandBadge } from "@/components/brand";
+import { ExternalLinkIcon } from "@/components/icons";
+import { AccountSlot } from "@/components/layout/account-menu";
+import { RESTAURANT } from "@/lib/restaurant";
+import { getCurrentUser } from "@/server/auth/session";
+import { BottomTabs, SidebarNav } from "./nav-links";
+import { PendingOrdersBadge } from "./pending-orders-badge";
+import { SignOutButton } from "./sign-out-button";
+import { GuardedLink, UnsavedChangesProvider } from "./unsaved-changes";
+
+/**
+ * The back office frame. Desktop: an ink sidebar with the sections, content on a light
+ * grey canvas. Phones: a slim header and a bottom tab bar. Static, apart from the badges
+ * and the account, which stream in.
+ */
+export function AdminShell({ children }: { children: ReactNode }) {
+  return (
+    <UnsavedChangesProvider>
+      <div className="min-h-dvh bg-muted/60 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <Sidebar />
+        <div className="min-w-0">
+          <MobileHeader />
+          <main className="mx-auto w-full max-w-5xl px-4 pb-32 pt-5 sm:px-6 lg:px-10 lg:pb-16 lg:pt-10">{children}</main>
+        </div>
+        <BottomTabs badges={{ orders: <Suspense fallback={null}><PendingOrdersBadge variant="tab" /></Suspense> }} />
+      </div>
+    </UnsavedChangesProvider>
+  );
+}
+
+function Brand({ inverted = false }: { inverted?: boolean }) {
+  return (
+    <GuardedLink href="/admin/orders" className="flex min-w-0 items-center gap-3 rounded-xl">
+      <BrandBadge className={inverted ? "bg-white/10" : undefined} />
+      <span className="min-w-0 leading-tight">
+        <span className="block truncate font-extrabold tracking-tight">{RESTAURANT.name}</span>
+        <span className={inverted ? "block text-xs text-white/50" : "block text-xs text-muted-foreground"}>Administration</span>
+      </span>
+    </GuardedLink>
+  );
+}
+
+function Sidebar() {
+  return (
+    <aside className="sticky top-0 hidden h-dvh flex-col bg-ink px-3 py-5 text-white lg:flex">
+      <div className="px-2">
+        <Brand inverted />
+      </div>
+      <div className="mt-8 flex-1 overflow-y-auto">
+        <SidebarNav badges={{ orders: <Suspense fallback={null}><PendingOrdersBadge variant="sidebar" /></Suspense> }} />
+      </div>
+      <div className="space-y-1 border-t border-white/10 pt-3">
+        <a
+          href="/"
+          target="_blank"
+          rel="noreferrer"
+          className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/60 transition-colors hover:bg-white/5 hover:text-white"
+        >
+          <ExternalLinkIcon className="size-[1.125rem]" />
+          Voir la carte
+        </a>
+        <Suspense fallback={<div className="h-12" />}>
+          <SidebarAccount />
+        </Suspense>
+      </div>
+    </aside>
+  );
+}
+
+async function SidebarAccount() {
+  const user = await getCurrentUser();
+  if (!user) return null;
+  return (
+    <div className="flex items-center gap-3 rounded-xl px-3 py-1.5">
+      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-bold uppercase">
+        {user.name.charAt(0)}
+      </span>
+      <span className="min-w-0 flex-1 leading-tight">
+        <span className="block truncate text-sm font-semibold">{user.name}</span>
+        <span className="block truncate text-xs text-white/50">{user.email}</span>
+      </span>
+      <SignOutButton />
+    </div>
+  );
+}
+
+function MobileHeader() {
+  return (
+    <header className="sticky top-0 z-30 h-(--header-h) bg-white/85 shadow-[0_1px_0_var(--color-border)] backdrop-blur-xl lg:hidden">
+      <div className="mx-auto flex h-full max-w-5xl items-center gap-3 px-4 sm:px-6">
+        <div className="mr-auto min-w-0">
+          <Brand />
+        </div>
+        <AccountSlot />
+      </div>
+    </header>
+  );
+}

@@ -1,25 +1,37 @@
 import {
+  ArrowDown,
+  ArrowUp,
+  BadgePercent,
   Banknote,
   Bike,
+  CalendarClock,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleExclamationPoint,
+  ClipboardList,
   Clock,
+  Ellipsis,
+  ExternalLink,
   Eye,
   EyeOff,
   ImagePlus,
+  LayoutGrid,
   LogOut,
   Maximize2,
   MapPin,
   MessageCircle,
   Minus,
   Pencil,
+  Phone,
   Plus,
   ReceiptText,
+  Sandwich,
   Search,
   Settings,
   ShoppingBag,
+  SlidersHorizontal,
   Store,
   Trash,
   User,
@@ -67,6 +79,20 @@ export const EyeOffIcon = appIcon(EyeOff);
 export const SettingsIcon = appIcon(Settings);
 export const LogOutIcon = appIcon(LogOut);
 export const ImageIcon = appIcon(ImagePlus);
+export const ChevronDownIcon = appIcon(ChevronDown);
+export const ArrowUpIcon = appIcon(ArrowUp);
+export const ArrowDownIcon = appIcon(ArrowDown);
+export const MoreIcon = appIcon(Ellipsis);
+export const ExternalLinkIcon = appIcon(ExternalLink);
+export const PhoneIcon = appIcon(Phone);
+export const CalendarIcon = appIcon(CalendarClock);
+
+// Admin sections
+export const OrdersIcon = appIcon(ClipboardList);
+export const ProductsIcon = appIcon(Sandwich);
+export const CategoriesIcon = appIcon(LayoutGrid);
+export const DealsIcon = appIcon(BadgePercent);
+export const OptionsIcon = appIcon(SlidersHorizontal);
 
 /** How the order is handed over: a bike for delivery, the shop front for pickup. */
 export const FulfilmentIcon = ({ fulfilment, ...props }: LucideProps & { fulfilment: Fulfilment }) =>

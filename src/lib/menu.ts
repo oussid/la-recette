@@ -3,7 +3,18 @@ import { normalizeSearch } from "./text";
 type Schedule = { isActive: boolean; startsAt: Date | null; endsAt: Date | null };
 
 export function isDealLive(d: Schedule, now = new Date()) {
-  return d.isActive && (!d.startsAt || d.startsAt <= now) && (!d.endsAt || d.endsAt > now);
+  const schedule = dealSchedule(d, now);
+  return d.isActive && (schedule === "always" || schedule === "live");
+}
+
+/** Where a deal's dates put it, ignoring whether it is switched on: "always" when it has none. */
+export type DealSchedule = "always" | "upcoming" | "live" | "ended";
+
+export function dealSchedule(d: Pick<Schedule, "startsAt" | "endsAt">, now = new Date()): DealSchedule {
+  if (!d.startsAt && !d.endsAt) return "always";
+  if (d.startsAt && d.startsAt > now) return "upcoming";
+  if (d.endsAt && d.endsAt <= now) return "ended";
+  return "live";
 }
 
 /** One row of the storefront menu: a product or a deal, display fields only. */

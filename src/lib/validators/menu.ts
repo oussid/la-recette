@@ -85,3 +85,8 @@ export const dealInput = z
 export type DealInput = z.input<typeof dealInput>;
 
 export const idInput = z.object({ id: uuid });
+
+/** Catalog records that can be shown on or hidden from the menu with a single switch. */
+export const VISIBILITY_ENTITIES = ["category", "product", "deal", "modifier"] as const;
+export type VisibilityEntity = (typeof VISIBILITY_ENTITIES)[number];
+export const visibilityInput = z.object({ entity: z.enum(VISIBILITY_ENTITIES), id: uuid, isActive: z.boolean() });

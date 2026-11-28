@@ -1,14 +1,44 @@
-import { AdminList } from "@/components/admin/admin-list";
-import { formatMAD } from "@/lib/money";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { connection } from "next/server";
+import { DealList } from "@/components/admin/deal-list";
+import { scheduleRange } from "@/components/admin/deal-schedule";
+import { AdminPage } from "@/components/admin/page";
+import { PlusIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
+import { dealSchedule } from "@/lib/menu";
 import { listDealsAdmin } from "@/server/services/deals";
 
+export const metadata: Metadata = { title: "Offres" };
+
 export default async function DealsPage() {
-  const rows = await listDealsAdmin();
+  const deals = await listDealsAdmin();
+  await connection(); // schedules are placed against the time of the request
+  const now = new Date();
   return (
-    <AdminList
+    <AdminPage
       title="Offres"
-      baseHref="/admin/deals"
-      rows={rows.map((d) => ({ id: d.id, title: d.name, subtitle: formatMAD(d.price), muted: !d.isActive }))}
-    />
+      description="Les menus à prix fixe, avec leurs dates de validité."
+      actions={
+        <Button asChild>
+          <Link href="/admin/deals/new">
+            <PlusIcon />
+            Nouvelle offre
+          </Link>
+        </Button>
+      }
+    >
+      <DealList
+        deals={deals.map((d) => ({
+          id: d.id,
+          name: d.name,
+          price: d.price,
+          imagePublicId: d.imagePublicId,
+          isActive: d.isActive,
+          schedule: dealSchedule(d, now),
+          range: scheduleRange(d.startsAt, d.endsAt),
+        }))}
+      />
+    </AdminPage>
   );
 }

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { useAction } from "@/lib/use-action";
+import { cn } from "@/lib/utils";
 
 type Result = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -23,6 +24,8 @@ export function ActionButton<I>({
   success,
   redirectTo,
   variant = "secondary",
+  size,
+  className,
 }: {
   action: (input: I) => Promise<Result>;
   input: I;
@@ -32,6 +35,9 @@ export function ActionButton<I>({
   success?: string;
   redirectTo?: string;
   variant?: ComponentProps<typeof Button>["variant"];
+  size?: ComponentProps<typeof Button>["size"];
+  /** Applies to the wrapper; `w-full` makes the button fill it. */
+  className?: string;
 }) {
   const router = useRouter();
   const { run, pending, error } = useAction();
@@ -49,13 +55,13 @@ export function ActionButton<I>({
   );
 
   return (
-    <span className="inline-flex flex-col gap-1">
+    <span className={cn("inline-flex flex-col gap-1 *:data-[slot=button]:w-full", className)}>
       {confirm ? (
-        <ConfirmButton confirm={confirm} onConfirm={go} variant={variant} disabled={pending}>
+        <ConfirmButton confirm={confirm} onConfirm={go} variant={variant} size={size} disabled={pending}>
           {label}
         </ConfirmButton>
       ) : (
-        <Button variant={variant} disabled={pending} onClick={go}>
+        <Button variant={variant} size={size} disabled={pending} onClick={go}>
           {label}
         </Button>
       )}

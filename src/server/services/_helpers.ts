@@ -7,7 +7,8 @@ import type { ImageInput } from "@/lib/validators/common";
 import { resolveImageChange, deleteImage } from "@/server/cloudinary";
 import type { ImageFolder } from "@/server/cloudinary-params";
 import { db } from "@/server/db";
-import { category, deal, product } from "@/server/db/schema";
+import { category, deal, modifierGroup, product } from "@/server/db/schema";
+import type { VisibilityEntity } from "@/lib/validators/menu";
 
 export const MENU_TAG = "menu";
 
@@ -57,6 +58,16 @@ export async function syncChildren<T extends { id?: string }>(opts: {
   if (toInsert.length) await opts.insert(toInsert);
 }
 
+
+const VISIBILITY_TABLES = { category, product, deal, modifier: modifierGroup } as const;
+
+/** Shows a catalog record on the menu, or hides it, without touching the rest of it. */
+export async function setIsActive(entity: VisibilityEntity, id: string, isActive: boolean) {
+  const table = VISIBILITY_TABLES[entity];
+  const [row] = await db.update(table).set({ isActive }).where(eq(table.id, id)).returning({ id: table.id });
+  if (!row) notFoundError("Élément");
+  invalidateMenu();
+}
 
 type ImageTable = typeof category | typeof product | typeof deal;
 

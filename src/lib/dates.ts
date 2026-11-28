@@ -1,5 +1,6 @@
 const relative = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
 const dateTime = new Intl.DateTimeFormat("fr-MA", { dateStyle: "short", timeStyle: "short", timeZone: "Africa/Casablanca" });
+const shortDate = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "Africa/Casablanca" });
 
 /** "il y a 5 minutes", falling back to a date after a day. */
 export function timeAgo(date: Date, now = Date.now()): string {
@@ -14,3 +15,6 @@ export function timeAgo(date: Date, now = Date.now()): string {
 export const ageMs = (date: Date) => Date.now() - date.getTime();
 
 export const formatDateTime = (date: Date) => dateTime.format(date);
+
+/** "3 déc." */
+export const formatShortDate = (date: Date) => shortDate.format(date);

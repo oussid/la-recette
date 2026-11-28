@@ -1,61 +1,157 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
+import { AdminPage } from "@/components/admin/page";
+import { OrderQueueCard } from "@/components/admin/orders/order-queue-card";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { OrderList } from "@/components/order-list";
 import { ChipStrip } from "@/components/chip-strip";
-import { Card, CardContent } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty-state";
+import { AlertIcon, OrdersIcon } from "@/components/icons";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatMAD } from "@/lib/money";
-import { ACTIVE_STATUSES, ORDER_STATUSES, STATUS_LABELS } from "@/lib/order-status";
-import { getOrderStatsAdmin, listOrdersAdmin, type OrderFilter } from "@/server/services/orders";
+import { ACTIVE_STATUSES, isStalePending, ORDER_STATUSES, type OrderStatus } from "@/lib/order-status";
+import { plural } from "@/lib/text";
+import { cn } from "@/lib/utils";
+import { getOrderStatsAdmin, listOrdersAdmin, type OrderFilter, type OrderRow } from "@/server/services/orders";
+
+export const metadata: Metadata = { title: "Commandes" };
 
 const FILTERS: readonly OrderFilter[] = ["active", ...ORDER_STATUSES, "all"];
+
+/** The filters offered as chips; the active stages already have their own section in "En cours". */
+const CHIPS: readonly { filter: OrderFilter; label: string }[] = [
+  { filter: "active", label: "En cours" },
+  { filter: "PENDING", label: "À confirmer" },
+  { filter: "COMPLETED", label: "Terminées" },
+  { filter: "CANCELLED", label: "Annulées" },
+  { filter: "all", label: "Toutes" },
+];
+
+/** Section titles of the "En cours" view, one per stage, in the order orders move through them. */
+const STAGE_TITLES: Partial<Record<OrderStatus, string>> = {
+  PENDING: "À confirmer",
+  CONFIRMED: "Confirmées",
+  PREPARING: "En préparation",
+  READY: "Prêtes",
+  OUT_FOR_DELIVERY: "En livraison",
+};
+
+const hrefFor = (f: OrderFilter) => (f === "active" ? "/admin/orders" : `/admin/orders?status=${f}`);
 
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const raw = (await searchParams).status;
   const filter = FILTERS.find((f) => f === raw) ?? "active";
   const [orders, stats] = await Promise.all([listOrdersAdmin(filter), getOrderStatsAdmin()]);
-  await connection(); // relative times are computed per request
+  await connection(); // relative times and staleness are computed per request
 
+  const pending = stats.queue.PENDING ?? 0;
   const activeCount = ACTIVE_STATUSES.reduce((n, s) => n + (stats.queue[s] ?? 0), 0);
-  const label = (f: OrderFilter) => {
-    if (f === "all") return "Toutes";
-    if (f === "active") return `En cours (${activeCount})`;
-    const n = stats.queue[f];
-    return n ? `${STATUS_LABELS[f]} (${n})` : STATUS_LABELS[f];
-  };
+  const counts: Partial<Record<OrderFilter, number>> = { active: activeCount, PENDING: pending };
 
   return (
-    <div className="space-y-3">
+    <AdminPage
+      title="Commandes"
+      description={
+        <span className="inline-flex items-center gap-2 text-sm">
+          <span aria-hidden className="size-2 animate-pulse rounded-full bg-green-500 motion-reduce:animate-none" />
+          Se met à jour automatiquement
+        </span>
+      }
+    >
       <AutoRefresh />
-      <h1>Commandes</h1>
-      <div className="grid grid-cols-3 gap-2 text-center">
-        <Stat value={stats.queue.PENDING ?? 0} label="à confirmer" highlight />
-        <Stat value={stats.todayOrders} label="commandes aujourd'hui" />
-        <Stat value={formatMAD(stats.todayRevenue)} label="chiffre du jour" />
+
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatTile label="À confirmer" value={pending} href={pending ? hrefFor("PENDING") : undefined} highlight={pending > 0} />
+        <StatTile label="En cours" value={activeCount} />
+        <StatTile label="Commandes du jour" value={stats.todayOrders} />
+        <StatTile label="Chiffre du jour" value={formatMAD(stats.todayRevenue)} />
       </div>
-      <p className="text-xs text-muted-foreground">
-        « En attente » : le client a ouvert WhatsApp. Confirmez quand son message avec le même numéro de commande arrive. La
-        page se met à jour toute seule.
-      </p>
+
+      {pending > 0 && filter !== "COMPLETED" && filter !== "CANCELLED" && (
+        <Alert variant="warning">
+          <AlertIcon />
+          <AlertTitle>{plural(pending, "commande")} en attente de confirmation</AlertTitle>
+          <AlertDescription>
+            Le client a ouvert WhatsApp pour l&apos;envoyer. Confirmez quand son message avec le même numéro de commande est arrivé.
+          </AlertDescription>
+        </Alert>
+      )}
+
       <ChipStrip
         label="Filtrer les commandes"
-        chips={FILTERS.map((f) => ({
-          href: f === "active" ? "/admin/orders" : `/admin/orders?status=${f}`,
-          label: label(f),
-          active: f === filter,
-        }))}
+        chips={CHIPS.map((c) => ({ href: hrefFor(c.filter), label: c.label, active: c.filter === filter, count: counts[c.filter] }))}
       />
-      <OrderList orders={orders} hrefBase="/admin/orders" showCustomer />
+
+      {orders.length === 0 ? (
+        <div className="rounded-2xl bg-card ring-1 ring-border">
+          <EmptyState icon={<OrdersIcon />} title={filter === "active" ? "Aucune commande en cours" : "Aucune commande"}>
+            Les nouvelles commandes apparaissent ici automatiquement.
+          </EmptyState>
+        </div>
+      ) : filter === "active" ? (
+        <StagedQueue orders={orders} />
+      ) : (
+        <OrderGrid orders={orders} />
+      )}
+    </AdminPage>
+  );
+}
+
+/**
+ * Active orders by stage, oldest first in each (the next one to handle leads); pending
+ * orders that were most likely never sent sink to the end of theirs.
+ */
+function StagedQueue({ orders }: { orders: OrderRow[] }) {
+  const byAge = [...orders].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+  return (
+    <div className="space-y-8">
+      {ACTIVE_STATUSES.map((status) => {
+        const stage = byAge.filter((o) => o.status === status);
+        if (!stage.length) return null;
+        if (status === "PENDING") stage.sort((a, b) => Number(isStalePending(a)) - Number(isStalePending(b)));
+        return (
+          <section key={status} aria-labelledby={`stage-${status}`} className="space-y-3">
+            <h2 id={`stage-${status}`} className="flex items-center gap-2 text-base font-bold">
+              {STAGE_TITLES[status]}
+              <span className="rounded-full bg-card px-2 py-0.5 text-xs font-bold tabular-nums ring-1 ring-border">{stage.length}</span>
+            </h2>
+            <OrderGrid orders={stage} />
+          </section>
+        );
+      })}
     </div>
   );
 }
 
-function Stat({ value, label, highlight = false }: { value: number | string; label: string; highlight?: boolean }) {
+function OrderGrid({ orders }: { orders: OrderRow[] }) {
   return (
-    <Card size="sm">
-      <CardContent>
-        <p className={highlight && value ? "text-xl font-bold text-amber-600" : "text-xl font-bold"}>{value}</p>
-        <p className="text-xs text-muted-foreground">{label}</p>
-      </CardContent>
-    </Card>
+    <ul className="grid gap-3 md:grid-cols-2">
+      {orders.map((o) => (
+        <li key={o.id}>
+          <OrderQueueCard order={o} />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function StatTile({ label, value, href, highlight = false }: { label: string; value: number | string; href?: string; highlight?: boolean }) {
+  const body = (
+    <>
+      <p className={cn("text-sm font-medium", highlight ? "text-amber-800" : "text-muted-foreground")}>{label}</p>
+      <p className="mt-1 text-2xl font-extrabold tabular-nums tracking-tight">{value}</p>
+    </>
+  );
+  const className = cn(
+    "block rounded-2xl p-4 shadow-sm ring-1 transition",
+    highlight ? "bg-amber-50 ring-amber-200" : "bg-card ring-border",
+    href && "hover:shadow-md",
+  );
+  return href ? (
+    <Link href={href} className={className}>
+      {body}
+    </Link>
+  ) : (
+    <div className={className}>{body}</div>
   );
 }

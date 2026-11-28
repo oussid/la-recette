@@ -195,6 +195,12 @@ export async function getOrderStatsAdmin() {
   return { todayOrders: today.orders, todayRevenue: today.revenue ?? 0, queue };
 }
 
+/** Orders waiting for a confirmation, for the badge in the admin nav. */
+export async function countPendingOrdersAdmin() {
+  await requireAdmin();
+  return db.$count(order, eq(order.status, "PENDING"));
+}
+
 export async function getOrderAdmin(id: string) {
   await requireAdmin();
   return findOrderDetail(eq(order.id, id));

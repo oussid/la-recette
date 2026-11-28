@@ -7,14 +7,21 @@ import { db } from "@/server/db";
 import { category } from "@/server/db/schema";
 import { deleteWithImage, resolveSlug, saveWithImage } from "./_helpers";
 
+const withProductCount = <T extends { products: unknown[] }>({ products, ...row }: T) => ({ ...row, productCount: products.length });
+
 export async function listCategoriesAdmin() {
   await requireAdmin();
-  return db.query.category.findMany({ orderBy: [asc(category.sortOrder), asc(category.name)] });
+  const rows = await db.query.category.findMany({
+    orderBy: [asc(category.sortOrder), asc(category.name)],
+    with: { products: { columns: { id: true } } },
+  });
+  return rows.map(withProductCount);
 }
 
 export async function getCategoryAdmin(id: string) {
   await requireAdmin();
-  return db.query.category.findFirst({ where: eq(category.id, id) });
+  const row = await db.query.category.findFirst({ where: eq(category.id, id), with: { products: { columns: { id: true } } } });
+  return row && withProductCount(row);
 }
 
 export async function saveCategory(id: string | null, input: z.output<typeof categoryInput>) {

@@ -66,6 +66,14 @@ export function nextStatuses(status: OrderStatus, fulfilment: Fulfilment): Order
   );
 }
 
+/**
+ * The step that moves an order forward (never cancelling), for the one-tap button of the
+ * kitchen queue. Null once the order is finished or cancelled.
+ */
+export function primaryNextStatus(status: OrderStatus, fulfilment: Fulfilment): OrderStatus | null {
+  return nextStatuses(status, fulfilment).find((s) => s !== "CANCELLED") ?? null;
+}
+
 export function canTransition(from: OrderStatus, to: OrderStatus, fulfilment: Fulfilment) {
   return nextStatuses(from, fulfilment).includes(to);
 }
@@ -78,11 +86,13 @@ const STALE_PENDING_MS = 60 * 60_000;
 export const isStalePending = (o: { status: OrderStatus; createdAt: Date }, now = Date.now()) =>
   o.status === "PENDING" && now - o.createdAt.getTime() > STALE_PENDING_MS;
 
-/** The steps a customer sees their order go through. */
+/** The steps an order goes through, start to finish. */
 const FLOWS: Record<Fulfilment, readonly OrderStatus[]> = {
   delivery: ["PENDING", "CONFIRMED", "PREPARING", "OUT_FOR_DELIVERY", "COMPLETED"],
   pickup: ["PENDING", "CONFIRMED", "PREPARING", "READY", "COMPLETED"],
 };
+
+export const orderFlow = (fulfilment: Fulfilment) => FLOWS[fulfilment];
 
 /**
  * Where an order stands in its flow: the number of steps and the current one (0-based,

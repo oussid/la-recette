@@ -5,7 +5,7 @@ import type { ModifierKind } from "@/lib/modifier-kinds";
 import type { modifierGroupInput } from "@/lib/validators/menu";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
-import { modifierGroup, modifierOption } from "@/server/db/schema";
+import { modifierGroup, modifierOption, productModifierSection } from "@/server/db/schema";
 import { invalidateMenu, notFoundError, syncChildren } from "./_helpers";
 
 const withOptions = {
@@ -21,9 +21,14 @@ export async function listModifierGroupsAdmin(kind?: ModifierKind) {
   });
 }
 
+/** The group with its options, and how many product sections offer it (deleting it is blocked while any do). */
 export async function getModifierGroupAdmin(id: string) {
   await requireAdmin();
-  return db.query.modifierGroup.findFirst({ where: eq(modifierGroup.id, id), with: withOptions });
+  const [group, usedBy] = await Promise.all([
+    db.query.modifierGroup.findFirst({ where: eq(modifierGroup.id, id), with: withOptions }),
+    db.$count(productModifierSection, eq(productModifierSection.groupId, id)),
+  ]);
+  return group && { ...group, usedBy };
 }
 
 export async function saveModifierGroup(id: string | null, input: z.output<typeof modifierGroupInput>) {

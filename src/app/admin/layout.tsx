@@ -1,8 +1,13 @@
+import type { Metadata } from "next";
 import { Suspense, type ReactNode } from "react";
-import { AdminNav } from "@/components/admin/admin-nav";
-import { AppShell } from "@/components/layout/app-shell";
-import { Loading } from "@/components/page-parts";
+import { ListPageSkeleton } from "@/components/admin/page";
+import { AdminShell } from "@/components/admin/shell/admin-shell";
 import { requireAdmin } from "@/server/auth/session";
+
+export const metadata: Metadata = {
+  title: { template: "%s · Admin", default: "Admin" },
+  robots: { index: false, follow: false },
+};
 
 /** Children only render after the admin check; every admin service re-checks too. */
 async function AdminGate({ children }: { children: ReactNode }) {
@@ -12,13 +17,10 @@ async function AdminGate({ children }: { children: ReactNode }) {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <AppShell>
-      <div className="space-y-4">
-        <AdminNav />
-        <Suspense fallback={<Loading />}>
-          <AdminGate>{children}</AdminGate>
-        </Suspense>
-      </div>
-    </AppShell>
+    <AdminShell>
+      <Suspense fallback={<ListPageSkeleton />}>
+        <AdminGate>{children}</AdminGate>
+      </Suspense>
+    </AdminShell>
   );
 }
