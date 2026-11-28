@@ -1,0 +1,12 @@
+[Unit]
+Description=Daily compressed PostgreSQL backup for La Recette
+Requires=docker.service
+After=docker.service
+ConditionPathExists=/srv/restaurant-stack/.env
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/restaurant-db-backup
+Nice=19
+IOSchedulingClass=idle
+TimeoutStartSec=10min

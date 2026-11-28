@@ -1,0 +1,84 @@
+name: la-recette
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-db-url: &db-url postgres://${POSTGRES_USER:-la_recette}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:-la_recette}
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: la-recette-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-la_recette}
+      POSTGRES_USER: ${POSTGRES_USER:-la_recette}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TZ: Africa/Casablanca
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { cpus: "1.5", memory: 2G }
+        reservations: { memory: 512M }
+    logging: *logging
+
+  migrate:
+    image: ghcr.io/oussid/la-recette-tools:${IMAGE_TAG:-latest}
+    environment:
+      DATABASE_URL: *db-url
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_NAME: ${ADMIN_NAME:-Admin}
+      SEED_SAMPLE_MENU: ${SEED_SAMPLE_MENU:-1}
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal]
+    restart: "no"
+    profiles: [tools]
+    logging: *logging
+
+  web:
+    image: ghcr.io/oussid/la-recette:${IMAGE_TAG:-latest}
+    container_name: la-recette-web
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *db-url
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?set BETTER_AUTH_URL in .env}
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: ${NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      TZ: Africa/Casablanca
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db: { condition: service_healthy }
+    networks: [internal, egress, web_proxy]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    deploy:
+      resources:
+        limits: { cpus: "1.5", memory: 2G }
+        reservations: { memory: 512M }
+    logging: *logging
+
+networks:
+  internal:
+    internal: true
+  egress: {}
+  web_proxy:
+    external: true
+
+volumes:
+  pgdata:

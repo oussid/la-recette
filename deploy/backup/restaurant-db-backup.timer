@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the La Recette PostgreSQL backup daily at 04:30 Casablanca time
+
+[Timer]
+OnCalendar=*-*-* 04:30:00 Africa/Casablanca
+AccuracySec=1min
+Unit=restaurant-db-backup.service
+
+[Install]
+WantedBy=timers.target
