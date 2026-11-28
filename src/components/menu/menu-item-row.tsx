@@ -1,31 +1,24 @@
 import Link from "next/link";
-import { CloudImage } from "@/components/cloud-image";
-import { DishIcon, PlusIcon } from "@/components/icons";
+import { PlusIcon } from "@/components/icons";
 import { Badge, Skeleton } from "@/components/ui";
 import type { MenuItem } from "@/lib/menu";
 import { formatMAD } from "@/lib/money";
 import { cx } from "@/lib/text";
+import { ItemThumb } from "./item-thumb";
 
-const rowClass = "group flex gap-4 border-b border-line py-5";
-const thumbClass = "size-28 shrink-0 overflow-hidden rounded-2xl sm:size-32";
+const rowClass = "group flex scroll-mt-(--sticky-offset) gap-4 border-b border-line py-5";
+const thumbClass = "size-28 rounded-2xl sm:size-32";
 
 /**
  * A menu row, Glovo-style: photo left; name + price, description, then the add affordance.
  * The whole row is one link (the "+" is visual only); sold-out items aren't interactive.
- * Presentational and client-safe, so search results reuse it.
+ * Presentational and client-safe, so search results reuse it. `id` makes the row an
+ * anchor (item pages link back to it); only the menu itself passes one, so ids stay unique.
  */
-export function MenuItemRow({ item, eager = false }: { item: MenuItem; eager?: boolean }) {
+export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: string; eager?: boolean }) {
   const content = (
     <>
-      <div className={cx(thumbClass, "bg-surface-2", !item.isAvailable && "opacity-50 grayscale")}>
-        {item.imagePublicId ? (
-          <CloudImage publicId={item.imagePublicId} alt="" width={128} height={128} sizes="128px" loading={eager ? "eager" : "lazy"} className="size-full" />
-        ) : (
-          <div className="grid size-full place-items-center text-muted/60">
-            <DishIcon className="size-8" />
-          </div>
-        )}
-      </div>
+      <ItemThumb imagePublicId={item.imagePublicId} px={128} eager={eager} dimmed={!item.isAvailable} className={thumbClass} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
@@ -56,11 +49,11 @@ export function MenuItemRow({ item, eager = false }: { item: MenuItem; eager?: b
   );
 
   return item.isAvailable ? (
-    <Link href={item.href} className={rowClass}>
+    <Link id={id} href={item.href} className={rowClass}>
       {content}
     </Link>
   ) : (
-    <div className={rowClass} aria-disabled>
+    <div id={id} className={rowClass} aria-disabled>
       {content}
     </div>
   );
@@ -69,7 +62,7 @@ export function MenuItemRow({ item, eager = false }: { item: MenuItem; eager?: b
 export function MenuItemRowSkeleton() {
   return (
     <div className={rowClass} aria-hidden>
-      <Skeleton className={thumbClass} />
+      <Skeleton className={cx(thumbClass, "shrink-0")} />
       <div className="flex flex-1 flex-col gap-2 pt-1">
         <Skeleton className="rounded-md h-4 w-3/5" />
         <Skeleton className="rounded-md h-3 w-full" />

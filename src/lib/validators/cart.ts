@@ -2,6 +2,10 @@ import { z } from "zod";
 import { FULFILMENT_TYPES } from "@/lib/order-status";
 import { optionalText, uuid } from "./common";
 
+/** Most units of one cart line. */
+export const MAX_LINE_QUANTITY = 20;
+const lineQuantity = z.int().min(1).max(MAX_LINE_QUANTITY);
+
 export const selectionInput = z.object({
   sectionId: uuid,
   optionId: uuid,
@@ -15,13 +19,13 @@ export const cartLineInput = z.discriminatedUnion("type", [
     type: z.literal("product"),
     productId: uuid,
     selections,
-    quantity: z.int().min(1).max(20),
+    quantity: lineQuantity,
   }),
   z.object({
     type: z.literal("deal"),
     dealId: uuid,
     choices: z.array(z.object({ slotId: uuid, productId: uuid, selections })).min(1).max(10),
-    quantity: z.int().min(1).max(20),
+    quantity: lineQuantity,
   }),
 ]);
 export type CartLineInput = z.input<typeof cartLineInput>;

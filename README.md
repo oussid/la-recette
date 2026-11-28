@@ -69,3 +69,19 @@ Required env vars (Console → Settings → API Keys): `NEXT_PUBLIC_CLOUDINARY_C
 - Set `BETTER_AUTH_URL` to the public HTTPS origin.
 - Configure Caddy `trusted_proxies` (for example for Cloudflare). The rate limiters read the client IP from `X-Forwarded-For`, so only trusted proxies should set it.
 - Build for ARM64: `docker buildx build --platform linux/arm64 --target runner .`
+
+## Continuous deployment
+Every push to `main` (or a manual run) of `.github/workflows/build-push.yml` does two things:
+1. It builds the ARM64 `web` and `tools` images and pushes them to GHCR, tagged `latest` and `sha-<commit>`.
+2. It SSHes into the VM and runs `/srv/restaurant-stack/deploy.sh sha-<commit>`: pull, migrate and seed, restart `web`, health check.
+
+`/srv/restaurant-stack/` holds copies of `deploy/compose.prod.yml` (saved as `docker-compose.yml`) and `deploy/deploy.sh`. It is not a git checkout, so copy those files over again when you change them.
+
+One-time setup, in GitHub → Settings → Secrets and variables → Actions:
+- **Secrets:**
+  - `SSH_HOST`: the server's IP.
+  - `SSH_USER`: for example `ubuntu`.
+  - `SSH_KEY`: a private key whose public half is in the server's `~/.ssh/authorized_keys`.
+- **Variable (optional):** `DEPLOY_DIR`, to use a directory other than `/srv/restaurant-stack`.
+
+The server must already be logged in to GHCR if the packages are private: `docker login ghcr.io`.

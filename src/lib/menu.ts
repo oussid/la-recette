@@ -26,6 +26,12 @@ type MenuInput = {
   deals: (Base & Schedule & { price: number })[];
 };
 
+/** Stable key of a menu row, also its anchor on the menu page ("/#product-…"). */
+export const menuItemKey = (type: "product" | "deal", id: string) => `${type}-${id}`;
+
+/** Where an item page goes back to: the menu, scrolled to that item's row. */
+export const menuItemHref = (type: "product" | "deal", id: string) => `/#${menuItemKey(type, id)}`;
+
 /** Section anchor for deals. Category anchors are prefixed, so a category slug can never collide with it. */
 export const DEALS_SECTION_ID = "offres";
 
@@ -36,14 +42,14 @@ export function toMenuSections({ categories, deals }: MenuInput, now = new Date(
     name: "Offres",
     items: deals
       .filter((d) => isDealLive(d, now))
-      .map((d) => ({ ...display(d), key: `deal-${d.id}`, price: d.price, href: `/deal/${d.slug}`, isAvailable: true, isDeal: true })),
+      .map((d) => ({ ...display(d), key: menuItemKey("deal", d.id), price: d.price, href: `/deal/${d.slug}`, isAvailable: true, isDeal: true })),
   };
   const byCategory = categories.map((c) => ({
     id: `c-${c.slug}`,
     name: c.name,
     items: c.products.map((p) => ({
       ...display(p),
-      key: `product-${p.id}`,
+      key: menuItemKey("product", p.id),
       price: p.basePrice,
       href: `/product/${p.slug}`,
       isAvailable: p.isAvailable,
@@ -63,4 +69,10 @@ export function searchMenuItems(items: MenuItem[], query: string): MenuItem[] {
     const haystack = normalizeSearch(`${item.name} ${item.description ?? ""}`);
     return terms.every((t) => haystack.includes(t));
   });
+}
+
+/** Other orderable items from the section holding `key`: the item page's suggestions. */
+export function relatedMenuItems(sections: MenuSection[], key: string, limit = 10): MenuItem[] {
+  const section = sections.find((s) => s.items.some((i) => i.key === key));
+  return (section?.items ?? []).filter((i) => i.key !== key && i.isAvailable).slice(0, limit);
 }

@@ -46,6 +46,13 @@ export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 
 /**
+ * `requireComplete: false` skips the "pick at least N" rules (min selections, missing deal
+ * slots) so the UI can show a live price while the customer is still choosing.
+ * Every other rule still applies; checkout always prices strictly.
+ */
+export type PricingOptions = { requireComplete?: boolean };
+
+/**
  * Validates selections against a product's sections and prices the modifiers.
  * Within a section the first `freeQuantity` units are free, applied to the
  * cheapest units so the result is independent of click order.
@@ -53,6 +60,7 @@ const fail = (error: string): { ok: false; error: string } => ({ ok: false, erro
 export function priceModifiers(
   product: PricingProduct,
   selections: Selection[],
+  { requireComplete = true }: PricingOptions = {},
 ): Result<{ total: number; modifiers: PricedModifier[] }> {
   const sectionsById = new Map(product.sections.map((s) => [s.id, s]));
   const seen = new Set<string>();
@@ -81,7 +89,7 @@ export function priceModifiers(
   for (const section of product.sections) {
     const picked = bySection.get(section.id) ?? [];
     const count = picked.reduce((n, p) => n + p.quantity, 0);
-    if (count < section.minSelect) return fail(`${section.label} : choisissez-en au moins ${section.minSelect}`);
+    if (requireComplete && count < section.minSelect) return fail(`${section.label} : choisissez-en au moins ${section.minSelect}`);
     if (count > section.maxSelect) return fail(`${section.label} : ${section.maxSelect} au maximum`);
 
     // Allocate free units to the cheapest picks first.
@@ -103,9 +111,9 @@ export function priceModifiers(
   return { ok: true, value: { total, modifiers } };
 }
 
-export function priceProduct(product: PricingProduct, selections: Selection[]) {
+export function priceProduct(product: PricingProduct, selections: Selection[], options?: PricingOptions) {
   if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
-  const mods = priceModifiers(product, selections);
+  const mods = priceModifiers(product, selections, options);
   if (!mods.ok) return mods;
   return {
     ok: true as const,
@@ -137,8 +145,10 @@ export function priceDeal(
   deal: PricingDeal,
   choices: DealChoice[],
   productsById: Map<string, PricingProduct>,
+  options: PricingOptions = {},
 ): Result<{ unitPrice: number; components: PricedDealComponent[] }> {
-  if (choices.length !== deal.slots.length) return fail(`${deal.name} : complétez tous les choix`);
+  const requireComplete = options.requireComplete ?? true;
+  if (requireComplete && choices.length !== deal.slots.length) return fail(`${deal.name} : complétez tous les choix`);
   const choiceBySlot = new Map(choices.map((c) => [c.slotId, c]));
   if (choiceBySlot.size !== choices.length) return fail(`${deal.name} : choix en double`);
 
@@ -147,12 +157,13 @@ export function priceDeal(
 
   for (const slot of deal.slots) {
     const choice = choiceBySlot.get(slot.id);
+    if (!choice && !requireComplete) continue;
     if (!choice) return fail(`${deal.name} : « ${slot.name} » est obligatoire`);
     const allowed = slot.products.find((p) => p.productId === choice.productId);
     const product = productsById.get(choice.productId);
     if (!allowed || !product) return fail(`${deal.name} : choix invalide pour « ${slot.name} »`);
     if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
-    const mods = priceModifiers(product, choice.selections);
+    const mods = priceModifiers(product, choice.selections, options);
     if (!mods.ok) return mods;
     const componentPrice = allowed.extraPrice + mods.value.total;
     unitPrice += componentPrice;

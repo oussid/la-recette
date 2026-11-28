@@ -55,7 +55,7 @@ function MenuSectionList({ section, eagerImages }: { section: MenuSection; eager
         {section.name}
       </h2>
       {section.items.map((item, i) => (
-        <MenuItemRow key={item.key} item={item} eager={i < eagerImages} />
+        <MenuItemRow key={item.key} id={item.key} item={item} eager={i < eagerImages} />
       ))}
     </section>
   );

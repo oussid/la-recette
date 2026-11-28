@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEALS_SECTION_ID, isDealLive, searchMenuItems, toMenuSections } from "../menu";
+import { DEALS_SECTION_ID, isDealLive, menuItemHref, relatedMenuItems, searchMenuItems, toMenuSections } from "../menu";
 
 const now = new Date("2026-06-01T12:00:00Z");
 const product = (slug: string, extra: Partial<{ isAvailable: boolean; description: string | null }> = {}) => ({
@@ -88,5 +88,29 @@ describe("searchMenuItems", () => {
 
   it("returns nothing for a blank query", () => {
     expect(searchMenuItems(section.items, "   ")).toEqual([]);
+  });
+});
+
+describe("relatedMenuItems", () => {
+  const sections = toMenuSections(
+    {
+      categories: [
+        { slug: "a", name: "A", products: [product("a1"), product("a2"), product("a3", { isAvailable: false }), product("a4")] },
+        { slug: "b", name: "B", products: [product("b1")] },
+      ],
+      deals: [],
+    },
+    now,
+  );
+
+  it("suggests the other orderable items of the same section", () => {
+    expect(relatedMenuItems(sections, "product-id-a1").map((i) => i.key)).toEqual(["product-id-a2", "product-id-a4"]);
+    expect(relatedMenuItems(sections, "product-id-a1", 1)).toHaveLength(1);
+    expect(relatedMenuItems(sections, "product-id-b1")).toEqual([]);
+    expect(relatedMenuItems(sections, "product-unknown")).toEqual([]);
+  });
+
+  it("links back to the item's row on the menu", () => {
+    expect(menuItemHref("product", "id-a1")).toBe("/#product-id-a1");
   });
 });

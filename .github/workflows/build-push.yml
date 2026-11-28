@@ -1,4 +1,4 @@
-name: Build & Push ARM64 Images
+name: Build & Deploy
 
 on:
   push:
@@ -17,6 +17,8 @@ env:
 jobs:
   build-and-push:
     runs-on: ubuntu-24.04-arm
+    outputs:
+      sha_tag: ${{ steps.meta.outputs.sha_tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -62,3 +64,42 @@ jobs:
             ${{ env.TOOLS_IMAGE }}:${{ steps.meta.outputs.sha_tag }}
           cache-from: type=gha,scope=tools-arm64
           cache-to: type=gha,mode=max,scope=tools-arm64
+
+  # Rolls the server onto the images just pushed (pinned to this commit's sha tag).
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    environment: production
+    # Never run two deploys at once; let an in-flight one finish.
+    concurrency:
+      group: la-recette-production-deploy
+      cancel-in-progress: false
+    steps:
+      - name: Check deploy secrets
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          missing=0
+          for name in SSH_HOST SSH_USER SSH_KEY; do
+            if [ -z "${!name}" ]; then echo "::error::Missing GitHub Actions secret: $name"; missing=1; fi
+          done
+          exit "$missing"
+
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.2
+        env:
+          IMAGE_TAG: ${{ needs.build-and-push.outputs.sha_tag }}
+          DEPLOY_DIR: ${{ vars.DEPLOY_DIR }}
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          command_timeout: "20m"
+          envs: IMAGE_TAG,DEPLOY_DIR
+          script: |
+            set -euo pipefail
+            # The VM's copy of deploy/ (compose file + deploy.sh); override with the DEPLOY_DIR variable.
+            cd "${DEPLOY_DIR:-/srv/restaurant-stack}"
+            ./deploy.sh "$IMAGE_TAG"

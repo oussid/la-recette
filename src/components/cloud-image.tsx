@@ -9,6 +9,7 @@ export function CloudImage({
   className = "",
   sizes = "(max-width: 640px) 100vw, 400px",
   loading,
+  fetchPriority,
 }: {
   publicId: string | null | undefined;
   alt: string;
@@ -17,7 +18,19 @@ export function CloudImage({
   className?: string;
   sizes?: string;
   loading?: "eager" | "lazy";
+  fetchPriority?: "high" | "low" | "auto";
 }) {
   if (!publicId) return null;
-  return <Image src={publicId} alt={alt} width={width} height={height} sizes={sizes} loading={loading} className={`object-cover ${className}`} />;
+  return (
+    <Image
+      src={publicId}
+      alt={alt}
+      width={width}
+      height={height}
+      sizes={sizes}
+      loading={loading}
+      fetchPriority={fetchPriority}
+      className={`object-cover ${className}`}
+    />
+  );
 }

@@ -70,6 +70,13 @@ describe("priceProduct", () => {
   it("rejects unavailable products", () => {
     expect(priceProduct({ ...tacos, isAvailable: false }, [sel("size", "m")]).ok).toBe(false);
   });
+
+  it("previews the price of an incomplete pick when asked to, keeping the other rules", () => {
+    const r = priceProduct(tacos, [sel("paid", "truffe")], { requireComplete: false });
+    expect(r.ok && r.value.unitPrice).toBe(4500 + 1500);
+    expect(priceProduct(tacos, [sel("paid", "truffe")]).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("incl", "off")], { requireComplete: false }).ok).toBe(false);
+  });
 });
 
 describe("priceDeal", () => {
@@ -103,5 +110,12 @@ describe("priceDeal", () => {
       { slotId: "main", productId: "tacos", selections: [sel("size", "m")] },
       { slotId: "main", productId: "tacos", selections: [sel("size", "m")] },
     ], products).ok).toBe(false);
+  });
+
+  it("previews an incomplete deal when asked to", () => {
+    const partial = [{ slotId: "drink", productId: "coke", selections: [] }];
+    const r = priceDeal(deal, partial, products, { requireComplete: false });
+    expect(r.ok && r.value.unitPrice).toBe(6900 + 300);
+    expect(priceDeal(deal, partial, products).ok).toBe(false);
   });
 });

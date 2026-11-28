@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { z } from "zod";
-import { cartLineInput, type CartLineInput } from "@/lib/validators/cart";
+import { cartLineInput, MAX_LINE_QUANTITY, type CartLineInput } from "@/lib/validators/cart";
 
 /** A small localStorage-backed store, synced across tabs. */
 function createStore<T>(key: string, schema: z.ZodType<T>, empty: T) {
@@ -66,7 +66,7 @@ export const cart = {
     lines.set([...lines.get(), { ...line, key: crypto.randomUUID() } as StoredLine]);
   },
   setQuantity(key: string, quantity: number) {
-    lines.set(lines.get().flatMap((l) => (l.key !== key ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, 20) }])));
+    lines.set(lines.get().flatMap((l) => (l.key !== key ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, MAX_LINE_QUANTITY) }])));
   },
   /** Starts over: empties the cart and forgets the sent order. */
   clear() {
