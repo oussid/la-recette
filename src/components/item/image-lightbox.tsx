@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { CloudImage } from "@/components/cloud-image";
 import { ActionPill } from "@/components/header-bar";
 import { CloseIcon, ExpandIcon } from "@/components/icons";
-import { IconButton } from "@/components/ui";
+import { IconButton } from "@/components/ui/button";
 
 /** Expand button over the hero, opening the photo full screen (Esc or a tap outside closes it). */
 export function ImageLightbox({ publicId, alt }: { publicId: string; alt: string }) {

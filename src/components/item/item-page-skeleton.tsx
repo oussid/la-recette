@@ -1,4 +1,4 @@
-import { Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui/skeleton";
 import { SuggestionsSkeleton } from "./item-suggestions";
 
 /** Mirrors the item page (photo, intro, a section of options) so content swaps in without a jump. */

@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { connection } from "next/server";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { OrderList } from "@/components/order-list";
-import { Card } from "@/components/ui";
+import { ChipStrip } from "@/components/chip-strip";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatMAD } from "@/lib/money";
 import { ACTIVE_STATUSES, ORDER_STATUSES, STATUS_LABELS } from "@/lib/order-status";
 import { getOrderStatsAdmin, listOrdersAdmin, type OrderFilter } from "@/server/services/orders";
@@ -28,35 +28,34 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       <AutoRefresh />
       <h1>Commandes</h1>
       <div className="grid grid-cols-3 gap-2 text-center">
-        <Card className="p-3">
-          <p className="text-xl font-bold text-amber-600">{stats.queue.PENDING ?? 0}</p>
-          <p className="text-xs text-neutral-500">à confirmer</p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-xl font-bold">{stats.todayOrders}</p>
-          <p className="text-xs text-neutral-500">commandes aujourd&apos;hui</p>
-        </Card>
-        <Card className="p-3">
-          <p className="text-xl font-bold">{formatMAD(stats.todayRevenue)}</p>
-          <p className="text-xs text-neutral-500">chiffre du jour</p>
-        </Card>
+        <Stat value={stats.queue.PENDING ?? 0} label="à confirmer" highlight />
+        <Stat value={stats.todayOrders} label="commandes aujourd'hui" />
+        <Stat value={formatMAD(stats.todayRevenue)} label="chiffre du jour" />
       </div>
-      <p className="text-xs text-neutral-500">
+      <p className="text-xs text-muted-foreground">
         « En attente » : le client a ouvert WhatsApp. Confirmez quand son message avec le même numéro de commande arrive. La
         page se met à jour toute seule.
       </p>
-      <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 text-sm">
-        {FILTERS.map((f) => (
-          <Link
-            key={f}
-            href={f === "active" ? "/admin/orders" : `/admin/orders?status=${f}`}
-            className={`shrink-0 rounded-full px-3 py-1 ${f === filter ? "bg-ink text-white" : "bg-surface-2 hover:bg-line"}`}
-          >
-            {label(f)}
-          </Link>
-        ))}
-      </nav>
-      <OrderList orders={orders} hrefBase="/admin/orders" />
+      <ChipStrip
+        label="Filtrer les commandes"
+        chips={FILTERS.map((f) => ({
+          href: f === "active" ? "/admin/orders" : `/admin/orders?status=${f}`,
+          label: label(f),
+          active: f === filter,
+        }))}
+      />
+      <OrderList orders={orders} hrefBase="/admin/orders" showCustomer />
     </div>
+  );
+}
+
+function Stat({ value, label, highlight = false }: { value: number | string; label: string; highlight?: boolean }) {
+  return (
+    <Card size="sm">
+      <CardContent>
+        <p className={highlight && value ? "text-xl font-bold text-amber-600" : "text-xl font-bold"}>{value}</p>
+        <p className="text-xs text-muted-foreground">{label}</p>
+      </CardContent>
+    </Card>
   );
 }

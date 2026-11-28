@@ -1,18 +1,65 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-/* Brand: black & yellow, light theme. Yellow is a surface colour only (ink text on it), never text on white. */
-@theme {
-  --color-brand: #ffc72c;
-  --color-brand-strong: #f5b800;
-  --color-brand-soft: #fff4d1;
-  --color-ink: #111111;
-  --color-muted: #6b6b6b;
-  --color-line: #ebebeb;
-  --color-surface-2: #f4f4f4;
+/*
+ * Brand: black & yellow, light theme only. Yellow is a surface colour (ink text on it),
+ * never text on white. shadcn's semantic tokens below are mapped onto this palette.
+ */
+:root {
+  --brand: #ffc72c;
+  --brand-strong: #f5b800;
+  --brand-soft: #fff4d1;
+  --ink: #111111;
+
+  --background: #ffffff;
+  --foreground: var(--ink);
+  --card: #ffffff;
+  --card-foreground: var(--ink);
+  --popover: #ffffff;
+  --popover-foreground: var(--ink);
+  --primary: var(--brand);
+  --primary-foreground: var(--ink);
+  --secondary: #f4f4f4;
+  --secondary-foreground: var(--ink);
+  --muted: #f4f4f4;
+  --muted-foreground: #6b6b6b;
+  --accent: #f4f4f4;
+  --accent-foreground: var(--ink);
+  --destructive: #dc2626;
+  --border: #ebebeb;
+  --input: #ebebeb;
+  --ring: var(--ink);
+  --radius: 0.75rem;
 }
 
 @theme inline {
   --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-sans);
+
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-ink: var(--ink);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
 }
 
 /* Hides the scrollbar of horizontally scrolling strips (still scrollable by touch, wheel and keyboard). */
@@ -30,12 +77,11 @@
     /* What sticky chrome covers at the top of the menu: anchors scroll to just below it. */
     --sticky-offset: calc(var(--header-h) + var(--tabs-h));
   }
-  body { @apply bg-white font-sans text-ink antialiased; }
+  * { @apply border-border; }
+  body { @apply bg-background font-sans text-foreground antialiased; }
   body:has(dialog[open]) { overflow: hidden; }
-  :focus-visible { @apply outline-2 outline-offset-2 outline-ink; }
-  input, select, textarea { @apply w-full rounded-xl border border-line bg-white px-3 py-2.5 text-base transition-colors focus:border-ink; }
-  input[type="checkbox"], input[type="radio"] { @apply w-auto accent-ink; }
-  label { @apply block text-sm font-medium; }
+  :focus-visible { @apply outline-2 outline-offset-2 outline-ring; }
+  button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   h1 { @apply text-xl font-bold; }
   h2 { @apply text-lg font-semibold; }
 }

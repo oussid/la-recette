@@ -1,4 +1,5 @@
-import { ButtonLink } from "@/components/ui";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import { ProductForm } from "@/components/admin/product-form";
 import { loadForEdit, resolveEditId } from "@/server/admin-params";
 import { listCategoriesAdmin } from "@/server/services/categories";
@@ -11,7 +12,13 @@ export default async function ProductEditPage({ params }: PageProps<"/admin/prod
     listCategoriesAdmin(),
     listModifierGroupsAdmin(),
   ]);
-  if (!categories.length) return <ButtonLink href="/admin/categories/new">Créez d&apos;abord une catégorie</ButtonLink>;
+  if (!categories.length) {
+    return (
+      <Button asChild>
+        <Link href="/admin/categories/new">Créez d&apos;abord une catégorie</Link>
+      </Button>
+    );
+  }
   return (
     <div className="space-y-3">
       <h1>{product ? "Modifier le produit" : "Nouveau produit"}</h1>

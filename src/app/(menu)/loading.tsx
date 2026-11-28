@@ -1,5 +1,5 @@
 import { MenuItemRowSkeleton } from "@/components/menu/menu-item-row";
-import { Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui/skeleton";
 
 /** Mirrors the menu layout (hero, tabs, rows) so content swaps in without a jump. */
 export default function MenuLoading() {
@@ -7,12 +7,12 @@ export default function MenuLoading() {
     <div aria-busy aria-label="Chargement de la carte">
       <div className="bg-ink">
         <div className="mx-auto max-w-2xl space-y-3 px-4 pb-8 pt-[calc(var(--header-h)+1.5rem)]">
-          <Skeleton onDark className="size-16 rounded-2xl" />
-          <Skeleton onDark className="rounded-md h-8 w-48" />
-          <Skeleton onDark className="rounded-md h-4 w-64" />
+          <Skeleton className="size-16 rounded-2xl bg-white/10" />
+          <Skeleton className="h-8 w-48 bg-white/10" />
+          <Skeleton className="h-4 w-64 bg-white/10" />
         </div>
       </div>
-      <div className="h-(--tabs-h) border-b border-line">
+      <div className="h-(--tabs-h) border-b border-border">
         <div className="mx-auto flex h-full max-w-2xl items-center gap-6 px-4">
           {["w-20", "w-28", "w-24", "w-16"].map((w) => (
             <Skeleton key={w} className={`h-4 rounded-md ${w}`} />

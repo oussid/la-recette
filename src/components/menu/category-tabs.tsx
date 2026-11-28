@@ -87,7 +87,7 @@ export function CategoryTabs({ tabs }: { tabs: Tab[] }) {
     <nav
       ref={navRef}
       aria-label="Catégories"
-      className="sticky top-(--header-h) z-20 h-(--tabs-h) border-b border-line bg-white/85 backdrop-blur-xl"
+      className="sticky top-(--header-h) z-20 h-(--tabs-h) border-b border-border bg-white/85 backdrop-blur-xl"
     >
       <div ref={stripRef} className="scrollbar-none mx-auto h-full max-w-2xl overflow-x-auto">
         <div className="relative h-full w-max px-4">
@@ -104,7 +104,7 @@ export function CategoryTabs({ tabs }: { tabs: Tab[] }) {
                   data-label={t.name}
                   onClick={(e) => select(e, t.id)}
                   // The invisible bold ::after reserves the bold width, so tabs don't shift when activated.
-                  className="inline-flex h-full flex-col justify-center whitespace-nowrap text-[15px] text-muted transition-colors after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)] hover:text-ink aria-[current]:font-bold aria-[current]:text-ink"
+                  className="inline-flex h-full flex-col justify-center whitespace-nowrap text-[15px] text-muted-foreground transition-colors after:invisible after:h-0 after:overflow-hidden after:font-bold after:content-[attr(data-label)] hover:text-ink aria-[current]:font-bold aria-[current]:text-ink"
                 >
                   {t.name}
                 </a>

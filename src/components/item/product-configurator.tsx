@@ -27,6 +27,7 @@ export function ProductConfigurator({ product }: { product: MenuProduct }) {
           selections,
           quantity,
           name: product.name,
+          imagePublicId: product.imagePublicId,
           summary: describeSelections(product.sections, selections),
         });
         router.push(menuItemHref("product", product.id));

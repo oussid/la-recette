@@ -5,7 +5,7 @@ import type { z } from "zod";
 import { whatsappNumber } from "@/env";
 import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
 import type { PricedModifier } from "@/lib/pricing";
-import { RESTAURANT } from "@/lib/restaurant";
+import { deliveryFeeFor } from "@/lib/restaurant";
 import type { orderInput } from "@/lib/validators/cart";
 import { buildOrderMessage, whatsappUrl } from "@/lib/whatsapp";
 import { ActionError } from "@/server/actions/define-action";
@@ -35,7 +35,7 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
   if (failed && !failed.ok) throw new ActionError(failed.error);
   const lines = quote.lines.flatMap((l) => (l.ok ? [l.line] : []));
 
-  const deliveryFee = input.fulfilment === "delivery" ? RESTAURANT.deliveryFee : 0;
+  const deliveryFee = deliveryFeeFor(input.fulfilment);
   const address = input.fulfilment === "delivery" ? input.address : null;
   const guestToken = randomBytes(24).toString("base64url");
 

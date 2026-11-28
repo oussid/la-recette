@@ -1,5 +1,8 @@
-import { AuthForm } from "@/components/auth-form";
+import type { Metadata } from "next";
+import { AuthPage } from "@/components/auth/auth-page";
+
+export const metadata: Metadata = { title: "Connexion" };
 
 export default function LoginPage() {
-  return <AuthForm mode="login" />;
+  return <AuthPage mode="login" />;
 }

@@ -1,9 +1,7 @@
 import { connection } from "next/server";
-import { AccountSlot } from "@/components/layout/account-menu";
 import { CartBar } from "@/components/menu/cart-bar";
 import { CategoryTabs } from "@/components/menu/category-tabs";
 import { MenuItemRow } from "@/components/menu/menu-item-row";
-import { MenuSearch } from "@/components/menu/menu-search";
 import { StoreHeader } from "@/components/menu/store-header";
 import { StoreHero } from "@/components/menu/store-hero";
 import { toMenuSections, type MenuSection } from "@/lib/menu";
@@ -18,14 +16,7 @@ export default async function MenuPage() {
 
   return (
     <>
-      <StoreHeader
-        actions={
-          <>
-            <MenuSearch items={sections.flatMap((s) => s.items)} />
-            <AccountSlot />
-          </>
-        }
-      >
+      <StoreHeader>
         <StoreHero />
       </StoreHeader>
 
@@ -39,7 +30,7 @@ export default async function MenuPage() {
           </main>
         </>
       ) : (
-        <main className="mx-auto max-w-2xl px-4 py-16 text-center text-muted">La carte est vide pour le moment.</main>
+        <main className="mx-auto max-w-2xl px-4 py-16 text-center text-muted-foreground">La carte est vide pour le moment.</main>
       )}
 
       <CartBar />

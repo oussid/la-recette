@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { PlusIcon } from "@/components/icons";
-import { Badge, Skeleton } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { MenuItem } from "@/lib/menu";
 import { formatMAD } from "@/lib/money";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 import { ItemThumb } from "./item-thumb";
 
-const rowClass = "group flex scroll-mt-(--sticky-offset) gap-4 border-b border-line py-5";
+const rowClass = "group flex scroll-mt-(--sticky-offset) gap-4 border-b border-border py-5";
 const thumbClass = "size-28 rounded-2xl sm:size-32";
 
 /**
@@ -26,17 +27,17 @@ export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: 
           <p className="shrink-0 whitespace-nowrap text-sm tabular-nums">{formatMAD(item.price)}</p>
         </div>
         {item.isDeal && (
-          <Badge tone="brand" className="mt-1.5 self-start">
+          <Badge variant="brand" className="mt-1.5 self-start">
             Offre
           </Badge>
         )}
-        {item.description && <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-muted">{item.description}</p>}
+        {item.description && <p className="mt-1.5 line-clamp-3 text-sm leading-snug text-muted-foreground">{item.description}</p>}
 
         <div className="mt-auto flex justify-end pt-3">
           {item.isAvailable ? (
             <span
               aria-hidden
-              className="grid size-10 place-items-center rounded-full bg-surface-2 transition group-hover:bg-brand group-active:scale-90"
+              className="grid size-10 place-items-center rounded-full bg-muted transition group-hover:bg-brand group-active:scale-90"
             >
               <PlusIcon />
             </span>
@@ -62,7 +63,7 @@ export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: 
 export function MenuItemRowSkeleton() {
   return (
     <div className={rowClass} aria-hidden>
-      <Skeleton className={cx(thumbClass, "shrink-0")} />
+      <Skeleton className={cn(thumbClass, "shrink-0")} />
       <div className="flex flex-1 flex-col gap-2 pt-1">
         <Skeleton className="rounded-md h-4 w-3/5" />
         <Skeleton className="rounded-md h-3 w-full" />

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 /**
  * Sticky top bar shared by every header. `elevated` = frosted white with a hairline;
@@ -8,9 +8,9 @@ import { cx } from "@/lib/text";
 export function HeaderBar({ elevated = true, children }: { elevated?: boolean; children: ReactNode }) {
   return (
     <header
-      className={cx(
+      className={cn(
         "sticky top-0 z-30 h-(--header-h) transition-[background-color,box-shadow] duration-200",
-        elevated ? "bg-white/85 shadow-[0_1px_0_var(--color-line)] backdrop-blur-xl" : "bg-transparent",
+        elevated ? "bg-white/85 shadow-[0_1px_0_var(--color-border)] backdrop-blur-xl" : "bg-transparent",
       )}
     >
       <div className="mx-auto flex h-full max-w-2xl items-center gap-3 px-4">{children}</div>

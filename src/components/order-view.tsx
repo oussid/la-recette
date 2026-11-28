@@ -1,96 +1,108 @@
-import { OrderStatusBadge } from "@/components/order-status-badge";
-import { Card } from "@/components/ui";
+import { BanknoteIcon, ClockIcon, MapPinIcon, NoteIcon, StoreIcon, UserIcon } from "@/components/icons";
+import { LineDetails, LineItem, OrderTotals, Price, QuantityTag } from "@/components/order-summary";
+import { InfoRow, Section } from "@/components/page-parts";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/dates";
 import { formatMAD } from "@/lib/money";
-import { FULFILMENT_LABELS } from "@/lib/order-status";
+import { componentUpcharge, modifierSummary, surcharge } from "@/lib/order-lines";
+import { FULFILMENT_LABELS, PAYMENT_LABELS } from "@/lib/order-status";
+import { RESTAURANT } from "@/lib/restaurant";
+import { plural } from "@/lib/text";
 import type { OrderDetail } from "@/server/services/orders";
 
-type Item = OrderDetail["items"][number];
-
-function Modifiers({ mods }: { mods: Item["modifiers"] }) {
-  if (!mods.length) return null;
+/** Order detail shared by the customer and admin views: items, hand-over details, totals. */
+export function OrderView({ order }: { order: OrderDetail }) {
+  const units = order.items.reduce((n, i) => n + i.quantity, 0);
   return (
-    <ul className="text-sm text-neutral-500">
-      {mods.map((m) => (
-        <li key={m.id}>
-          {m.sectionLabel} : {m.optionName}
-          {m.quantity > 1 && ` ×${m.quantity}`}
-          {m.chargedPrice > 0 && ` (+${formatMAD(m.chargedPrice)})`}
-        </li>
-      ))}
-    </ul>
+    <>
+      <Section title="Articles" aside={plural(units, "article")}>
+        <Card className="py-0">
+          <CardContent>
+            <ul className="divide-y divide-border">
+              {order.items.map((item) => (
+                <OrderItemLine key={item.id} item={item} />
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      </Section>
+
+      <Section title={FULFILMENT_LABELS[order.fulfilment]}>
+        <Card className="py-0">
+          <CardContent className="divide-y divide-border">
+            <InfoRow icon={<UserIcon />} title={order.customerName}>
+              {order.phone}
+            </InfoRow>
+            {order.address ? (
+              <InfoRow
+                icon={<MapPinIcon />}
+                title="Adresse"
+                end={
+                  <Button asChild variant="secondary" size="sm">
+                    <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`} target="_blank" rel="noreferrer">
+                      Carte
+                    </a>
+                  </Button>
+                }
+              >
+                {order.address}
+              </InfoRow>
+            ) : (
+              order.fulfilment === "pickup" && (
+                <InfoRow icon={<StoreIcon />} title="Retrait au restaurant">
+                  {RESTAURANT.name}
+                </InfoRow>
+              )
+            )}
+            {order.notes && (
+              <InfoRow icon={<NoteIcon />} title="Remarques">
+                {order.notes}
+              </InfoRow>
+            )}
+            <InfoRow icon={<BanknoteIcon />} title="Paiement">
+              {PAYMENT_LABELS[order.fulfilment]}
+            </InfoRow>
+            <InfoRow icon={<ClockIcon />} title="Passée le">
+              {formatDateTime(order.createdAt)}
+            </InfoRow>
+          </CardContent>
+        </Card>
+      </Section>
+
+      <Section title="Récapitulatif">
+        <Card>
+          <CardContent>
+            <OrderTotals subtotal={order.subtotal} deliveryFee={order.fulfilment === "delivery" ? order.deliveryFee : undefined} />
+          </CardContent>
+        </Card>
+      </Section>
+    </>
   );
 }
 
-/** Order detail shared by the customer and admin views. */
-export function OrderView({ order }: { order: OrderDetail }) {
-  const mapsUrl = order.address && `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`;
+function OrderItemLine({ item }: { item: OrderDetail["items"][number] }) {
   return (
-    <div className="space-y-3">
-      <Card className="space-y-1 text-sm">
-        <div className="flex items-center justify-between">
-          <strong>{FULFILMENT_LABELS[order.fulfilment]}</strong>
-          <OrderStatusBadge status={order.status} />
-        </div>
-        <p>
-          {order.customerName}
-          {order.phone && ` · ${order.phone}`}
+    <LineItem
+      lead={<QuantityTag quantity={item.quantity} />}
+      name={item.name}
+      details={modifierSummary(item.modifiers)}
+      end={
+        <p className="text-right text-sm font-semibold">
+          <Price value={item.lineTotal} />
+          {item.quantity > 1 && <span className="block text-xs font-normal text-muted-foreground">{formatMAD(item.unitPrice)} l&apos;unité</span>}
         </p>
-        {order.address && mapsUrl && (
-          <p>
-            {order.address}{" "}
-            <a href={mapsUrl} target="_blank" rel="noreferrer" className="font-medium underline underline-offset-2">
-              Voir sur la carte
-            </a>
+      }
+    >
+      {item.children.map((c) => (
+        <div key={c.id} className="mt-2 border-l-2 border-border pl-3">
+          <p className="text-sm font-medium">
+            {c.name}
+            <span className="font-normal text-muted-foreground">{surcharge(componentUpcharge(c))}</span>
           </p>
-        )}
-        {order.notes && <p className="italic">« {order.notes} »</p>}
-        <p className="text-neutral-500">{formatDateTime(order.createdAt)}</p>
-      </Card>
-      {order.items.map((item) => (
-        <Card key={item.id} className="space-y-1">
-          <div className="flex justify-between gap-2">
-            <p className="font-semibold">
-              {item.quantity}× {item.name}
-            </p>
-            <p className="text-right">
-              {formatMAD(item.lineTotal)}
-              {item.quantity > 1 && <span className="block text-xs text-neutral-500">{formatMAD(item.unitPrice)} l&apos;unité</span>}
-            </p>
-          </div>
-          <Modifiers mods={item.modifiers} />
-          {item.children.map((c) => {
-            const upcharge = c.unitPrice - c.modifiers.reduce((sum, m) => sum + m.chargedPrice, 0);
-            return (
-              <div key={c.id} className="ml-3 border-l pl-2">
-                <p className="text-sm">
-                  {c.name}
-                  {upcharge > 0 && <span className="text-neutral-500"> (+{formatMAD(upcharge)})</span>}
-                </p>
-                <Modifiers mods={c.modifiers} />
-              </div>
-            );
-          })}
-        </Card>
-      ))}
-      <div className="space-y-1">
-        {order.deliveryFee > 0 && (
-          <>
-            <div className="flex justify-between text-sm">
-              <span>Sous-total</span>
-              <span>{formatMAD(order.subtotal)}</span>
-            </div>
-            <div className="flex justify-between text-sm">
-              <span>Frais de livraison</span>
-              <span>{formatMAD(order.deliveryFee)}</span>
-            </div>
-          </>
-        )}
-        <div className="flex justify-between font-semibold">
-          <span>Total (espèces)</span>
-          <span>{formatMAD(order.total)}</span>
+          <LineDetails lines={modifierSummary(c.modifiers)} />
         </div>
-      </div>
-    </div>
+      ))}
+    </LineItem>
   );
 }

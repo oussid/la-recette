@@ -1,5 +1,6 @@
 import { formatMAD } from "@/lib/money";
-import { FULFILMENT_LABELS, type Fulfilment } from "@/lib/order-status";
+import { componentUpcharge, modifierSummary, surcharge } from "@/lib/order-lines";
+import { FULFILMENT_LABELS, PAYMENT_LABELS, type Fulfilment } from "@/lib/order-status";
 import type { PricedLine, PricedModifier } from "@/lib/pricing";
 
 export type OrderMessage = {
@@ -16,26 +17,13 @@ export type OrderMessage = {
   total: number;
 };
 
-const plus = (centimes: number) => (centimes > 0 ? ` (+${formatMAD(centimes)})` : "");
-
-/** One line per section: "Sauces en plus : Harissa (+5,00 MAD), Biggy ×2 (+10,00 MAD)". */
-function modifierLines(modifiers: PricedModifier[], indent: string): string[] {
-  const bySection = new Map<string, string[]>();
-  for (const m of modifiers) {
-    const list = bySection.get(m.sectionLabel) ?? [];
-    list.push(`${m.optionName}${m.quantity > 1 ? ` ×${m.quantity}` : ""}${plus(m.chargedPrice)}`);
-    bySection.set(m.sectionLabel, list);
-  }
-  return [...bySection].map(([label, picks]) => `${indent}${label} : ${picks.join(", ")}`);
-}
+const modifierLines = (modifiers: PricedModifier[], indent: string) => modifierSummary(modifiers).map((l) => indent + l);
 
 function itemLines(l: PricedLine): string[] {
   const price = l.quantity > 1 ? `${formatMAD(l.lineTotal)} (${l.quantity} × ${formatMAD(l.unitPrice)})` : formatMAD(l.lineTotal);
   const out = [`*${l.quantity}× ${l.name}* — ${price}`, ...modifierLines(l.modifiers, "   ")];
   for (const c of l.components) {
-    // A component's price is its slot upcharge plus its paid modifiers; show the upcharge on its own.
-    const upcharge = c.unitPrice - c.modifiers.reduce((sum, m) => sum + m.chargedPrice, 0);
-    out.push(`   • ${c.name}${plus(upcharge)}`, ...modifierLines(c.modifiers, "      "));
+    out.push(`   • ${c.name}${surcharge(componentUpcharge(c))}`, ...modifierLines(c.modifiers, "      "));
   }
   return out;
 }
@@ -59,7 +47,7 @@ export function buildOrderMessage(o: OrderMessage): string {
   out.push(`*${FULFILMENT_LABELS[o.fulfilment]}*`, `Nom : ${o.customerName}`);
   if (o.fulfilment === "delivery" && o.address) out.push(`Adresse : ${o.address}`);
   if (o.notes) out.push(`Remarques : ${o.notes}`);
-  out.push(`Paiement : espèces ${o.fulfilment === "delivery" ? "à la livraison" : "au retrait"}`);
+  out.push(`Paiement : ${PAYMENT_LABELS[o.fulfilment].toLowerCase()}`);
 
   return out.join("\n");
 }

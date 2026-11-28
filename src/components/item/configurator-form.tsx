@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { toast } from "sonner";
+import { BottomBar } from "@/components/page-parts";
 import { Stepper } from "@/components/stepper";
-import { buttonClass } from "@/components/ui";
+import { Button } from "@/components/ui/button";
 import { formatMAD } from "@/lib/money";
 import { prefersReducedMotion } from "@/lib/scroll";
-import { cx } from "@/lib/text";
 import { MAX_LINE_QUANTITY } from "@/lib/validators/cart";
 
 /** What stops the item from being added yet: the element to bring into view, and why. */
@@ -37,7 +38,11 @@ export function ConfiguratorForm({
 
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (!blocker) return onAdd(quantity);
+    if (!blocker) {
+      onAdd(quantity);
+      toast.success(quantity > 1 ? `${quantity} articles ajoutés au panier` : "Ajouté au panier");
+      return;
+    }
     setAttempted(true);
     const target = document.getElementById(blocker.targetId);
     const instant = prefersReducedMotion();
@@ -53,20 +58,14 @@ export function ConfiguratorForm({
         <Stepper size="lg" value={quantity} min={1} max={MAX_LINE_QUANTITY} onChange={setQuantity} label="la quantité" />
       </div>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 bg-linear-to-t from-white via-white/90 to-transparent px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6">
-        <div className="mx-auto max-w-2xl">
-          <p role="status" className="sr-only">
-            {attempted && blocker?.message}
-          </p>
-          <button
-            type="submit"
-            disabled={unavailable !== undefined}
-            className={cx(buttonClass("primary"), "pointer-events-auto h-14 w-full text-base shadow-lg shadow-black/10")}
-          >
-            <span className="tabular-nums">{unavailable ?? `Ajouter ${quantity} pour ${formatMAD(unitPrice * quantity)}`}</span>
-          </button>
-        </div>
-      </div>
+      <BottomBar>
+        <p role="status" className="sr-only">
+          {attempted && blocker?.message}
+        </p>
+        <Button type="submit" size="lg" disabled={unavailable !== undefined}>
+          <span className="tabular-nums">{unavailable ?? `Ajouter ${quantity} pour ${formatMAD(unitPrice * quantity)}`}</span>
+        </Button>
+      </BottomBar>
     </form>
   );
 }

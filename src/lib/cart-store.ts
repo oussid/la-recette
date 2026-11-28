@@ -45,7 +45,14 @@ function createStore<T>(key: string, schema: z.ZodType<T>, empty: T) {
 }
 
 /** Display-only info is stored alongside ids; prices always come from the server quote. */
-const storedLine = z.intersection(cartLineInput, z.object({ key: z.string(), name: z.string(), summary: z.array(z.string()) }));
+const lineDisplay = z.object({
+  name: z.string(),
+  summary: z.array(z.string()),
+  imagePublicId: z.string().nullable().default(null), // absent from carts saved before photos were kept
+});
+export type LineDisplay = z.input<typeof lineDisplay>;
+
+const storedLine = z.intersection(cartLineInput, lineDisplay.extend({ key: z.string() }));
 export type StoredLine = z.output<typeof storedLine>;
 
 const EMPTY: StoredLine[] = [];
@@ -62,8 +69,8 @@ export type SentOrder = NonNullable<z.output<typeof sentOrderSchema>>;
 const sent = createStore("la-recette:sent-order:v1", sentOrderSchema, null);
 
 export const cart = {
-  add(line: CartLineInput & { name: string; summary: string[] }) {
-    lines.set([...lines.get(), { ...line, key: crypto.randomUUID() } as StoredLine]);
+  add(line: CartLineInput & LineDisplay) {
+    lines.set([...lines.get(), { imagePublicId: null, ...line, key: crypto.randomUUID() } as StoredLine]);
   },
   setQuantity(key: string, quantity: number) {
     lines.set(lines.get().flatMap((l) => (l.key !== key ? [l] : quantity < 1 ? [] : [{ ...l, quantity: Math.min(quantity, MAX_LINE_QUANTITY) }])));
@@ -79,7 +86,7 @@ export const cart = {
 
 /** Strips display fields → exact payload the server validates. */
 export function toPayload(items: StoredLine[]): CartLineInput[] {
-  return items.map(({ key: _k, name: _n, summary: _s, ...rest }) => rest as CartLineInput);
+  return items.map(({ key: _k, name: _n, summary: _s, imagePublicId: _i, ...rest }) => rest as CartLineInput);
 }
 
 /** Identifies the cart contents, to tell whether a sent order still matches the cart. */

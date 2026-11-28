@@ -61,6 +61,7 @@ export function DealConfigurator({ deal }: { deal: MenuDeal }) {
           choices: list,
           quantity,
           name: deal.name,
+          imagePublicId: deal.imagePublicId,
           summary: list.map((c) => {
             const p = products.get(c.productId)!;
             const extras = describeSelections(p.sections, c.selections);
@@ -93,7 +94,7 @@ export function DealConfigurator({ deal }: { deal: MenuDeal }) {
             </OptionSection>
 
             {product && product.sections.length > 0 && (
-              <div className="ml-1 border-l-2 border-line pl-4">
+              <div className="ml-1 border-l-2 border-border pl-4">
                 <ModifierSections
                   scope={slot.id}
                   sections={product.sections}

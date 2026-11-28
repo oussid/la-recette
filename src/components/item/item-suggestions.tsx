@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { ItemThumb } from "@/components/menu/item-thumb";
-import { Skeleton } from "@/components/ui";
+import { Skeleton } from "@/components/ui/skeleton";
 import { menuItemKey, relatedMenuItems, toMenuSections, type MenuItem } from "@/lib/menu";
 import { formatMAD } from "@/lib/money";
 import { getMenu } from "@/server/services/menu";
@@ -30,7 +30,7 @@ function SuggestionCard({ item }: { item: MenuItem }) {
       <Link href={item.href} className="group block rounded-2xl">
         <ItemThumb imagePublicId={item.imagePublicId} px={144} className={`${thumbClass} transition group-active:scale-[0.97]`} />
         <p className="mt-2 line-clamp-2 text-sm font-medium leading-snug">{item.name}</p>
-        <p className="mt-0.5 text-sm tabular-nums text-muted">{formatMAD(item.price)}</p>
+        <p className="mt-0.5 text-sm tabular-nums text-muted-foreground">{formatMAD(item.price)}</p>
       </Link>
     </li>
   );

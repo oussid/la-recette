@@ -1,10 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandMark } from "@/components/brand";
-import { ActionPill, HeaderBar } from "@/components/header-bar";
+import { HeaderBar } from "@/components/header-bar";
 import { RESTAURANT } from "@/lib/restaurant";
-import { AccountSlot } from "./account-menu";
-import { CartButton } from "./cart-button";
+import { HeaderActions } from "./header-actions";
 
 /** Header + centred content column for every page except the menu (which has its own store header). */
 export function AppShell({ children }: { children: ReactNode }) {
@@ -15,10 +14,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <BrandMark />
           {RESTAURANT.name}
         </Link>
-        <ActionPill>
-          <AccountSlot />
-          <CartButton />
-        </ActionPill>
+        <HeaderActions />
       </HeaderBar>
       <main className="mx-auto w-full max-w-2xl p-4">{children}</main>
     </>

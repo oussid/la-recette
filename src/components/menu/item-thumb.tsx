@@ -1,6 +1,6 @@
 import { CloudImage } from "@/components/cloud-image";
 import { DishIcon } from "@/components/icons";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 /**
  * Square-ish dish photo with a neutral placeholder when there is none. Size and shape
@@ -20,7 +20,7 @@ export function ItemThumb({
   dimmed?: boolean;
 }) {
   return (
-    <div className={cx("shrink-0 overflow-hidden bg-surface-2", dimmed && "opacity-50 grayscale", className)}>
+    <div className={cn("shrink-0 overflow-hidden bg-muted", dimmed && "opacity-50 grayscale", className)}>
       {imagePublicId ? (
         <CloudImage
           publicId={imagePublicId}
@@ -32,7 +32,7 @@ export function ItemThumb({
           className="size-full"
         />
       ) : (
-        <div className="grid size-full place-items-center text-muted/60">
+        <div className="grid size-full place-items-center text-muted-foreground/60">
           <DishIcon className="size-8" />
         </div>
       )}

@@ -1,6 +1,7 @@
 "use client";
 
-import { Button, Card } from "@/components/ui";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import type { ModifierKind } from "@/lib/modifier-kinds";
 import type { ModifierGroupInput } from "@/lib/validators/menu";
 import { deleteModifierGroupAction, saveModifierGroupAction } from "@/server/actions/admin";
@@ -29,11 +30,13 @@ export function ModifierGroupForm({ kind, group }: { kind: ModifierKind; group: 
       <Toggle label="Actif" checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
       <h2>Options</h2>
       {data.options.map((o, i) => (
-        <Card key={o.id ?? `new-${i}`} className="space-y-2">
-          <TextInput label="Nom" value={o.name} onChange={(v) => setOption(i, { name: v })} required />
-          <MoneyInput label="Prix" value={o.price} onChange={(v) => setOption(i, { price: v })} />
-          <Toggle label="Disponible" checked={o.isAvailable ?? true} onChange={(v) => setOption(i, { isAvailable: v })} />
-          <Button variant="secondary" onClick={() => set("options", data.options.filter((_, j) => j !== i))}>Retirer l&apos;option</Button>
+        <Card key={o.id ?? `new-${i}`}>
+          <CardContent className="space-y-4">
+            <TextInput label="Nom" value={o.name} onChange={(v) => setOption(i, { name: v })} required />
+            <MoneyInput label="Prix" value={o.price} onChange={(v) => setOption(i, { price: v })} />
+            <Toggle label="Disponible" checked={o.isAvailable ?? true} onChange={(v) => setOption(i, { isAvailable: v })} />
+            <Button variant="destructive" size="sm" onClick={() => set("options", data.options.filter((_, j) => j !== i))}>Retirer l&apos;option</Button>
+          </CardContent>
         </Card>
       ))}
       <Button variant="secondary" onClick={() => set("options", [...data.options, { name: "", price: 0, isAvailable: true, sortOrder: data.options.length }])}>

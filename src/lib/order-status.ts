@@ -38,6 +38,12 @@ export const FULFILMENT_LABELS: Record<Fulfilment, string> = {
   pickup: "À emporter",
 };
 
+/** Payment is always cash, when the order changes hands. */
+export const PAYMENT_LABELS: Record<Fulfilment, string> = {
+  delivery: "Espèces à la livraison",
+  pickup: "Espèces au retrait",
+};
+
 /** Orders the kitchen still has to deal with. */
 export const ACTIVE_STATUSES: readonly OrderStatus[] = ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"];
 
@@ -65,3 +71,26 @@ export function canTransition(from: OrderStatus, to: OrderStatus, fulfilment: Fu
 }
 
 export const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = ["PENDING"];
+
+/** A pending order this old was most likely never sent on WhatsApp. */
+const STALE_PENDING_MS = 60 * 60_000;
+
+export const isStalePending = (o: { status: OrderStatus; createdAt: Date }, now = Date.now()) =>
+  o.status === "PENDING" && now - o.createdAt.getTime() > STALE_PENDING_MS;
+
+/** The steps a customer sees their order go through. */
+const FLOWS: Record<Fulfilment, readonly OrderStatus[]> = {
+  delivery: ["PENDING", "CONFIRMED", "PREPARING", "OUT_FOR_DELIVERY", "COMPLETED"],
+  pickup: ["PENDING", "CONFIRMED", "PREPARING", "READY", "COMPLETED"],
+};
+
+/**
+ * Where an order stands in its flow: the number of steps and the current one (0-based,
+ * -1 once cancelled). A delivery order that is READY still waits for its rider, so it
+ * shows as preparing.
+ */
+export function orderProgress(status: OrderStatus, fulfilment: Fulfilment) {
+  const steps = FLOWS[fulfilment];
+  const current = steps.indexOf(fulfilment === "delivery" && status === "READY" ? "PREPARING" : status);
+  return { steps: steps.length, current };
+}

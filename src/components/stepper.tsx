@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 import { MinusIcon, PlusIcon, TrashIcon } from "./icons";
 
 const sizes = {
@@ -29,7 +29,7 @@ export function Stepper({ value, min = 0, max, onChange, label, size = "sm" }: S
       aria-label={`${name} ${label}`}
       disabled={disabled}
       onClick={() => onChange(next)}
-      className={cx(
+      className={cn(
         "grid shrink-0 place-items-center rounded-full transition hover:bg-black/5 active:scale-90 disabled:pointer-events-none disabled:opacity-30",
         s.button,
       )}
@@ -39,19 +39,19 @@ export function Stepper({ value, min = 0, max, onChange, label, size = "sm" }: S
   );
 
   if (min === 0 && value === 0) {
-    return <span className={cx("inline-flex rounded-full bg-surface-2", s.pill)}>{button("Ajouter", <PlusIcon className={s.icon} />, 1, max < 1)}</span>;
+    return <span className={cn("inline-flex rounded-full bg-muted", s.pill)}>{button("Ajouter", <PlusIcon className={s.icon} />, 1, max < 1)}</span>;
   }
 
   const removes = min === 0 && value === 1;
   return (
-    <span className={cx("inline-flex items-center rounded-full bg-surface-2", s.pill)}>
+    <span className={cn("inline-flex items-center rounded-full bg-muted", s.pill)}>
       {button(
         removes ? "Retirer" : "Diminuer",
         removes ? <TrashIcon className={s.icon} /> : <MinusIcon className={s.icon} />,
         value - 1,
         value <= min,
       )}
-      <span aria-live="polite" className={cx("text-center font-semibold tabular-nums", s.count)}>
+      <span aria-live="polite" className={cn("text-center font-semibold tabular-nums", s.count)}>
         {value}
       </span>
       {button("Augmenter", <PlusIcon className={s.icon} />, value + 1, value >= max)}

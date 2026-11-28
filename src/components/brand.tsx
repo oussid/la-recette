@@ -1,5 +1,5 @@
 import { RESTAURANT } from "@/lib/restaurant";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 const sizes = {
   sm: "size-9 rounded-xl text-sm",
@@ -15,8 +15,13 @@ export function BrandMark({ size = "sm" }: { size?: keyof typeof sizes }) {
     .slice(0, 2)
     .toUpperCase();
   return (
-    <span aria-hidden className={cx("grid shrink-0 place-items-center bg-brand font-black tracking-tight text-ink", sizes[size])}>
+    <span aria-hidden className={cn("grid shrink-0 place-items-center bg-brand font-black tracking-tight text-ink", sizes[size])}>
       {initials}
     </span>
   );
+}
+
+/** Soft yellow glow in the top-right corner of an ink panel; the panel must be `relative overflow-hidden`. */
+export function BrandGlow() {
+  return <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brand/25 blur-3xl" />;
 }

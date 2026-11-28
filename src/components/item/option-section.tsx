@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 /**
  * One block of choices: bold title, rule hint and an "Obligatoire" badge that ticks once
@@ -34,7 +34,7 @@ export function OptionSection({
           <h2 id={`${id}-title`} className="text-lg font-bold leading-snug">
             {title}
           </h2>
-          <p id={`${id}-hint`} className="mt-0.5 text-sm text-muted">
+          <p id={`${id}-hint`} className="mt-0.5 text-sm text-muted-foreground">
             {hint}
           </p>
         </div>
@@ -48,9 +48,9 @@ export function OptionSection({
 function RequiredBadge({ met }: { met: boolean }) {
   return (
     <span
-      className={cx(
+      className={cn(
         "mt-1 inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
-        met ? "bg-ink text-white" : "bg-surface-2 text-ink in-data-attempted:bg-red-50 in-data-attempted:text-red-700",
+        met ? "bg-ink text-white" : "bg-muted text-ink in-data-attempted:bg-red-50 in-data-attempted:text-red-700",
       )}
     >
       {met && <CheckIcon className="size-3.5" strokeWidth={3} />}
@@ -83,11 +83,11 @@ export function OptionRow({
   const text = (
     <span className="min-w-0 flex-1">
       <span className="block leading-snug">{name}</span>
-      {price && <span className="mt-0.5 block text-sm tabular-nums text-muted">{price}</span>}
+      {price && <span className="mt-0.5 block text-sm tabular-nums text-muted-foreground">{price}</span>}
     </span>
   );
   return tappable ? (
-    <label aria-disabled={disabled} className={cx(rowClass, "font-normal", disabled ? "cursor-default" : "cursor-pointer active:bg-surface-2")}>
+    <label aria-disabled={disabled} className={cn(rowClass, "font-normal", disabled ? "cursor-default" : "cursor-pointer active:bg-muted")}>
       {text}
       {control}
     </label>
@@ -132,7 +132,7 @@ export function ChoiceInput({
       />
       <span
         aria-hidden
-        className={cx(
+        className={cn(
           "grid size-6 shrink-0 place-items-center border-2 border-neutral-300 text-white transition",
           "peer-checked:border-ink peer-checked:bg-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ink",
           "[&>*]:scale-50 [&>*]:opacity-0 [&>*]:transition peer-checked:[&>*]:scale-100 peer-checked:[&>*]:opacity-100",

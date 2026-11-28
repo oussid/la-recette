@@ -1,4 +1,5 @@
 import { formatMAD } from "./money";
+import type { Fulfilment } from "./order-status";
 
 type Restaurant = {
   name: string;
@@ -19,3 +20,9 @@ export const RESTAURANT: Restaurant = {
 
 export const deliveryLabel = (fee = RESTAURANT.deliveryFee) =>
   fee === 0 ? "Livraison gratuite" : `Livraison ${formatMAD(fee)}`;
+
+/** What delivery costs on an order: pickup is free. The server prices orders with it too. */
+export const deliveryFeeFor = (fulfilment: Fulfilment) => (fulfilment === "delivery" ? RESTAURANT.deliveryFee : 0);
+
+/** A fee as shown in totals: "Gratuite" when there is none. */
+export const formatFee = (fee: number) => (fee === 0 ? "Gratuite" : formatMAD(fee));

@@ -1,10 +1,13 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { CloudImage } from "@/components/cloud-image";
 import { CollapsingHeader } from "@/components/collapsing-header";
 import { ActionPill } from "@/components/header-bar";
 import { CloseIcon } from "@/components/icons";
+import { HeaderActions } from "@/components/layout/header-actions";
 import { ItemThumb } from "@/components/menu/item-thumb";
-import { Badge, IconLink } from "@/components/ui";
+import { Badge } from "@/components/ui/badge";
+import { IconButton } from "@/components/ui/button";
 import { menuItemHref } from "@/lib/menu";
 import { formatMAD } from "@/lib/money";
 import { ImageLightbox } from "./image-lightbox";
@@ -29,12 +32,15 @@ export function ItemPage({ item, children }: { item: ItemSummary; children: Reac
       <CollapsingHeader
         start={
           <ActionPill>
-            <IconLink href={menuItemHref(item.type, item.id)} label="Retour à la carte">
-              <CloseIcon />
-            </IconLink>
+            <IconButton asChild label="Retour à la carte">
+              <Link href={menuItemHref(item.type, item.id)}>
+                <CloseIcon />
+              </Link>
+            </IconButton>
           </ActionPill>
         }
         title={<p className="truncate font-bold">{item.name}</p>}
+        end={<HeaderActions />}
       >
         <ItemHero item={item} />
         <ItemIntro item={item} />
@@ -49,7 +55,7 @@ function ItemHero({ item: { name, imagePublicId } }: { item: ItemSummary }) {
     return <ItemThumb imagePublicId={null} px={672} className="mx-auto h-44 max-w-2xl sm:rounded-b-3xl" />;
   }
   return (
-    <div className="relative mx-auto max-w-2xl overflow-hidden bg-surface-2 sm:rounded-b-3xl">
+    <div className="relative mx-auto max-w-2xl overflow-hidden bg-muted sm:rounded-b-3xl">
       <CloudImage
         publicId={imagePublicId}
         alt={name}
@@ -69,13 +75,13 @@ function ItemIntro({ item: { type, name, price, description } }: { item: ItemSum
   return (
     <div className="mx-auto max-w-2xl px-4 pt-5">
       {type === "deal" && (
-        <Badge tone="brand" className="mb-2">
+        <Badge variant="brand" className="mb-2">
           Offre
         </Badge>
       )}
       <h1 className="text-2xl font-bold leading-tight tracking-tight">{name}</h1>
       <p className="mt-1.5 text-lg font-semibold tabular-nums">{formatMAD(price)}</p>
-      {description && <p className="mt-2 whitespace-pre-line leading-snug text-muted">{description}</p>}
+      {description && <p className="mt-2 whitespace-pre-line leading-snug text-muted-foreground">{description}</p>}
     </div>
   );
 }

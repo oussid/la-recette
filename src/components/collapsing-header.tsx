@@ -3,7 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import { HeaderBar } from "@/components/header-bar";
 import { useScrolledPast } from "@/lib/scroll";
-import { cx } from "@/lib/text";
+import { cn } from "@/lib/utils";
 
 /**
  * Sticky header laid over a hero: transparent at first, then frosted with `title`
@@ -29,7 +29,7 @@ export function CollapsingHeader({
         {start}
         <div
           aria-hidden={!compact}
-          className={cx("mr-auto min-w-0 transition-opacity duration-200", compact ? "opacity-100" : "opacity-0")}
+          className={cn("mr-auto min-w-0 transition-opacity duration-200", compact ? "opacity-100" : "opacity-0")}
         >
           {title}
         </div>
