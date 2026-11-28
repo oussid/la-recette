@@ -5,7 +5,7 @@ import type { categoryInput } from "@/lib/validators/menu";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { category } from "@/server/db/schema";
-import { deleteWithImage, resolveSlug, saveWithImage } from "./_helpers";
+import { deleteWithImage, saveWithImage } from "./_helpers";
 
 const withProductCount = <T extends { products: unknown[] }>({ products, ...row }: T) => ({ ...row, productCount: products.length });
 
@@ -25,14 +25,14 @@ export async function getCategoryAdmin(id: string) {
 }
 
 export async function saveCategory(id: string | null, input: z.output<typeof categoryInput>) {
-  const { image, slug, ...rest } = input;
+  const { image, ...rest } = input;
   return saveWithImage({
     table: category,
     id,
     image,
     folder: "categories",
     write: async (imageColumns) => {
-      const values = { ...rest, slug: resolveSlug(slug, rest.name), ...imageColumns };
+      const values = { ...rest, ...imageColumns };
       const [row] = id
         ? await db.update(category).set(values).where(eq(category.id, id)).returning({ id: category.id })
         : await db.insert(category).values(values).returning({ id: category.id });

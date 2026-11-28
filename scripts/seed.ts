@@ -55,10 +55,10 @@ async function seedMenu() {
   const [tacos, burgers, sides, drinks] = await db
     .insert(s.category)
     .values([
-      { name: "Tacos", slug: "tacos", sortOrder: 0 },
-      { name: "Burgers", slug: "burgers", sortOrder: 1 },
-      { name: "Accompagnements", slug: "accompagnements", sortOrder: 2 },
-      { name: "Boissons", slug: "boissons", sortOrder: 3 },
+      { name: "Tacos", sortOrder: 0 },
+      { name: "Burgers", sortOrder: 1 },
+      { name: "Accompagnements", sortOrder: 2 },
+      { name: "Boissons", sortOrder: 3 },
     ])
     .returning();
 
@@ -70,17 +70,17 @@ async function seedMenu() {
   const products = await db
     .insert(s.product)
     .values([
-      { categoryId: tacos.id, name: "Tacos Poulet", slug: "tacos-poulet", basePrice: MAD(45), description: "Poulet mariné, frites, sauce fromagère" },
-      { categoryId: tacos.id, name: "Tacos Viande Hachée", slug: "tacos-viande-hachee", basePrice: MAD(50) },
-      { categoryId: burgers.id, name: "Cheese Burger", slug: "cheese-burger", basePrice: MAD(40) },
-      { categoryId: drinks.id, name: "Coca-Cola 33cl", slug: "coca-cola", basePrice: MAD(12) },
-      { categoryId: drinks.id, name: "Eau 50cl", slug: "eau", basePrice: MAD(6) },
-      { categoryId: tacos.id, name: "Tacos Mixte", slug: "tacos-mixte", basePrice: MAD(55), description: "Poulet et viande hachée, frites, sauce fromagère" },
-      { categoryId: burgers.id, name: "Double Cheese", slug: "double-cheese", basePrice: MAD(55), description: "Deux steaks, double cheddar, oignons" },
-      { categoryId: burgers.id, name: "Chicken Burger", slug: "chicken-burger", basePrice: MAD(45), description: "Poulet croustillant, salade, sauce blanche" },
-      { categoryId: sides.id, name: "Frites", slug: "frites", basePrice: MAD(15) },
-      { categoryId: sides.id, name: "Nuggets x6", slug: "nuggets", basePrice: MAD(25) },
-      { categoryId: drinks.id, name: "Jus d'orange", slug: "jus-orange", basePrice: MAD(15), description: "Pressé minute" },
+      { categoryId: tacos.id, name: "Tacos Poulet", basePrice: MAD(45), description: "Poulet mariné, frites, sauce fromagère" },
+      { categoryId: tacos.id, name: "Tacos Viande Hachée", basePrice: MAD(50) },
+      { categoryId: burgers.id, name: "Cheese Burger", basePrice: MAD(40) },
+      { categoryId: drinks.id, name: "Coca-Cola 33cl", basePrice: MAD(12) },
+      { categoryId: drinks.id, name: "Eau 50cl", basePrice: MAD(6) },
+      { categoryId: tacos.id, name: "Tacos Mixte", basePrice: MAD(55), description: "Poulet et viande hachée, frites, sauce fromagère" },
+      { categoryId: burgers.id, name: "Double Cheese", basePrice: MAD(55), description: "Deux steaks, double cheddar, oignons" },
+      { categoryId: burgers.id, name: "Chicken Burger", basePrice: MAD(45), description: "Poulet croustillant, salade, sauce blanche" },
+      { categoryId: sides.id, name: "Frites", basePrice: MAD(15) },
+      { categoryId: sides.id, name: "Nuggets x6", basePrice: MAD(25) },
+      { categoryId: drinks.id, name: "Jus d'orange", basePrice: MAD(15), description: "Pressé minute" },
     ])
     .returning();
   const [poulet, viande, burger, coca, eau, mixte, doubleCheese, chicken] = products;
@@ -104,7 +104,7 @@ async function seedMenu() {
 
   const [menu] = await db
     .insert(s.deal)
-    .values({ name: "Menu Tacos", slug: "menu-tacos", discountPercent: 15, description: "1 tacos + 1 boisson" })
+    .values({ name: "Menu Tacos", discountPercent: 15, description: "1 tacos + 1 boisson" })
     .returning();
   const [main, drink] = await db
     .insert(s.dealSlot)

@@ -12,12 +12,6 @@ export const optionalText = (max = 1000) =>
     .max(max)
     .nullish()
     .transform((v) => v || null);
-export const slug = z
-  .string()
-  .trim()
-  .toLowerCase()
-  .max(120)
-  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lettres minuscules, chiffres et tirets uniquement");
 /** Money in integer centimes; cap at 100 000 MAD. */
 export const price = z.int().min(0).max(10_000_000);
 export const sortOrder = z.int().min(0).max(10_000).default(0);
@@ -39,13 +33,3 @@ export const imageInput = z
   .nullable()
   .optional();
 export type ImageInput = z.infer<typeof imageInput>;
-
-export function slugify(input: string): string {
-  return input
-    .normalize("NFKD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 120);
-}

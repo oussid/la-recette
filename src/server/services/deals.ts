@@ -6,7 +6,7 @@ import { requireAdmin } from "@/server/auth/session";
 import type { Tx } from "@/server/db/client";
 import { db } from "@/server/db";
 import { deal, dealSlot, dealSlotProduct } from "@/server/db/schema";
-import { deleteWithImage, notFoundError, resolveSlug, saveWithImage, syncChildren } from "./_helpers";
+import { deleteWithImage, notFoundError, saveWithImage, syncChildren } from "./_helpers";
 
 type DealOutput = z.output<typeof dealInput>;
 
@@ -31,7 +31,7 @@ async function replaceSlotProducts(tx: Tx, slotId: string, products: DealOutput[
 }
 
 export async function saveDeal(id: string | null, input: DealOutput) {
-  const { image, slug, slots, ...rest } = input;
+  const { image, slots, ...rest } = input;
   return saveWithImage({
     table: deal,
     id,
@@ -39,7 +39,7 @@ export async function saveDeal(id: string | null, input: DealOutput) {
     folder: "deals",
     write: (imageColumns) =>
       db.transaction(async (tx) => {
-        const values = { ...rest, slug: resolveSlug(slug, rest.name), ...imageColumns };
+        const values = { ...rest, ...imageColumns };
         const [row] = id
           ? await tx.update(deal).set(values).where(eq(deal.id, id)).returning({ id: deal.id })
           : await tx.insert(deal).values(values).returning({ id: deal.id });

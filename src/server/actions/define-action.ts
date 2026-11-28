@@ -64,7 +64,7 @@ export function defineAction<S extends z.ZodType, A extends Access, R>(
 
 function mapDbError(error: unknown): string | null {
   const code = pgCode(error) ?? pgCode((error as { cause?: unknown })?.cause);
-  if (code === "23505") return "Existe déjà (le nom et le slug doivent être uniques)";
+  if (code === "23505") return "Existe déjà";
   if (code === "23503") return "Encore utilisé ailleurs, impossible de supprimer";
   if (code === "23514") return "Valeur invalide";
   return null;

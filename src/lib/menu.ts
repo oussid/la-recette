@@ -37,9 +37,9 @@ export type MenuItem = {
 
 export type MenuSection = { id: string; name: string; items: MenuItem[] };
 
-type Base = { id: string; slug: string; name: string; description: string | null; imagePublicId: string | null };
+type Base = { id: string; name: string; description: string | null; imagePublicId: string | null };
 type MenuInput = {
-  categories: { slug: string; name: string; products: (Base & { basePrice: number; isAvailable: boolean })[] }[];
+  categories: { id: string; name: string; products: (Base & { basePrice: number; isAvailable: boolean })[] }[];
   deals: (Base & Schedule & { discountPercent: number; slotPrices: number[][] })[];
 };
 
@@ -49,7 +49,7 @@ export const menuItemKey = (type: "product" | "deal", id: string) => `${type}-${
 /** Where an item page goes back to: the menu, scrolled to that item's row. */
 export const menuItemHref = (type: "product" | "deal", id: string) => `/#${menuItemKey(type, id)}`;
 
-/** Section anchor for deals. Category anchors are prefixed, so a category slug can never collide with it. */
+/** Section anchor for deals. Category anchors are prefixed, so a category can never collide with it. */
 export const DEALS_SECTION_ID = "offres";
 
 /** Shapes the menu for the storefront: live deals first as "Offres", then each non-empty category. */
@@ -66,7 +66,7 @@ export function toMenuSections({ categories, deals }: MenuInput, now = new Date(
           ...display(d),
           key: menuItemKey("deal", d.id),
           price: range.min.price,
-          href: `/deal/${d.slug}`,
+          href: `/deal/${d.id}`,
           isAvailable: true,
           deal: { originalPrice: range.min.original, percent: d.discountPercent, from: !range.fixed },
         },
@@ -74,13 +74,13 @@ export function toMenuSections({ categories, deals }: MenuInput, now = new Date(
     }),
   };
   const byCategory = categories.map((c) => ({
-    id: `c-${c.slug}`,
+    id: `c-${c.id}`,
     name: c.name,
     items: c.products.map((p) => ({
       ...display(p),
       key: menuItemKey("product", p.id),
       price: p.basePrice,
-      href: `/product/${p.slug}`,
+      href: `/product/${p.id}`,
       isAvailable: p.isAvailable,
       deal: null,
     })),

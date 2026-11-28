@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import type { PricingDeal, PricingProduct } from "@/lib/pricing";
+import { uuid } from "@/lib/validators/common";
 import { db } from "@/server/db";
 import { category, deal, product } from "@/server/db/schema";
 import { MENU_TAG } from "./_helpers";
@@ -28,7 +29,6 @@ function queryProducts(where: SQL | undefined) {
 type ProductRow = Awaited<ReturnType<typeof queryProducts>>[number];
 
 export type MenuProduct = PricingProduct & {
-  slug: string;
   description: string | null;
   imagePublicId: string | null;
   imageWidth: number | null;
@@ -39,7 +39,6 @@ export function toMenuProduct(row: ProductRow): MenuProduct {
   return {
     id: row.id,
     name: row.name,
-    slug: row.slug,
     description: row.description,
     imagePublicId: row.imagePublicId,
     imageWidth: row.imageWidth,
@@ -76,7 +75,7 @@ export async function getMenu() {
     db.query.category.findMany({
       where: eq(category.isActive, true),
       orderBy: [asc(category.sortOrder), asc(category.name)],
-      columns: { id: true, name: true, slug: true, description: true, ...imageCols },
+      columns: { id: true, name: true, description: true, ...imageCols },
       with: {
         products: {
           where: eq(product.isActive, true),
@@ -84,7 +83,6 @@ export async function getMenu() {
           columns: {
             id: true,
             name: true,
-            slug: true,
             description: true,
             basePrice: true,
             isAvailable: true,
@@ -99,7 +97,6 @@ export async function getMenu() {
       columns: {
         id: true,
         name: true,
-        slug: true,
         description: true,
         discountPercent: true,
         isActive: true,
@@ -140,17 +137,20 @@ export async function getMenu() {
   };
 }
 
-export async function getProductBySlug(slug: string): Promise<MenuProduct | null> {
+/** Ids come straight from the URL: anything that isn't a uuid can't match a row (and would make Postgres throw). */
+const isId = (id: string) => uuid.safeParse(id).success;
+
+export async function getProductById(id: string): Promise<MenuProduct | null> {
   "use cache";
   cacheTag(MENU_TAG);
   cacheLife("hours");
 
-  const [row] = await queryProducts(and(eq(product.slug, slug), eq(product.isActive, true)));
+  if (!isId(id)) return null;
+  const [row] = await queryProducts(and(eq(product.id, id), eq(product.isActive, true)));
   return row ? toMenuProduct(row) : null;
 }
 
 export type MenuDeal = PricingDeal & {
-  slug: string;
   description: string | null;
   imagePublicId: string | null;
   isActive: boolean;
@@ -159,12 +159,13 @@ export type MenuDeal = PricingDeal & {
   products: MenuProduct[];
 };
 
-export async function getDealBySlug(slug: string): Promise<MenuDeal | null> {
+export async function getDealById(id: string): Promise<MenuDeal | null> {
   "use cache";
   cacheTag(MENU_TAG);
   cacheLife("hours");
 
-  const [row] = await loadDeals(and(eq(deal.slug, slug), eq(deal.isActive, true)));
+  if (!isId(id)) return null;
+  const [row] = await loadDeals(and(eq(deal.id, id), eq(deal.isActive, true)));
   return row ?? null;
 }
 
@@ -193,7 +194,6 @@ export async function loadDeals(where: SQL | undefined): Promise<MenuDeal[]> {
   return rows.map((d) => ({
     id: d.id,
     name: d.name,
-    slug: d.slug,
     description: d.description,
     imagePublicId: d.imagePublicId,
     discountPercent: d.discountPercent,

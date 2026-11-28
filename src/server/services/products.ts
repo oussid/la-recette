@@ -5,7 +5,7 @@ import type { productInput } from "@/lib/validators/menu";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { product, productModifierSection } from "@/server/db/schema";
-import { deleteWithImage, invalidateMenu, notFoundError, resolveSlug, saveWithImage, syncChildren } from "./_helpers";
+import { deleteWithImage, invalidateMenu, notFoundError, saveWithImage, syncChildren } from "./_helpers";
 
 export async function listProductsAdmin() {
   await requireAdmin();
@@ -27,7 +27,7 @@ export async function getProductAdmin(id: string) {
 }
 
 export async function saveProduct(id: string | null, input: z.output<typeof productInput>) {
-  const { image, slug, sections, ...rest } = input;
+  const { image, sections, ...rest } = input;
   return saveWithImage({
     table: product,
     id,
@@ -35,7 +35,7 @@ export async function saveProduct(id: string | null, input: z.output<typeof prod
     folder: "products",
     write: (imageColumns) =>
       db.transaction(async (tx) => {
-        const values = { ...rest, slug: resolveSlug(slug, rest.name), ...imageColumns };
+        const values = { ...rest, ...imageColumns };
         const [row] = id
           ? await tx.update(product).set(values).where(eq(product.id, id)).returning({ id: product.id })
           : await tx.insert(product).values(values).returning({ id: product.id });

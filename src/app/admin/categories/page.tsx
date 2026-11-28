@@ -27,7 +27,6 @@ export default async function CategoriesPage() {
         categories={categories.map((c) => ({
           id: c.id,
           name: c.name,
-          slug: c.slug,
           imagePublicId: c.imagePublicId,
           isActive: c.isActive,
           productCount: c.productCount,

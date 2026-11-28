@@ -18,8 +18,6 @@ import {
   FormSection,
   GroupError,
   ImageUpload,
-  NumberInput,
-  SlugInput,
   TextArea,
   TextInput,
   Toggle,
@@ -42,11 +40,9 @@ const blankSlot = (): Slot => ({ name: "", sortOrder: 0, products: [] });
 export function DealForm({ deal, products }: { deal: Deal | null; products: PickableProduct[] }) {
   const { data, set, isDirty } = useFormState<DealInput>({
     name: deal?.name ?? "",
-    slug: deal?.slug,
     description: deal?.description ?? "",
     discountPercent: deal?.discountPercent ?? 20,
     isActive: deal?.isActive ?? true,
-    sortOrder: deal?.sortOrder ?? 0,
     startsAt: deal?.startsAt ?? null,
     endsAt: deal?.endsAt ?? null,
     slots: deal?.slots.map(({ id, name, sortOrder, products }) => ({
@@ -95,7 +91,6 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
               checked={data.isActive ?? true}
               onChange={(v) => set("isActive", v)}
             />
-            <NumberInput label="Ordre d'affichage" name="sortOrder" hint="Parmi les offres, du plus petit au plus grand." value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
           </FormSection>
         </>
       }
@@ -103,7 +98,6 @@ export function DealForm({ deal, products }: { deal: Deal | null; products: Pick
       <FormSection title="Informations">
         <TextInput label="Nom" name="name" value={data.name} onChange={(v) => set("name", v)} required placeholder="ex. Menu Maxi" />
         <TextArea label="Description" name="description" placeholder="Ce que comprend l'offre" value={data.description} onChange={(v) => set("description", v)} />
-        <SlugInput value={data.slug} onChange={(v) => set("slug", v)} from={data.name} prefix="/deal/" />
       </FormSection>
 
       <FormSection

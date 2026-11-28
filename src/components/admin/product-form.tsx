@@ -9,9 +9,7 @@ import {
   FormSection,
   ImageUpload,
   MoneyInput,
-  NumberInput,
   SelectInput,
-  SlugInput,
   TextArea,
   TextInput,
   Toggle,
@@ -35,12 +33,10 @@ export function ProductForm({
   const { data, set, isDirty } = useFormState<ProductInput>({
     categoryId: product?.categoryId ?? categories[0]?.id ?? "",
     name: product?.name ?? "",
-    slug: product?.slug,
     description: product?.description ?? "",
     basePrice: product?.basePrice ?? 0,
     isAvailable: product?.isAvailable ?? true,
     isActive: product?.isActive ?? true,
-    sortOrder: product?.sortOrder ?? 0,
     sections:
       product?.sections.map(({ id, groupId, label, included, minSelect, maxSelect, maxPerOption, sortOrder }) => ({
         id, groupId, label, included, minSelect, maxSelect, maxPerOption, sortOrder,
@@ -72,13 +68,6 @@ export function ProductForm({
               onChange={(v) => set("isAvailable", v)}
             />
             <Toggle label="Visible sur la carte" hint="Masqué, il disparaît de la carte." checked={data.isActive ?? true} onChange={(v) => set("isActive", v)} />
-            <NumberInput
-              label="Ordre d'affichage"
-              name="sortOrder"
-              hint="Dans sa catégorie, du plus petit au plus grand."
-              value={data.sortOrder ?? 0}
-              onChange={(v) => set("sortOrder", v)}
-            />
           </FormSection>
         </>
       }
@@ -102,7 +91,6 @@ export function ProductForm({
           value={data.description}
           onChange={(v) => set("description", v)}
         />
-        <SlugInput value={data.slug} onChange={(v) => set("slug", v)} from={data.name} prefix="/product/" />
       </FormSection>
 
       <FormSection

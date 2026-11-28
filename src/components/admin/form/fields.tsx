@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { centimesToInput, parseMAD } from "@/lib/money";
-import { slugify } from "@/lib/validators/common";
 import { useFieldError } from "./errors";
 
 /**
@@ -76,34 +75,6 @@ export function TextArea({ label, name, hint, value, onChange, placeholder }: Ba
         className="min-h-24"
       />
     </FormField>
-  );
-}
-
-/** The record's address on the menu: left empty, it is made from the name (shown as the placeholder). */
-export function SlugInput({ name = "slug", value, onChange, from, prefix }: {
-  name?: string;
-  value: string | null | undefined;
-  onChange: (v: string | undefined) => void;
-  /** The name the slug is generated from. */
-  from: string;
-  /** What comes before the slug in the address, e.g. "/product/". */
-  prefix: string;
-}) {
-  const generated = slugify(from);
-  const shown = value || generated;
-  return (
-    <TextInput
-      label="Adresse (slug)"
-      name={name}
-      value={value}
-      onChange={(v) => onChange(v || undefined)}
-      placeholder={generated || "genere-depuis-le-nom"}
-      hint={
-        <>
-          {value ? "Personnalisée" : "Générée à partir du nom"} : <span className="font-medium text-foreground">{prefix}{shown || "…"}</span>
-        </>
-      }
-    />
   );
 }
 

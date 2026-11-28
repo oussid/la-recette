@@ -4,11 +4,11 @@ import { ItemPage } from "@/components/item/item-page";
 import { ItemPageSkeleton } from "@/components/item/item-page-skeleton";
 import { ItemSuggestions, SuggestionsSkeleton } from "@/components/item/item-suggestions";
 import { ProductConfigurator } from "@/components/item/product-configurator";
-import { getProductBySlug } from "@/server/services/menu";
+import { getProductById } from "@/server/services/menu";
 
-type Params = PageProps<"/product/[slug]">["params"];
+type Params = PageProps<"/product/[id]">["params"];
 
-/** The slug is only known per request, so the page streams behind its skeleton. */
+/** The id is only known per request, so the page streams behind its skeleton. */
 export default function ProductPage({ params }: { params: Params }) {
   return (
     <Suspense fallback={<ItemPageSkeleton />}>
@@ -18,7 +18,7 @@ export default function ProductPage({ params }: { params: Params }) {
 }
 
 async function Product({ params }: { params: Params }) {
-  const product = await getProductBySlug((await params).slug);
+  const product = await getProductById((await params).id);
   if (!product) notFound();
   return (
     <ItemPage item={{ type: "product", ...product, price: product.basePrice }}>

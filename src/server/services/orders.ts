@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
-import { and, count, desc, eq, gte, inArray, isNull, ne, sql, sum, type SQL } from "drizzle-orm";
+import { and, count, desc, eq, gte, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
 import { whatsappNumber } from "@/env";
 import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
@@ -177,12 +177,15 @@ export async function listOrdersAdmin(filter: OrderFilter) {
 
 const startOfToday = sql`(date_trunc('day', now() at time zone ${TIME_ZONE}) at time zone ${TIME_ZONE})`;
 
-/** Header numbers for the dashboard: today's orders and takings, and the queue per status. */
+/** Header numbers for the dashboard: today's orders and takings, and the queue per status. Takings only count orders the restaurant has confirmed. */
 export async function getOrderStatsAdmin() {
   await requireAdmin();
   const [[today], byStatus] = await Promise.all([
     db
-      .select({ orders: count(), revenue: sum(order.total).mapWith(Number) })
+      .select({
+        orders: count(),
+        revenue: sql<number>`coalesce(sum(${order.total}) filter (where ${order.status} <> 'PENDING'), 0)`.mapWith(Number),
+      })
       .from(order)
       .where(and(gte(order.createdAt, startOfToday), ne(order.status, "CANCELLED"))),
     db
@@ -192,7 +195,7 @@ export async function getOrderStatsAdmin() {
       .groupBy(order.status),
   ]);
   const queue = Object.fromEntries(byStatus.map((r) => [r.status, r.n])) as Partial<Record<OrderStatus, number>>;
-  return { todayOrders: today.orders, todayRevenue: today.revenue ?? 0, queue };
+  return { todayOrders: today.orders, todayRevenue: today.revenue, queue };
 }
 
 /** Orders waiting for a confirmation, for the badge in the admin nav. */

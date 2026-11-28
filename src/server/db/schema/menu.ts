@@ -8,7 +8,6 @@ export const modifierKind = pgEnum("modifier_kind", MODIFIER_KINDS);
 export const category = pgTable("category", {
   id: id(),
   name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
   description: text("description"),
   ...imageColumns(),
   sortOrder: sortOrder(),
@@ -24,7 +23,6 @@ export const product = pgTable(
       .notNull()
       .references(() => category.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
-    slug: text("slug").notNull().unique(),
     description: text("description"),
     basePrice: money("base_price"),
     ...imageColumns(),

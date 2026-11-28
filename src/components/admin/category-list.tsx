@@ -15,7 +15,6 @@ import { GuardedLink } from "./shell/unsaved-changes";
 export type CategoryListItem = {
   id: string;
   name: string;
-  slug: string;
   imagePublicId: string | null;
   isActive: boolean;
   productCount: number;
@@ -37,7 +36,7 @@ export function CategoryList({ categories }: { categories: CategoryListItem[] })
     );
   }
 
-  const shown = categories.filter((c) => matchesVisibility(visibility, c.isActive) && search.matches(c.name, c.slug));
+  const shown = categories.filter((c) => matchesVisibility(visibility, c.isActive) && search.matches(c.name));
   const hasHidden = categories.some((c) => !c.isActive);
 
   return (

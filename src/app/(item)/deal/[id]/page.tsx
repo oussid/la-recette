@@ -7,11 +7,11 @@ import { ItemPageSkeleton } from "@/components/item/item-page-skeleton";
 import { ItemSuggestions, SuggestionsSkeleton } from "@/components/item/item-suggestions";
 import { isDealLive } from "@/lib/menu";
 import { dealPriceRange, dealSlotPrices } from "@/lib/pricing";
-import { getDealBySlug } from "@/server/services/menu";
+import { getDealById } from "@/server/services/menu";
 
-type Params = PageProps<"/deal/[slug]">["params"];
+type Params = PageProps<"/deal/[id]">["params"];
 
-/** The slug is only known per request, so the page streams behind its skeleton. */
+/** The id is only known per request, so the page streams behind its skeleton. */
 export default function DealPage({ params }: { params: Params }) {
   return (
     <Suspense fallback={<ItemPageSkeleton />}>
@@ -21,7 +21,7 @@ export default function DealPage({ params }: { params: Params }) {
 }
 
 async function Deal({ params }: { params: Params }) {
-  const deal = await getDealBySlug((await params).slug);
+  const deal = await getDealById((await params).id);
   await connection(); // whether the deal is live depends on the current time
   if (!deal || !isDealLive(deal)) notFound();
   const range = dealPriceRange(deal.discountPercent, dealSlotPrices(deal, new Map(deal.products.map((p) => [p.id, p]))));

@@ -43,6 +43,13 @@
       "when": 1795892169856,
       "tag": "0005_drop_deal_fixed_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1795897243472,
+      "tag": "0006_drop_slugs",
+      "breakpoints": true
     }
   ]
 }

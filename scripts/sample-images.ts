@@ -21,21 +21,21 @@ if (!NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API
 }
 cloudinary.config({ cloud_name: NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, api_key: CLOUDINARY_API_KEY, api_secret: CLOUDINARY_API_SECRET, secure: true });
 
-/** Sample-menu slug → Pexels photo id (photo page: https://www.pexels.com/photo/<id>/). */
+/** Sample-menu item name → Pexels photo id (photo page: https://www.pexels.com/photo/<id>/). */
 const PRODUCT_PHOTOS: Record<string, number> = {
-  "tacos-poulet": 1885578,
-  "tacos-viande-hachee": 2161638,
-  "tacos-mixte": 8478424,
-  "cheese-burger": 1556698,
-  "double-cheese": 10922931,
-  "chicken-burger": 11354334,
-  frites: 17429243,
-  nuggets: 10183543,
-  "coca-cola": 13045535,
-  eau: 35020123,
-  "jus-orange": 6412586,
+  "Tacos Poulet": 1885578,
+  "Tacos Viande Hachée": 2161638,
+  "Tacos Mixte": 8478424,
+  "Cheese Burger": 1556698,
+  "Double Cheese": 10922931,
+  "Chicken Burger": 11354334,
+  Frites: 17429243,
+  "Nuggets x6": 10183543,
+  "Coca-Cola 33cl": 13045535,
+  "Eau 50cl": 35020123,
+  "Jus d'orange": 6412586,
 };
-const DEAL_PHOTOS: Record<string, number> = { "menu-tacos": 14110991 };
+const DEAL_PHOTOS: Record<string, number> = { "Menu Tacos": 14110991 };
 
 const pexelsUrl = (id: number) => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=1600`;
 
@@ -54,13 +54,13 @@ const { db, pool } = createDb(DATABASE_URL);
 /** Uploads a photo for each listed item that has no image yet; returns how many it filled. */
 async function fill(table: typeof s.product | typeof s.deal, folder: ImageFolder, photos: Record<string, number>) {
   const rows = await db
-    .select({ id: table.id, slug: table.slug })
+    .select({ id: table.id, name: table.name })
     .from(table)
-    .where(and(inArray(table.slug, Object.keys(photos)), isNull(table.imagePublicId)));
+    .where(and(inArray(table.name, Object.keys(photos)), isNull(table.imagePublicId)));
   for (const row of rows) {
-    const image = await upload(photos[row.slug], folder);
+    const image = await upload(photos[row.name], folder);
     await db.update(table).set(image).where(eq(table.id, row.id));
-    console.log(`✓ ${row.slug} → ${image.imagePublicId}`);
+    console.log(`✓ ${row.name} → ${image.imagePublicId}`);
   }
   return rows.length;
 }

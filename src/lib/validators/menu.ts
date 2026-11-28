@@ -1,13 +1,11 @@
 import { z } from "zod";
 import { MODIFIER_KINDS } from "@/lib/modifier-kinds";
 import { DEAL_DISCOUNT_MAX, DEAL_DISCOUNT_MIN } from "@/lib/pricing";
-import { imageInput, name, optionalText, price, slug, sortOrder, uuid } from "./common";
+import { imageInput, name, optionalText, price, sortOrder, uuid } from "./common";
 
 const base = {
   name,
-  slug: slug.optional(),
   description: optionalText(),
-  sortOrder,
   isActive: z.boolean().default(true),
   image: imageInput,
 };
@@ -41,7 +39,6 @@ export type ProductInput = z.input<typeof productInput>;
 export const modifierGroupInput = z.object({
   name,
   kind: z.enum(MODIFIER_KINDS),
-  sortOrder,
   isActive: z.boolean().default(true),
   options: z
     .array(

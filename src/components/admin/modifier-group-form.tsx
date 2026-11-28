@@ -8,10 +8,10 @@ import { MODIFIER_KIND_LABELS, type ModifierKind } from "@/lib/modifier-kinds";
 import { plural } from "@/lib/text";
 import { modifierGroupInput, type ModifierGroupInput } from "@/lib/validators/menu";
 import { deleteModifierGroupAction, saveModifierGroupAction } from "@/server/actions/admin";
-import { EntityForm, FormSection, GroupError, MoneyInput, NumberInput, TextInput, Toggle, useFormState, useListField } from "./form";
+import { EntityForm, FormSection, GroupError, MoneyInput, TextInput, Toggle, useFormState, useListField } from "./form";
 
 type Option = ModifierGroupInput["options"][number];
-type Group = { id: string; name: string; sortOrder: number; isActive: boolean; usedBy: number; options: (Option & { id: string })[] };
+type Group = { id: string; name: string; isActive: boolean; usedBy: number; options: (Option & { id: string })[] };
 
 const blankOption = (): Option => ({ name: "", price: 0, isAvailable: true, sortOrder: 0 });
 
@@ -19,7 +19,6 @@ export function ModifierGroupForm({ kind, group }: { kind: ModifierKind; group: 
   const { data, set, isDirty } = useFormState<ModifierGroupInput>({
     name: group?.name ?? "",
     kind,
-    sortOrder: group?.sortOrder ?? 0,
     isActive: group?.isActive ?? true,
     options: group?.options.map(({ id, name, price, isAvailable, sortOrder }) => ({ id, name, price, isAvailable, sortOrder })) ?? [blankOption()],
   });
@@ -51,7 +50,6 @@ export function ModifierGroupForm({ kind, group }: { kind: ModifierKind; group: 
             checked={data.isActive ?? true}
             onChange={(v) => set("isActive", v)}
           />
-          <NumberInput label="Ordre d'affichage" name="sortOrder" hint="Parmi les groupes du même type." value={data.sortOrder ?? 0} onChange={(v) => set("sortOrder", v)} />
         </FormSection>
       }
     >

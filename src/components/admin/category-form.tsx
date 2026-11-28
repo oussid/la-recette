@@ -3,14 +3,12 @@
 import { plural } from "@/lib/text";
 import { categoryInput, type CategoryInput } from "@/lib/validators/menu";
 import { deleteCategoryAction, saveCategoryAction } from "@/server/actions/admin";
-import { EntityForm, FormSection, ImageUpload, NumberInput, SlugInput, TextArea, TextInput, Toggle, useFormState } from "./form";
+import { EntityForm, FormSection, ImageUpload, TextArea, TextInput, Toggle, useFormState } from "./form";
 
 type Category = {
   id: string;
   name: string;
-  slug: string;
   description: string | null;
-  sortOrder: number;
   isActive: boolean;
   imagePublicId: string | null;
   productCount: number;
@@ -19,9 +17,7 @@ type Category = {
 export function CategoryForm({ category }: { category: Category | null }) {
   const { data, set, isDirty } = useFormState<CategoryInput>({
     name: category?.name ?? "",
-    slug: category?.slug,
     description: category?.description ?? "",
-    sortOrder: category?.sortOrder ?? 0,
     isActive: category?.isActive ?? true,
   });
   const products = category?.productCount ?? 0;
@@ -53,13 +49,6 @@ export function CategoryForm({ category }: { category: Category | null }) {
               checked={data.isActive ?? true}
               onChange={(v) => set("isActive", v)}
             />
-            <NumberInput
-              label="Ordre d'affichage"
-              name="sortOrder"
-              hint="Du plus petit au plus grand sur la carte."
-              value={data.sortOrder ?? 0}
-              onChange={(v) => set("sortOrder", v)}
-            />
           </FormSection>
         </>
       }
@@ -73,7 +62,6 @@ export function CategoryForm({ category }: { category: Category | null }) {
           value={data.description}
           onChange={(v) => set("description", v)}
         />
-        <SlugInput value={data.slug} onChange={(v) => set("slug", v)} from={data.name} prefix="/#c-" />
       </FormSection>
     </EntityForm>
   );

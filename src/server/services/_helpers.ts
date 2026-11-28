@@ -1,6 +1,5 @@
 import "server-only";
 import { updateTag } from "next/cache";
-import { slugify } from "@/lib/validators/common";
 import { ActionError } from "@/server/actions/define-action";
 import { eq } from "drizzle-orm";
 import type { ImageInput } from "@/lib/validators/common";
@@ -15,12 +14,6 @@ export const MENU_TAG = "menu";
 /** Call after any catalog mutation so cached menu reads refresh. */
 export function invalidateMenu() {
   updateTag(MENU_TAG);
-}
-
-export function resolveSlug(slug: string | undefined, name: string): string {
-  const value = slug || slugify(name);
-  if (!value) throw new ActionError("Impossible de générer un slug à partir du nom");
-  return value;
 }
 
 export function notFoundError(entity: string): never {

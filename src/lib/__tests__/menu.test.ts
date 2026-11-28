@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { dealSchedule, DEALS_SECTION_ID, isDealLive, menuItemHref, relatedMenuItems, searchMenuItems, toMenuSections } from "../menu";
 
 const now = new Date("2026-06-01T12:00:00Z");
-const product = (slug: string, extra: Partial<{ isAvailable: boolean; description: string | null }> = {}) => ({
-  id: `id-${slug}`,
-  slug,
-  name: slug.replace("-", " "),
+const product = (key: string, extra: Partial<{ isAvailable: boolean; description: string | null }> = {}) => ({
+  id: `id-${key}`,
+  name: key.replace("-", " "),
   description: null,
   imagePublicId: null,
   basePrice: 4500,
@@ -13,12 +12,11 @@ const product = (slug: string, extra: Partial<{ isAvailable: boolean; descriptio
   ...extra,
 });
 const deal = (
-  slug: string,
+  key: string,
   extra: { isActive?: boolean; startsAt?: Date | null; endsAt?: Date | null; slotPrices?: number[][] } = {},
 ) => ({
-  id: `id-${slug}`,
-  slug,
-  name: slug,
+  id: `id-${key}`,
+  name: key,
   description: null,
   imagePublicId: null,
   discountPercent: 20,
@@ -40,14 +38,14 @@ describe("isDealLive", () => {
 
 describe("toMenuSections", () => {
   const categories = [
-    { slug: "tacos", name: "Tacos", products: [product("tacos-poulet"), product("tacos-boeuf", { isAvailable: false })] },
-    { slug: "vide", name: "Vide", products: [] },
+    { id: "tacos", name: "Tacos", products: [product("tacos-poulet"), product("tacos-boeuf", { isAvailable: false })] },
+    { id: "vide", name: "Vide", products: [] },
   ];
 
   it("puts live deals first and drops empty sections", () => {
     const sections = toMenuSections({ categories, deals: [deal("menu"), deal("old", { endsAt: new Date("2026-01-01") })] }, now);
     expect(sections.map((s) => s.id)).toEqual([DEALS_SECTION_ID, "c-tacos"]);
-    expect(sections[0].items.map((i) => i.href)).toEqual(["/deal/menu"]);
+    expect(sections[0].items.map((i) => i.href)).toEqual(["/deal/id-menu"]);
     expect(sections[0].items[0]).toMatchObject({
       isAvailable: true,
       price: 4800,
@@ -69,16 +67,16 @@ describe("toMenuSections", () => {
     expect(toMenuSections({ categories, deals: [] }, now).map((s) => s.id)).toEqual(["c-tacos"]);
   });
 
-  it("keeps a category slug from colliding with the deals anchor", () => {
-    const sections = toMenuSections({ categories: [{ slug: DEALS_SECTION_ID, name: "X", products: [product("x")] }], deals: [deal("d")] }, now);
+  it("keeps a category id from colliding with the deals anchor", () => {
+    const sections = toMenuSections({ categories: [{ id: DEALS_SECTION_ID, name: "X", products: [product("x")] }], deals: [deal("d")] }, now);
     expect(new Set(sections.map((s) => s.id)).size).toBe(2);
   });
 
   it("maps products with their availability and price", () => {
     const [tacos] = toMenuSections({ categories, deals: [] }, now);
     expect(tacos.items.map((i) => [i.href, i.isAvailable, i.price])).toEqual([
-      ["/product/tacos-poulet", true, 4500],
-      ["/product/tacos-boeuf", false, 4500],
+      ["/product/id-tacos-poulet", true, 4500],
+      ["/product/id-tacos-boeuf", false, 4500],
     ]);
   });
 });
@@ -88,7 +86,7 @@ describe("searchMenuItems", () => {
     {
       categories: [
         {
-          slug: "desserts",
+          id: "desserts",
           name: "Desserts",
           products: [product("creme", { description: "Crème brûlée maison" }), product("tiramisu", { description: "Café, mascarpone" })],
         },
@@ -113,8 +111,8 @@ describe("relatedMenuItems", () => {
   const sections = toMenuSections(
     {
       categories: [
-        { slug: "a", name: "A", products: [product("a1"), product("a2"), product("a3", { isAvailable: false }), product("a4")] },
-        { slug: "b", name: "B", products: [product("b1")] },
+        { id: "a", name: "A", products: [product("a1"), product("a2"), product("a3", { isAvailable: false }), product("a4")] },
+        { id: "b", name: "B", products: [product("b1")] },
       ],
       deals: [],
     },

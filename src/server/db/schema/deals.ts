@@ -12,7 +12,6 @@ export const deal = pgTable(
   {
     id: id(),
     name: text("name").notNull(),
-    slug: text("slug").notNull().unique(),
     description: text("description"),
     discountPercent: integer("discount_percent").notNull().default(10),
     ...imageColumns(),
