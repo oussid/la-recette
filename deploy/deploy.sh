@@ -12,7 +12,7 @@ echo "==> Ensuring PostgreSQL is running and healthy..."
 docker compose up -d --wait db
 
 echo "==> Running Drizzle migrations and idempotent seed..."
-docker compose --profile tools run --rm migrate
+docker compose --profile tools run --rm -T migrate
 
 echo "==> Starting/updating web container..."
 docker compose up -d --no-deps web
