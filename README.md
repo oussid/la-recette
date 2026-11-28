@@ -1,0 +1,62 @@
+# La Recette
+
+Restaurant ordering app (customer storefront + admin back office). Next.js 16 (App Router, Cache Components), PostgreSQL 16 + Drizzle, Better Auth, Cloudinary.
+
+## Run it
+
+```bash
+cp .env.example .env    # fill POSTGRES_PASSWORD, BETTER_AUTH_SECRET, ADMIN_EMAIL/PASSWORD
+docker compose up -d --build                                   # prod-like
+docker compose -f compose.yml -f compose.dev.yml up --build    # dev (hot reload, DB on 127.0.0.1:5432)
+```
+
+`migrate` runs the migrations and an idempotent seed (the admin account plus a sample menu when the catalog is empty), then exits. `web` starts after it.
+
+Scripts: `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm db:generate` (after schema changes), `pnpm db:migrate`, `pnpm db:seed`, `pnpm db:studio`.
+
+## Architecture
+
+```
+src/
+  lib/            pure, shared client+server: pricing rules, zod validators, money, order statuses
+  server/
+    db/           Drizzle schema (auth, menu, deals, orders) + client
+    auth/         Better Auth config; session helpers (getCurrentUser / requireUser / requireAdmin)
+    actions/      Server Actions, all built with defineAction() (auth → role → rate limit → zod → safe errors)
+    services/     business logic and data access; admin reads call requireAdmin()
+    cloudinary.ts signed uploads, response verification, asset cleanup
+  components/     bare mobile-first UI (to be redesigned)
+  app/            routes: (shop), (auth), admin/*
+```
+
+### Menu model
+- **Modifier groups** are reusable option libraries (`kind`: sauce | extra | option), for example "Sauces" or "Gratiné". Each option has a price.
+- **Product sections** attach a group to a product with rules: `minSelect`, `maxSelect`, `freeQuantity`, `maxPerOption`. The same group can be attached more than once. Example: "2 sauces included" (free 2) plus "extra sauces" (paid). The free units go to the cheapest picks.
+- **Deals** are combos with a fixed price. Each slot lists its allowed products, with an optional upcharge. Paid modifiers on a chosen product are added to the deal price.
+- **Money** is integer centimes (MAD). **Orders** store snapshots of names and prices, so later menu edits never change past orders.
+
+### Security
+- Authorization is enforced in actions and services, never only in `proxy.ts`. The proxy only redirects early as a UX nicety.
+- Sign-up always creates a `customer`, because `role` is `input: false`. The first admin is created by the seed.
+- Checkout prices are recomputed on the server from the DB (`services/cart-pricing.ts`, using `lib/pricing.ts`). Client prices are ignored.
+- Rate limits:
+  - Better Auth limits sign-in and sign-up (stored in the DB).
+  - An in-memory limiter covers order placement, cart quotes and upload signing. It assumes a single container; move it to Redis if you scale out.
+- Other hardening:
+  - security headers and CSP in `next.config.ts`
+  - non-root container user and `no-new-privileges`
+  - the DB is on an internal-only network
+
+### Images (Cloudinary)
+- The admin uploads from the browser **directly** to Cloudinary, using a short-lived signature.
+- An incoming transformation (`c_limit,w_1600,h_1600/q_auto:good`) shrinks originals at upload time.
+- On save, the server verifies the response signature and checks the asset is in the `la-recette/*` folder.
+- Delivery uses `f_webp,q_auto,w_<n>` through a custom `next/image` loader. WebP was chosen over `f_auto`, which served JPEG in testing.
+- Replaced or deleted images are removed from Cloudinary.
+
+Required env vars (Console → Settings → API Keys): `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`. The cloud name is inlined at build time, so rebuild `web` after setting it.
+
+## Before deploying
+- Set `BETTER_AUTH_URL` to the public HTTPS origin.
+- Configure Caddy `trusted_proxies` (for example for Cloudflare). The rate limiters read the client IP from `X-Forwarded-For`, so only trusted proxies should set it.
+- Build for ARM64: `docker buildx build --platform linux/arm64 --target runner .`

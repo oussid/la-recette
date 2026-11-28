@@ -1,0 +1,97 @@
+import "server-only";
+import { updateTag } from "next/cache";
+import { slugify } from "@/lib/validators/common";
+import { ActionError } from "@/server/actions/define-action";
+import { eq } from "drizzle-orm";
+import type { ImageInput } from "@/lib/validators/common";
+import { resolveImageChange, deleteImage, type ImageFolder } from "@/server/cloudinary";
+import { db } from "@/server/db";
+import { category, deal, product } from "@/server/db/schema";
+
+export const MENU_TAG = "menu";
+
+/** Call after any catalog mutation so cached menu reads refresh. */
+export function invalidateMenu() {
+  updateTag(MENU_TAG);
+}
+
+export function resolveSlug(slug: string | undefined, name: string): string {
+  const value = slug || slugify(name);
+  if (!value) throw new ActionError("Could not derive a slug from the name");
+  return value;
+}
+
+export function notFoundError(entity: string): never {
+  throw new ActionError(`${entity} not found`);
+}
+
+/**
+ * Diff-syncs child rows of a parent: updates rows with a known id, inserts new
+ * ones, deletes the rest. Rejects ids that don't belong to this parent so a
+ * crafted payload can't hijack another parent's children.
+ */
+export async function syncChildren<T extends { id?: string }>(opts: {
+  existingIds: string[];
+  items: T[];
+  insert: (items: T[]) => Promise<unknown>;
+  update: (item: T & { id: string }) => Promise<unknown>;
+  remove: (ids: string[]) => Promise<unknown>;
+}) {
+  const existing = new Set(opts.existingIds);
+  const toInsert: T[] = [];
+  const kept = new Set<string>();
+
+  for (const item of opts.items) {
+    if (!item.id) {
+      toInsert.push(item);
+      continue;
+    }
+    if (!existing.has(item.id)) throw new ActionError("Invalid child id");
+    kept.add(item.id);
+    await opts.update(item as T & { id: string });
+  }
+
+  const removed = opts.existingIds.filter((id) => !kept.has(id));
+  if (removed.length) await opts.remove(removed);
+  if (toInsert.length) await opts.insert(toInsert);
+}
+
+
+type ImageTable = typeof category | typeof product | typeof deal;
+
+/**
+ * Shared create/update flow for entities that carry an image:
+ * verify upload → write (caller's transaction) → drop the replaced asset → refresh menu cache.
+ */
+export async function saveWithImage<T>(opts: {
+  table: ImageTable;
+  id: string | null;
+  image: ImageInput;
+  folder: ImageFolder;
+  write: (imageColumns: ReturnType<typeof resolveImageChange>["columns"]) => Promise<T>;
+}): Promise<T> {
+  let currentPublicId: string | null = null;
+  if (opts.id) {
+    const [current] = await db
+      .select({ imagePublicId: opts.table.imagePublicId })
+      .from(opts.table)
+      .where(eq(opts.table.id, opts.id));
+    if (!current) notFoundError("Record");
+    currentPublicId = current.imagePublicId;
+  }
+  const image = resolveImageChange(opts.image, opts.folder, currentPublicId);
+  const result = await opts.write(image.columns);
+  await image.cleanup();
+  invalidateMenu();
+  return result;
+}
+
+export async function deleteWithImage(table: ImageTable, id: string) {
+  const [row] = await db
+    .delete(table)
+    .where(eq(table.id, id))
+    .returning({ imagePublicId: table.imagePublicId });
+  if (!row) notFoundError("Record");
+  await deleteImage(row.imagePublicId);
+  invalidateMenu();
+}

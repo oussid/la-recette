@@ -1,0 +1,116 @@
+import { relations, sql } from "drizzle-orm";
+import { boolean, check, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { MODIFIER_KINDS } from "../../../lib/modifier-kinds";
+import { id, imageColumns, isActive, money, sortOrder, timestamps } from "./_shared";
+
+export const modifierKind = pgEnum("modifier_kind", MODIFIER_KINDS);
+
+export const category = pgTable("category", {
+  id: id(),
+  name: text("name").notNull(),
+  slug: text("slug").notNull().unique(),
+  description: text("description"),
+  ...imageColumns(),
+  sortOrder: sortOrder(),
+  isActive: isActive(),
+  ...timestamps(),
+});
+
+export const product = pgTable(
+  "product",
+  {
+    id: id(),
+    categoryId: uuid("category_id")
+      .notNull()
+      .references(() => category.id, { onDelete: "restrict" }),
+    name: text("name").notNull(),
+    slug: text("slug").notNull().unique(),
+    description: text("description"),
+    basePrice: money("base_price"),
+    ...imageColumns(),
+    isAvailable: boolean("is_available").notNull().default(true),
+    sortOrder: sortOrder(),
+    isActive: isActive(),
+    ...timestamps(),
+  },
+  (t) => [
+    index("product_category_available_idx").on(t.categoryId, t.isAvailable),
+    check("product_base_price_positive", sql`${t.basePrice} >= 0`),
+  ],
+);
+
+/** Reusable option library: "Sauces", "Extras", "Gratiné"... */
+export const modifierGroup = pgTable("modifier_group", {
+  id: id(),
+  name: text("name").notNull(),
+  kind: modifierKind("kind").notNull(),
+  sortOrder: sortOrder(),
+  isActive: isActive(),
+  ...timestamps(),
+});
+
+export const modifierOption = pgTable(
+  "modifier_option",
+  {
+    id: id(),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => modifierGroup.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    price: money("price"),
+    isAvailable: boolean("is_available").notNull().default(true),
+    sortOrder: sortOrder(),
+    ...timestamps(),
+  },
+  (t) => [
+    index("modifier_option_group_idx").on(t.groupId),
+    check("modifier_option_price_positive", sql`${t.price} >= 0`),
+  ],
+);
+
+/** How a group is used on one product: what's included free and what's paid. */
+export const productModifierSection = pgTable(
+  "product_modifier_section",
+  {
+    id: id(),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => product.id, { onDelete: "cascade" }),
+    groupId: uuid("group_id")
+      .notNull()
+      .references(() => modifierGroup.id, { onDelete: "restrict" }),
+    label: text("label").notNull(),
+    minSelect: integer("min_select").notNull().default(0),
+    maxSelect: integer("max_select").notNull().default(1),
+    freeQuantity: integer("free_quantity").notNull().default(0),
+    maxPerOption: integer("max_per_option").notNull().default(1),
+    sortOrder: sortOrder(),
+  },
+  (t) => [
+    index("pms_product_idx").on(t.productId),
+    check(
+      "pms_bounds",
+      sql`${t.minSelect} >= 0 AND ${t.maxSelect} >= 1 AND ${t.minSelect} <= ${t.maxSelect} AND ${t.freeQuantity} >= 0 AND ${t.maxPerOption} >= 1`,
+    ),
+  ],
+);
+
+export const categoryRelations = relations(category, ({ many }) => ({ products: many(product) }));
+
+export const productRelations = relations(product, ({ one, many }) => ({
+  category: one(category, { fields: [product.categoryId], references: [category.id] }),
+  sections: many(productModifierSection),
+}));
+
+export const modifierGroupRelations = relations(modifierGroup, ({ many }) => ({
+  options: many(modifierOption),
+}));
+
+export const modifierOptionRelations = relations(modifierOption, ({ one }) => ({
+  group: one(modifierGroup, { fields: [modifierOption.groupId], references: [modifierGroup.id] }),
+}));
+
+export const productModifierSectionRelations = relations(productModifierSection, ({ one }) => ({
+  product: one(product, { fields: [productModifierSection.productId], references: [product.id] }),
+  group: one(modifierGroup, { fields: [productModifierSection.groupId], references: [modifierGroup.id] }),
+}));

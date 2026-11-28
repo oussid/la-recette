@@ -1,0 +1,21 @@
+import Image from "next/image";
+
+/** Cloudinary-backed image; renders nothing without a public id. */
+export function CloudImage({
+  publicId,
+  alt,
+  width = 400,
+  height = 300,
+  className = "",
+  sizes = "(max-width: 640px) 100vw, 400px",
+}: {
+  publicId: string | null | undefined;
+  alt: string;
+  width?: number;
+  height?: number;
+  className?: string;
+  sizes?: string;
+}) {
+  if (!publicId) return null;
+  return <Image src={publicId} alt={alt} width={width} height={height} sizes={sizes} className={`object-cover ${className}`} />;
+}

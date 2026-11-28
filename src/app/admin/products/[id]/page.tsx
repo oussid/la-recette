@@ -1,0 +1,21 @@
+import { ButtonLink } from "@/components/ui";
+import { ProductForm } from "@/components/admin/product-form";
+import { loadForEdit, resolveEditId } from "@/server/admin-params";
+import { listCategoriesAdmin } from "@/server/services/categories";
+import { listModifierGroupsAdmin } from "@/server/services/modifiers";
+import { getProductAdmin } from "@/server/services/products";
+
+export default async function ProductEditPage({ params }: PageProps<"/admin/products/[id]">) {
+  const [product, categories, groups] = await Promise.all([
+    resolveEditId(params).then((id) => loadForEdit(id, getProductAdmin)),
+    listCategoriesAdmin(),
+    listModifierGroupsAdmin(),
+  ]);
+  if (!categories.length) return <ButtonLink href="/admin/categories/new">Create a category first</ButtonLink>;
+  return (
+    <div className="space-y-3">
+      <h1>{product ? "Edit product" : "New product"}</h1>
+      <ProductForm product={product} categories={categories} groups={groups} />
+    </div>
+  );
+}

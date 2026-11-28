@@ -1,0 +1,17 @@
+# Dev override: docker compose -f compose.yml -f compose.dev.yml up --build
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432" # for drizzle-kit studio / local tools
+  web:
+    build: { context: ., target: dev }
+    environment:
+      NODE_ENV: development
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+    cap_drop: []
+    healthcheck:
+      disable: true
