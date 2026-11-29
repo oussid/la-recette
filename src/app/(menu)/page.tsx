@@ -5,19 +5,22 @@ import { MenuItemRow } from "@/components/menu/menu-item-row";
 import { StoreHeader } from "@/components/menu/store-header";
 import { StoreHero } from "@/components/menu/store-hero";
 import { toMenuSections, type MenuSection } from "@/lib/menu";
+import { storeStatus } from "@/lib/opening-hours";
 import { getMenu } from "@/server/services/menu";
+import { getStoreSettings } from "@/server/services/settings";
 
 /** Rows whose photos may be visible on first paint: loaded eagerly for LCP. */
 const ABOVE_THE_FOLD_ROWS = 2;
 
 export default async function MenuPage() {
-  await connection(); // render per request (menu data itself is cached; deal schedules are checked now)
-  const sections = toMenuSections(await getMenu());
+  await connection(); // render per request (menu and settings are cached; deal schedules and opening hours are checked now)
+  const [menu, settings] = await Promise.all([getMenu(), getStoreSettings()]);
+  const sections = toMenuSections(menu);
 
   return (
     <>
-      <StoreHeader>
-        <StoreHero />
+      <StoreHeader location={settings}>
+        <StoreHero settings={settings} status={storeStatus(settings, new Date())} />
       </StoreHeader>
 
       {sections.length > 0 ? (

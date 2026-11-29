@@ -2,8 +2,9 @@
 
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
-import { CategoriesIcon, DealsIcon, OptionsIcon, OrdersIcon, ProductsIcon } from "@/components/icons";
-import { activeSection, ADMIN_NAV, ADMIN_SECTIONS, isDetailPath, type AdminSectionId } from "@/lib/admin-nav";
+import { CategoriesIcon, DealsIcon, OptionsIcon, OrdersIcon, ProductsIcon, SettingsIcon } from "@/components/icons";
+import { IconButton } from "@/components/ui/button";
+import { activeSection, ADMIN_NAV, isDetailPath, TAB_SECTIONS, type AdminSectionId } from "@/lib/admin-nav";
 import { cn } from "@/lib/utils";
 import { GuardedLink } from "./unsaved-changes";
 
@@ -13,6 +14,7 @@ const ICONS: Record<AdminSectionId, typeof OrdersIcon> = {
   categories: CategoriesIcon,
   deals: DealsIcon,
   modifiers: OptionsIcon,
+  settings: SettingsIcon,
 };
 
 /** Extra content per section, streamed from the server (the pending-orders count). */
@@ -55,7 +57,7 @@ export function SidebarNav({ badges = {} }: { badges?: NavBadges }) {
 }
 
 /**
- * Phone tab bar: one tab per section. Record pages (an order, a form) bring their own
+ * Phone tab bar: one tab per everyday section (settings sit in the header). Record pages (an order, a form) bring their own
  * bottom action bar, so the tabs step aside there.
  */
 export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
@@ -67,8 +69,8 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
       aria-label="Administration"
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
-      <ul className="mx-auto grid max-w-xl grid-cols-5">
-        {ADMIN_SECTIONS.map((s) => {
+      <ul className="mx-auto grid max-w-xl auto-cols-fr grid-flow-col">
+        {TAB_SECTIONS.map((s) => {
           const Icon = ICONS[s.id];
           const active = s.id === current;
           return (
@@ -92,5 +94,17 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
         })}
       </ul>
     </nav>
+  );
+}
+
+/** Phone header shortcut to the settings, lit while there. */
+export function SettingsShortcut() {
+  const active = activeSection(usePathname())?.id === "settings";
+  return (
+    <IconButton asChild label="Réglages" className={cn(active && "bg-brand hover:bg-brand")}>
+      <GuardedLink href="/admin/settings" aria-current={active ? "page" : undefined}>
+        <SettingsIcon />
+      </GuardedLink>
+    </IconButton>
   );
 }

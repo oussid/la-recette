@@ -1,12 +1,22 @@
 import { BrandLogo } from "@/components/brand";
-import { RESTAURANT } from "@/lib/restaurant";
+import { StoreStatusPill } from "@/components/store-status";
+import type { StoreStatus } from "@/lib/opening-hours";
+import type { StoreSettings } from "@/lib/restaurant";
+
+type HeroSettings = Pick<StoreSettings, "district" | "city" | "deliveryEnabled" | "pickupEnabled">;
+
+/** "Livraison partout à Kénitra, ou à emporter.", or only the way the restaurant offers. */
+function howToOrder(s: HeroSettings): string {
+  if (s.deliveryEnabled && s.pickupEnabled) return `Livraison partout à ${s.city}, ou à emporter.`;
+  return s.deliveryEnabled ? `Livraison partout à ${s.city}.` : "À emporter, au restaurant.";
+}
 
 /**
  * Ink brand block at the top of the menu: the logo centred on a glowing halo, where the
- * restaurant is, and where it delivers. Its bottom edge curves like a bowl's rim; its top
- * padding clears the overlaid header.
+ * restaurant is, how to order, and whether it takes orders now. Its bottom edge curves like
+ * a bowl's rim; its top padding clears the overlaid header.
  */
-export function StoreHero() {
+export function StoreHero({ settings, status }: { settings: HeroSettings; status: StoreStatus }) {
   return (
     <section
       aria-labelledby="store-name"
@@ -23,9 +33,13 @@ export function StoreHero() {
           </h1>
         </div>
         <p className="mt-4 text-xs font-bold uppercase tracking-[0.25em] text-brand">
-          {RESTAURANT.district} - {RESTAURANT.city}
+          {settings.district} - {settings.city}
         </p>
-        <p className="mt-2 max-w-xs text-balance text-white/70">Livraison partout à {RESTAURANT.city}, ou à emporter.</p>
+        <p className="mt-2 max-w-xs text-balance text-white/70">{howToOrder(settings)}</p>
+        <StoreStatusPill status={status} className="mt-4" />
+        {!status.open && status.reason === "paused" && status.message && (
+          <p className="mt-2 max-w-xs text-balance text-sm text-white/70">{status.message}</p>
+        )}
       </div>
     </section>
   );

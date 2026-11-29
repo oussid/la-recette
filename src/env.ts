@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { isInternationalPhone, normalizePhone } from "@/lib/phone";
 
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -11,15 +12,11 @@ const schema = z.object({
   CLOUDINARY_API_SECRET: z.string().optional(),
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: z.string().optional(),
   // Restaurant's WhatsApp number: Moroccan (0612345678) or international (212612345678). Checkout is disabled until set.
+  // The admin settings can override it.
   WHATSAPP_NUMBER: z
     .string()
-    .transform((v) =>
-      v
-        .replace(/[\s+().-]/g, "")
-        .replace(/^00/, "")
-        .replace(/^0(?=[5-7]\d{8}$)/, "212"),
-    )
-    .refine((v) => v === "" || /^[1-9]\d{7,14}$/.test(v), "Use 0612345678 or international format, e.g. 212612345678")
+    .transform(normalizePhone)
+    .refine((v) => v === "" || isInternationalPhone(v), "Use 0612345678 or international format, e.g. 212612345678")
     .optional(),
 });
 
@@ -38,5 +35,5 @@ export const cloudinaryEnabled = Boolean(
   env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET && env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
 );
 
-/** Digits only, ready for wa.me links; null when checkout isn't configured. */
-export const whatsappNumber = env.WHATSAPP_NUMBER || null;
+/** Digits only, ready for wa.me links; null when not set. The number saved in the admin settings wins. */
+export const envWhatsappNumber = env.WHATSAPP_NUMBER || null;

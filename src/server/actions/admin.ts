@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/order-status";
 import { uuid } from "@/lib/validators/common";
 import { categoryInput, dealInput, modifierGroupInput, productInput, visibilityInput } from "@/lib/validators/menu";
+import { settingsInput } from "@/lib/validators/settings";
 import { signUpload } from "@/server/cloudinary";
 import { IMAGE_FOLDERS } from "@/server/cloudinary-params";
 import { deleteCategory, saveCategory } from "@/server/services/categories";
@@ -11,6 +12,7 @@ import { deleteDeal, saveDeal } from "@/server/services/deals";
 import { deleteModifierGroup, saveModifierGroup } from "@/server/services/modifiers";
 import { updateOrderStatus } from "@/server/services/orders";
 import { deleteProduct, saveProduct, setProductAvailability } from "@/server/services/products";
+import { saveSettings } from "@/server/services/settings";
 import { setIsActive } from "@/server/services/_helpers";
 import { defineAction } from "./define-action";
 
@@ -66,6 +68,8 @@ export const updateOrderStatusAction = defineAction(
   { name: "order.status", access: "admin", schema: z.object({ id: uuid, status: z.enum(ORDER_STATUSES) }) },
   ({ id, status }) => updateOrderStatus(id, status),
 );
+
+export const saveSettingsAction = defineAction({ name: "settings.save", access: "admin", schema: settingsInput }, saveSettings);
 
 export const getUploadSignatureAction = defineAction(
   {

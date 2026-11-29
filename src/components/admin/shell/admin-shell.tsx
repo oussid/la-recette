@@ -4,7 +4,7 @@ import { ExternalLinkIcon } from "@/components/icons";
 import { AccountSlot } from "@/components/layout/account-menu";
 import { RESTAURANT } from "@/lib/restaurant";
 import { getCurrentUser } from "@/server/auth/session";
-import { BottomTabs, SidebarNav } from "./nav-links";
+import { BottomTabs, SettingsShortcut, SidebarNav } from "./nav-links";
 import { PendingOrdersBadge } from "./pending-orders-badge";
 import { SignOutButton } from "./sign-out-button";
 import { GuardedLink, UnsavedChangesProvider } from "./unsaved-changes";
@@ -92,6 +92,7 @@ function MobileHeader() {
         <div className="mr-auto min-w-0">
           <Brand />
         </div>
+        <SettingsShortcut />
         <AccountSlot />
       </div>
     </header>

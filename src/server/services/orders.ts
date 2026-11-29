@@ -2,10 +2,11 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import { whatsappNumber } from "@/env";
+import { formatMAD } from "@/lib/money";
+import { TIME_ZONE } from "@/lib/opening-hours";
 import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
 import type { PricedModifier } from "@/lib/pricing";
-import { deliveryFeeFor } from "@/lib/restaurant";
+import { deliveryFeeFor, deliveryShortfall, offeredFulfilments, orderingBlock } from "@/lib/restaurant";
 import type { orderInput } from "@/lib/validators/cart";
 import { buildOrderMessage, whatsappUrl } from "@/lib/whatsapp";
 import { ActionError } from "@/server/actions/define-action";
@@ -15,8 +16,7 @@ import { db } from "@/server/db";
 import { order, orderItem, orderItemModifier } from "@/server/db/schema";
 import { quoteCart } from "./cart-pricing";
 import { notFoundError } from "./_helpers";
-
-const TIME_ZONE = "Africa/Casablanca";
+import { loadStoreSettings } from "./settings";
 
 async function insertModifiers(tx: Tx, orderItemId: string, modifiers: PricedModifier[]) {
   if (modifiers.length) await tx.insert(orderItemModifier).values(modifiers.map((m) => ({ ...m, orderItemId })));
@@ -26,16 +26,27 @@ async function insertModifiers(tx: Tx, orderItemId: string, modifiers: PricedMod
  * Saves the order (guest or signed-in) and returns the wa.me link with the
  * order typed in. The message is built from the same priced lines that are
  * saved, so what the restaurant reads always matches the dashboard.
+ * The restaurant's settings are checked here, whatever the checkout page showed.
  */
 export async function placeOrder(user: SessionUser | null, input: z.output<typeof orderInput>) {
-  if (!whatsappNumber) throw new ActionError("La commande en ligne n'est pas encore disponible");
+  const settings = await loadStoreSettings();
+  const blocked = orderingBlock(settings, new Date());
+  if (blocked) throw new ActionError(blocked.message);
+  const whatsappNumber = settings.whatsappNumber!; // orderingBlock checks it's set
+  if (!offeredFulfilments(settings).includes(input.fulfilment)) {
+    throw new ActionError(input.fulfilment === "delivery" ? "La livraison n'est pas proposée pour le moment" : "Le retrait n'est pas proposé pour le moment");
+  }
 
   const quote = await quoteCart(input.lines);
   const failed = quote.lines.find((l) => !l.ok);
   if (failed && !failed.ok) throw new ActionError(failed.error);
   const lines = quote.lines.flatMap((l) => (l.ok ? [l.line] : []));
 
-  const deliveryFee = deliveryFeeFor(input.fulfilment);
+  if (deliveryShortfall(settings, input.fulfilment, quote.subtotal) > 0) {
+    throw new ActionError(`La livraison demande au moins ${formatMAD(settings.deliveryMinimum)} de commande`);
+  }
+
+  const deliveryFee = deliveryFeeFor(settings, input.fulfilment);
   const address = input.fulfilment === "delivery" ? input.address : null;
   const guestToken = randomBytes(24).toString("base64url");
 

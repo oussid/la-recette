@@ -12,6 +12,7 @@ import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE } from "@/lib/order-status";
 import { cancelOrderAction } from "@/server/actions/shop";
 import { requireUser } from "@/server/auth/session";
 import { getMyOrder } from "@/server/services/orders";
+import { getStoreSettings } from "@/server/services/settings";
 
 type Params = PageProps<"/orders/[id]">["params"];
 
@@ -31,13 +32,13 @@ async function MyOrder({ params }: { params: Params }) {
   const { id } = await params;
   const user = await requireUser(`/orders/${id}`);
   if (!z.uuid().safeParse(id).success) notFound();
-  const order = await getMyOrder(user, id);
+  const [order, settings] = await Promise.all([getMyOrder(user, id), getStoreSettings()]);
   if (!order) notFound();
 
   return (
     <>
       {ACTIVE_STATUSES.includes(order.status) && <AutoRefresh />}
-      <OrderTracker order={order} />
+      <OrderTracker order={order} eta={settings.deliveryEta} />
       <OrderView order={order} />
       {CUSTOMER_CANCELLABLE.includes(order.status) && (
         <div className="flex justify-center pt-10">

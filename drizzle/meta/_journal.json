@@ -50,6 +50,13 @@
       "when": 1795897243472,
       "tag": "0006_drop_slugs",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795960261364,
+      "tag": "0007_store_settings",
+      "breakpoints": true
     }
   ]
 }

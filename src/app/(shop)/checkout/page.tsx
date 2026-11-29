@@ -1,15 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { AlertIcon } from "@/components/icons";
 import { PageBodySkeleton, PageShell } from "@/components/layout/page-shell";
 import { CheckoutForm } from "@/components/shop/checkout-form";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
-import { whatsappNumber } from "@/env";
-import { RESTAURANT } from "@/lib/restaurant";
+import { orderingBlock, RESTAURANT } from "@/lib/restaurant";
 import { getCurrentUser } from "@/server/auth/session";
+import { getStoreSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Commande" };
 
@@ -25,23 +24,24 @@ export default function CheckoutPage() {
 }
 
 async function Checkout() {
-  await connection(); // WHATSAPP_NUMBER is read at request time, not baked in at build
-  if (!whatsappNumber) {
+  const settings = await getStoreSettings();
+  const blocked = orderingBlock(settings, new Date());
+  if (blocked) {
     return (
       <EmptyState
         tone="destructive"
         icon={<AlertIcon />}
-        title="Commande en ligne indisponible"
+        title={blocked.title}
         action={
           <Button asChild variant="secondary" size="lg">
             <Link href="/">Retour à la carte</Link>
           </Button>
         }
       >
-        La commande en ligne n&apos;est pas disponible pour le moment. Merci d&apos;appeler le restaurant.
+        {blocked.message} Votre panier reste enregistré.
       </EmptyState>
     );
   }
   const user = await getCurrentUser();
-  return <CheckoutForm defaultName={user?.name ?? ""} />;
+  return <CheckoutForm defaultName={user?.name ?? ""} settings={settings} />;
 }

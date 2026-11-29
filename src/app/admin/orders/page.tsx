@@ -6,13 +6,15 @@ import { OrderQueueCard } from "@/components/admin/orders/order-queue-card";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { ChipStrip } from "@/components/chip-strip";
 import { EmptyState } from "@/components/empty-state";
-import { AlertIcon, OrdersIcon } from "@/components/icons";
+import { AlertIcon, ClockIcon, OrdersIcon } from "@/components/icons";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { formatMAD } from "@/lib/money";
 import { ACTIVE_STATUSES, isStalePending, ORDER_STATUSES, type OrderStatus } from "@/lib/order-status";
 import { plural } from "@/lib/text";
 import { cn } from "@/lib/utils";
+import { orderingBlock } from "@/lib/restaurant";
 import { getOrderStatsAdmin, listOrdersAdmin, type OrderFilter, type OrderRow } from "@/server/services/orders";
+import { getStoreSettings } from "@/server/services/settings";
 
 export const metadata: Metadata = { title: "Commandes" };
 
@@ -41,8 +43,9 @@ const hrefFor = (f: OrderFilter) => (f === "active" ? "/admin/orders" : `/admin/
 export default async function AdminOrdersPage({ searchParams }: PageProps<"/admin/orders">) {
   const raw = (await searchParams).status;
   const filter = FILTERS.find((f) => f === raw) ?? "active";
-  const [orders, stats] = await Promise.all([listOrdersAdmin(filter), getOrderStatsAdmin()]);
-  await connection(); // relative times and staleness are computed per request
+  const [orders, stats, settings] = await Promise.all([listOrdersAdmin(filter), getOrderStatsAdmin(), getStoreSettings()]);
+  await connection(); // relative times, staleness and opening hours are computed per request
+  const blocked = orderingBlock(settings, new Date());
 
   const pending = stats.queue.PENDING ?? 0;
   const activeCount = ACTIVE_STATUSES.reduce((n, s) => n + (stats.queue[s] ?? 0), 0);
@@ -59,6 +62,19 @@ export default async function AdminOrdersPage({ searchParams }: PageProps<"/admi
       }
     >
       <AutoRefresh />
+
+      {blocked && (
+        <Alert>
+          <ClockIcon />
+          <AlertTitle>{blocked.title}</AlertTitle>
+          <AlertDescription>
+            Les clients voient la carte, mais ne peuvent pas commander.{" "}
+            <Link href="/admin/settings" className="font-semibold underline underline-offset-2">
+              Ouvrir les réglages
+            </Link>
+          </AlertDescription>
+        </Alert>
+      )}
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <StatTile label="À confirmer" value={pending} href={pending ? hrefFor("PENDING") : undefined} highlight={pending > 0} />

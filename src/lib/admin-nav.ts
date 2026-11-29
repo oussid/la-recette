@@ -2,7 +2,7 @@
  * The admin sections, in sidebar order, grouped. Pure data (no components) so it can be
  * shared by the sidebar, the phone tab bar and tests; icons are picked by `id`.
  */
-export type AdminSectionId = "orders" | "products" | "categories" | "deals" | "modifiers";
+export type AdminSectionId = "orders" | "products" | "categories" | "deals" | "modifiers" | "settings";
 
 export type AdminSection = {
   id: AdminSectionId;
@@ -13,14 +13,17 @@ export type AdminSection = {
   base: string;
   /** Path segments after `/admin` that make up the section's list page (more is a detail page). */
   listDepth: number;
+  /** Has a tab in the phone tab bar; the others are reached from the phone header. */
+  tab: boolean;
 };
 
-const section = (id: AdminSectionId, label: string, href: string, listDepth = 1): AdminSection => ({
+const section = (id: AdminSectionId, label: string, href: string, { listDepth = 1, tab = true } = {}): AdminSection => ({
   id,
   label,
   href,
   base: `/admin/${id}`,
   listDepth,
+  tab,
 });
 
 export const ADMIN_NAV: readonly { title: string; sections: readonly AdminSection[] }[] = [
@@ -34,10 +37,14 @@ export const ADMIN_NAV: readonly { title: string; sections: readonly AdminSectio
     ],
   },
   // One entry for the three kinds of groups; the page has a tab per kind.
-  { title: "Personnalisation", sections: [section("modifiers", "Options", "/admin/modifiers/sauce", 2)] },
+  { title: "Personnalisation", sections: [section("modifiers", "Options", "/admin/modifiers/sauce", { listDepth: 2 })] },
+  { title: "Restaurant", sections: [section("settings", "Réglages", "/admin/settings", { tab: false })] },
 ];
 
 export const ADMIN_SECTIONS: readonly AdminSection[] = ADMIN_NAV.flatMap((g) => g.sections);
+
+/** The sections of the phone tab bar. */
+export const TAB_SECTIONS: readonly AdminSection[] = ADMIN_SECTIONS.filter((s) => s.tab);
 
 /** The section `pathname` is in, if any. */
 export function activeSection(pathname: string): AdminSection | undefined {

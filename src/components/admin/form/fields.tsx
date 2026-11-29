@@ -27,12 +27,16 @@ export function TextInput({
   required,
   placeholder,
   autoFocus,
+  inputMode,
+  autoComplete,
 }: Base & {
   value: string | null | undefined;
   onChange: (v: string) => void;
   required?: boolean;
   placeholder?: string;
   autoFocus?: boolean;
+  inputMode?: "text" | "tel" | "numeric";
+  autoComplete?: string;
 }) {
   const id = useId();
   const { error, clear } = useFieldError(name);
@@ -49,6 +53,8 @@ export function TextInput({
         aria-required={required}
         placeholder={placeholder}
         autoFocus={autoFocus}
+        inputMode={inputMode}
+        autoComplete={autoComplete}
       />
     </FormField>
   );
@@ -132,16 +138,30 @@ export function MoneyInput({ label, name, hint, hideLabel, value, onChange }: Ba
 }
 
 /** On/off setting: the whole row is the label, the switch sits at its end. */
-export function Toggle({ label, hint, checked, onChange }: { label: string; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, name, hint, checked, onChange }: Base & { checked: boolean; onChange: (v: boolean) => void }) {
   const id = useId();
+  const { error, clear } = useFieldError(name);
+  // A fragment, not a wrapper: the row keeps its place in the section's spacing.
   return (
-    <Field orientation="horizontal" className="items-start gap-4">
-      <FieldLabel htmlFor={id} className="flex-1 flex-col items-start gap-0.5">
-        <span className="font-semibold">{label}</span>
-        {hint && <span className="text-sm font-normal leading-snug text-muted-foreground">{hint}</span>}
-      </FieldLabel>
-      <Switch id={id} checked={checked} onCheckedChange={onChange} className="mt-0.5" />
-    </Field>
+    <>
+      <Field orientation="horizontal" data-invalid={!!error || undefined} className="items-start gap-4">
+        <FieldLabel htmlFor={id} className="flex-1 flex-col items-start gap-0.5">
+          <span className="font-semibold">{label}</span>
+          {hint && <span className="text-sm font-normal leading-snug text-muted-foreground">{hint}</span>}
+        </FieldLabel>
+        <Switch
+          id={id}
+          checked={checked}
+          aria-invalid={!!error}
+          onCheckedChange={(v) => {
+            clear();
+            onChange(v);
+          }}
+          className="mt-0.5"
+        />
+      </Field>
+      {error && <FieldError className="-mt-3">{error}</FieldError>}
+    </>
   );
 }
 

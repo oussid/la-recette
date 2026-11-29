@@ -12,6 +12,7 @@ import {
   CircleExclamationPoint,
   ClipboardList,
   Clock,
+  Copy,
   Ellipsis,
   ExternalLink,
   Eye,
@@ -86,6 +87,7 @@ export const MoreIcon = appIcon(Ellipsis);
 export const ExternalLinkIcon = appIcon(ExternalLink);
 export const PhoneIcon = appIcon(Phone);
 export const CalendarIcon = appIcon(CalendarClock);
+export const CopyIcon = appIcon(Copy);
 
 // Admin sections
 export const OrdersIcon = appIcon(ClipboardList);

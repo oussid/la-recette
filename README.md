@@ -40,7 +40,13 @@ src/
 - The message is built in `lib/whatsapp.ts` from the same priced lines that are saved, so the message and the dashboard always agree. It covers paid modifiers, partly free sections, deal components with upcharges, quantities, the delivery fee (shown only when non-zero) and payment.
 - The browser keeps the sent order next to the cart. If the customer edits and re-sends, the new order cancels the previous one, as long as it is still `PENDING` (it is authorised by a random `guest_token`), and the message says "Remplace la commande n°…". Once staff act on an order, it can no longer be replaced.
 - Dashboard (`/admin/orders`): it refreshes every 20 s. It shows how many orders are waiting for confirmation, today's order count and takings (Morocco time, cancelled orders excluded), and tabs per status. "En attente" orders older than an hour are greyed out because they were probably never sent. Staff confirm an order when the matching WhatsApp message arrives.
-- `WHATSAPP_NUMBER` is the restaurant's number, Moroccan or international (`0612345678`, `212612345678`, `+212 6 12 34 56 78`); local numbers get the 212 prefix. It is read at runtime, so no rebuild is needed. Until it is set, checkout says ordering is unavailable.
+- The WhatsApp number is set in **Réglages** (`/admin/settings`). Until one is saved there, the `WHATSAPP_NUMBER` env var is used, read at runtime. Both accept Moroccan or international numbers (`0612345678`, `212612345678`, `+212 6 12 34 56 78`), and local numbers get the 212 prefix. With neither set, checkout says ordering is unavailable.
+- **Réglages** (`/admin/settings`), a single `store_settings` row. Until it is first saved, the defaults in `lib/restaurant.ts` apply.
+  - Pause switch with an optional message for customers. The menu stays visible and ordering closes.
+  - Delivery: on/off, fee, minimum order, announced ETA. Pickup: on/off, restaurant address. At least one of the two must stay on.
+  - Weekly opening hours in Morocco time, one range per day. A range can run past midnight (18:00–02:00). Outside the hours, the menu shows when the restaurant reopens and checkout is closed.
+  - The district and city shown on the menu.
+  - The storefront reads the settings through a cache that is cleared on save. `placeOrder` re-checks all of them from the DB, so a stale page can't get around a pause, the hours or the delivery minimum. The rules are pure functions in `lib/opening-hours.ts` and `lib/restaurant.ts`, with tests.
 - The UI is in French. Zod's French locale is set globally in `lib/validators/common.ts`.
 
 ### Security

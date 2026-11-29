@@ -1,3 +1,4 @@
+export { AdminForm } from "./admin-form";
 export { EntityForm } from "./entity-form";
 export { useErrorsUnder, useFieldError } from "./errors";
 export { DateTimeInput, GroupError, MoneyInput, NumberInput, SelectInput, TextArea, TextInput, Toggle } from "./fields";

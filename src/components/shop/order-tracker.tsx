@@ -3,7 +3,6 @@ import { BrandGlow } from "@/components/brand";
 import { ClockIcon } from "@/components/icons";
 import { formatDateTime } from "@/lib/dates";
 import { ACTIVE_STATUSES, orderProgress, type Fulfilment, type OrderStatus } from "@/lib/order-status";
-import { RESTAURANT } from "@/lib/restaurant";
 import { cn } from "@/lib/utils";
 import type { OrderDetail } from "@/server/services/orders";
 import { ReopenWhatsApp } from "./reopen-whatsapp";
@@ -31,8 +30,8 @@ function headline(status: OrderStatus, fulfilment: Fulfilment): [title: string, 
 
 type TrackedOrder = Pick<OrderDetail, "id" | "number" | "status" | "fulfilment" | "createdAt">;
 
-/** Live status card at the top of a customer's order: headline, step bar, and what's next. */
-export function OrderTracker({ order }: { order: TrackedOrder }) {
+/** Live status card at the top of a customer's order: headline, step bar, and what's next. `eta`: the typical delivery time. */
+export function OrderTracker({ order, eta }: { order: TrackedOrder; eta: string }) {
   const [title, text] = headline(order.status, order.fulfilment);
   const active = ACTIVE_STATUSES.includes(order.status);
   return (
@@ -51,7 +50,7 @@ export function OrderTracker({ order }: { order: TrackedOrder }) {
 
         {active && order.fulfilment === "delivery" && (
           <ul className="mt-5 flex flex-wrap gap-2 text-sm font-medium">
-            <InfoChip icon={<ClockIcon className="size-4" />}>Délai habituel : {RESTAURANT.eta}</InfoChip>
+            <InfoChip icon={<ClockIcon className="size-4" />}>Délai habituel : {eta}</InfoChip>
           </ul>
         )}
         {order.status === "PENDING" && <ReopenWhatsApp orderId={order.id} />}

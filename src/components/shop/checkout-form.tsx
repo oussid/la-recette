@@ -16,7 +16,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { cart, cartKey, toPayload, useSentOrder } from "@/lib/cart-store";
 import { PAYMENT_LABELS, type Fulfilment } from "@/lib/order-status";
-import { deliveryFeeFor, RESTAURANT } from "@/lib/restaurant";
+import { formatMAD } from "@/lib/money";
+import { deliveryFeeFor, deliveryShortfall, offeredFulfilments, RESTAURANT, type FulfilmentSettings } from "@/lib/restaurant";
 import { useAction } from "@/lib/use-action";
 import { useHydrated } from "@/lib/use-hydrated";
 import { placeOrderAction } from "@/server/actions/shop";
@@ -31,7 +32,7 @@ type Form = { fulfilment: Fulfilment; customerName: string; address: string; not
  * Guest checkout: how to get the order, who it is for, then the recap. Submitting saves the
  * order and opens WhatsApp with it written out; coming back shows how to finish sending it.
  */
-export function CheckoutForm({ defaultName }: { defaultName: string }) {
+export function CheckoutForm({ defaultName, settings }: { defaultName: string; settings: FulfilmentSettings }) {
   const router = useRouter();
   const id = useId();
   const hydrated = useHydrated();
@@ -39,7 +40,8 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
   const sent = useSentOrder();
   const { run, pending, error } = useAction();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<Form>({ fulfilment: "delivery", customerName: defaultName, address: "", notes: "" });
+  const offered = offeredFulfilments(settings);
+  const [form, setForm] = useState<Form>({ fulfilment: offered[0], customerName: defaultName, address: "", notes: "" });
   const set = (k: keyof Form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   if (!hydrated) return <PageBodySkeleton label="Chargement de la commande" />;
@@ -61,9 +63,14 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
   if (!lines.length) return <EmptyCart>Ajoutez des plats depuis la carte avant de passer commande.</EmptyCart>;
 
   const delivery = form.fulfilment === "delivery";
-  const fee = delivery ? deliveryFeeFor("delivery") : undefined;
+  const fee = delivery ? deliveryFeeFor(settings, "delivery") : undefined;
   const unavailable = quote !== null && !quote.valid;
-  const problem = unavailable ? "Certains articles ne sont plus disponibles. Retirez-les du panier pour continuer." : (error ?? quoteError);
+  const shortfall = quote ? deliveryShortfall(settings, form.fulfilment, quote.subtotal) : 0;
+  const problem = unavailable
+    ? "Certains articles ne sont plus disponibles. Retirez-les du panier pour continuer."
+    : shortfall > 0
+      ? `La livraison demande au moins ${formatMAD(settings.deliveryMinimum)} de commande : ajoutez encore ${formatMAD(shortfall)}${settings.pickupEnabled ? " ou choisissez le retrait" : ""}.`
+      : (error ?? quoteError);
 
   return (
     <form
@@ -93,7 +100,12 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
       )}
 
       <div className="pt-6">
-        <FulfilmentPicker value={form.fulfilment} onChange={(fulfilment) => setForm((f) => ({ ...f, fulfilment }))} />
+        <FulfilmentPicker
+          offered={offered}
+          eta={settings.deliveryEta}
+          value={form.fulfilment}
+          onChange={(fulfilment) => setForm((f) => ({ ...f, fulfilment }))}
+        />
       </div>
 
       {delivery ? (
@@ -107,7 +119,9 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
           <Card className="py-0">
             <CardContent>
               <InfoRow icon={<StoreIcon />} title={RESTAURANT.name}>
-                Votre commande vous attendra au restaurant.
+                {settings.pickupAddress
+                  ? `${settings.pickupAddress}\nVotre commande vous y attendra.`
+                  : "Votre commande vous attendra au restaurant."}
               </InfoRow>
             </CardContent>
           </Card>
@@ -186,7 +200,7 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
       </p>
 
       <BottomBar>
-        <Button type="submit" variant="whatsapp" size="lg" disabled={pending || !quote?.valid}>
+        <Button type="submit" variant="whatsapp" size="lg" disabled={pending || !quote?.valid || shortfall > 0}>
           {pending && <Spinner />}
           <span className="flex-1 truncate text-left">{pending ? "Préparation…" : "Commander sur WhatsApp"}</span>
           <Price value={quote && quote.subtotal + (fee ?? 0)} />

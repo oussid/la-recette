@@ -4,17 +4,18 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { DiscountedPrice } from "@/components/discounted-price";
 import { EmptyState } from "@/components/empty-state";
-import { AlertIcon, BagIcon, PlusIcon } from "@/components/icons";
+import { AlertIcon, BagIcon, ClockIcon, PlusIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { LineItem, OrderTotals, Price } from "@/components/order-summary";
 import { BottomBar, Section } from "@/components/page-parts";
 import { Stepper } from "@/components/stepper";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cart, cartCount, type StoredLine } from "@/lib/cart-store";
-import { deliveryFeeFor } from "@/lib/restaurant";
+import { formatMAD } from "@/lib/money";
+import { deliveryShortfall, offeredFulfilments, type FulfilmentSettings, type OrderingBlock } from "@/lib/restaurant";
 import { plural } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -25,21 +26,36 @@ import { useCartQuote } from "./use-cart-quote";
 /** Lines whose photos may be visible on first paint: loaded eagerly for LCP. */
 const ABOVE_THE_FOLD_LINES = 3;
 
-/** Checkout starts on delivery, so the cart previews that fee. */
-const PREVIEW_FEE = deliveryFeeFor("delivery");
-
-/** The cart: editable lines with their quoted prices, the totals and the way to checkout. */
-export function CartView() {
+/**
+ * The cart: editable lines with their quoted prices, the totals and the way to checkout.
+ * While the restaurant isn't taking orders (`blocked`), it says so and holds the cart.
+ */
+export function CartView({ settings, blocked }: { settings: FulfilmentSettings; blocked: OrderingBlock | null }) {
   const hydrated = useHydrated();
   const { lines, quote, lineQuote, pending, error } = useCartQuote();
 
   if (!hydrated) return <CartSkeleton />;
   if (!lines.length) return <EmptyCart>Ajoutez des plats depuis la carte : ils vous attendront ici.</EmptyCart>;
 
-  const blocked = quote !== null && !quote.valid;
+  // Checkout starts on the first way offered: the cart previews its fee.
+  const fulfilment = offeredFulfilments(settings)[0];
+  const previewFee = fulfilment === "delivery" ? settings.deliveryFee : undefined;
+  const shortfall = quote ? deliveryShortfall(settings, "delivery", quote.subtotal) : 0;
+  // Short of the delivery minimum only holds the cart when there's no pickup to fall back on.
+  const tooSmall = shortfall > 0 && !settings.pickupEnabled;
+  const unavailable = quote !== null && !quote.valid;
+  const canOrder = !blocked && !unavailable && !tooSmall;
   const dim = cn("transition-opacity", pending && "opacity-50");
   return (
     <>
+      {blocked && (
+        <Alert variant="warning" className="mt-6">
+          <ClockIcon />
+          <AlertTitle>{blocked.title}</AlertTitle>
+          <AlertDescription>{blocked.message} Votre panier vous attend.</AlertDescription>
+        </Alert>
+      )}
+
       <Section title="Votre commande" aside={plural(cartCount(lines), "article")}>
         <ul className="divide-y divide-border">
           {lines.map((line, i) => (
@@ -60,12 +76,18 @@ export function CartView() {
       <Section title="Récapitulatif">
         <Card className={dim}>
           <CardContent>
-            <OrderTotals subtotal={quote?.subtotal ?? null} deliveryFee={PREVIEW_FEE} />
+            <OrderTotals subtotal={quote?.subtotal ?? null} deliveryFee={previewFee} />
+            {settings.deliveryEnabled && shortfall > 0 && (
+              <p className="mt-3 text-sm text-muted-foreground">
+                Livraison à partir de {formatMAD(settings.deliveryMinimum)} : ajoutez encore {formatMAD(shortfall)}
+                {settings.pickupEnabled && ", ou choisissez le retrait"}.
+              </p>
+            )}
           </CardContent>
         </Card>
       </Section>
 
-      {(error || blocked) && (
+      {(error || unavailable) && (
         <Alert variant="destructive" className="mt-6">
           <AlertIcon />
           <AlertDescription>{error ?? "Certains articles ne sont plus disponibles. Retirez-les du panier pour continuer."}</AlertDescription>
@@ -73,7 +95,7 @@ export function CartView() {
       )}
 
       <BottomBar>
-        {blocked ? (
+        {!canOrder ? (
           <Button size="lg" disabled>
             Commander
           </Button>
@@ -81,7 +103,7 @@ export function CartView() {
           <Button asChild size="lg">
             <Link href="/checkout">
               <span className="flex-1 text-left">Commander</span>
-              <Price value={quote && quote.subtotal + PREVIEW_FEE} className={dim} />
+              <Price value={quote && quote.subtotal + (previewFee ?? 0)} className={dim} />
             </Link>
           </Button>
         )}
@@ -142,7 +164,7 @@ function CartLine({
   );
 }
 
-function CartSkeleton() {
+export function CartSkeleton() {
   return (
     <div aria-busy aria-label="Chargement du panier" className="pt-8">
       <Skeleton className="mb-3 h-6 w-44 rounded-md" />
