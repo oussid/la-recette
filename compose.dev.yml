@@ -1,4 +1,5 @@
-# Dev override: docker compose -f compose.yml -f compose.dev.yml up --build
+# Dev override (hot reload, slower pages): docker compose -f compose.yml -f compose.dev.yml up --build
+# Day to day, `docker compose up -d --build` runs the production build on WEB_PORT.
 services:
   db:
     ports:
@@ -7,11 +8,16 @@ services:
     build: { context: ., target: dev }
     environment:
       NODE_ENV: development
-      WATCHPACK_POLLING: "true"
     volumes:
       - .:/app
       - /app/node_modules
       - /app/.next
-    cap_drop: []
+    # compose.yml drops every capability. Root in this container needs these two back to read
+    # and write the bind-mounted source, which belongs to the host user (.env is 600).
+    cap_add: [DAC_OVERRIDE, FOWNER]
+    # compose.yml's production limits (1.5 CPU, 2 GB) are too tight for the dev compiler.
+    deploy:
+      resources:
+        limits: { cpus: "8", memory: 8G }
     healthcheck:
       disable: true

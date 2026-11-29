@@ -17,6 +17,7 @@ export const errors: Messages["errors"] = {
   notCancellable: "لم يعد من الممكن إلغاء هذا الطلب",
   transition: "لا يمكن الانتقال من «{from}» إلى «{to}»",
   orderChanged: "تم تعديل الطلب في الأثناء، يُرجى تحديث الصفحة",
+  listChanged: "تغيّرت القائمة في الأثناء، يُرجى تحديث الصفحة",
   uploadsOff: "رفع الصور غير مهيّأ بعد",
   invalidImage: "صورة غير صالحة",
 };

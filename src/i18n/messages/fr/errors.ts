@@ -16,6 +16,7 @@ export const errors = {
   notCancellable: "Cette commande ne peut plus être annulée",
   transition: "Impossible de passer de « {from} » à « {to} »",
   orderChanged: "La commande a été modifiée entre-temps, actualisez la page",
+  listChanged: "La liste a changé entre-temps, actualisez la page",
   uploadsOff: "L'envoi d'images n'est pas encore configuré",
   invalidImage: "Image invalide",
 } as const;

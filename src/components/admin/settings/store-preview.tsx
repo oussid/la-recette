@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { BrandGlow } from "@/components/brand";
 import { BikeIcon, ChatIcon, StoreIcon } from "@/components/icons";
-import { StatusPill, StoreStatusPill } from "@/components/store-status";
+import { StatusPill, StoreSign } from "@/components/store-status";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/i18n/client";
 import { localize } from "@/i18n/content";
@@ -34,9 +34,9 @@ export function StorePreview({ settings }: { settings: StoreSettings }) {
           {!s.whatsappNumber ? (
             <StatusPill tone="closed">{t("admin.settings.preview.unavailable")}</StatusPill>
           ) : status ? (
-            <StoreStatusPill status={status} />
+            <StoreSign status={status} />
           ) : (
-            <Skeleton className="h-7 w-40 rounded-full bg-white/10" />
+            <Skeleton className="mt-6 h-14 w-32 rounded-md bg-white/10" />
           )}
           {!s.whatsappNumber ? (
             <p className="mt-2 text-sm text-white/70">{t("admin.settings.preview.noNumber")}</p>

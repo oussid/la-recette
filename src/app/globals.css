@@ -61,6 +61,25 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+
+  /* The store's hanging sign: a damped swing when it's hung (or flips), a nudge on hover. */
+  --animate-sign-swing: sign-swing 2.6s ease-in-out both;
+  --animate-sign-nudge: sign-nudge 1.6s ease-in-out both;
+  @keyframes sign-swing {
+    0% { transform: rotate(-9deg); }
+    22% { transform: rotate(6deg); }
+    44% { transform: rotate(-3.5deg); }
+    64% { transform: rotate(1.8deg); }
+    82% { transform: rotate(-0.6deg); }
+    100% { transform: rotate(0); }
+  }
+  @keyframes sign-nudge {
+    0% { transform: rotate(0); }
+    20% { transform: rotate(4deg); }
+    45% { transform: rotate(-2.5deg); }
+    70% { transform: rotate(1deg); }
+    100% { transform: rotate(0); }
+  }
 }
 
 /* Hides the scrollbar of horizontally scrolling strips (still scrollable by touch, wheel and keyboard). */

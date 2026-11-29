@@ -111,6 +111,14 @@ export function statusLabel(status: StoreStatus, i18n: I18n): string {
   return status.next ? t("store.closedOpens", { when: formatNextOpening(status.next, i18n) }) : t("store.closed");
 }
 
+/** The same, split for a shop sign: a word in big letters and the line under it ("Ouvert" / "jusqu'à 23h"). */
+export function signLabel(status: StoreStatus, i18n: I18n): { word: string; detail: string | null } {
+  const { t } = i18n;
+  if (status.open) return { word: t("store.open"), detail: status.closesAt ? t("store.until", { time: i18n.time(status.closesAt) }) : null };
+  if (status.reason === "paused") return { word: t("store.pausedShort"), detail: null };
+  return { word: t("store.closed"), detail: status.next ? t("store.opens", { when: formatNextOpening(status.next, i18n) }) : null };
+}
+
 /** Why an order can't be placed now, as said at checkout and by the server. */
 export function closedMessage(status: Extract<StoreStatus, { open: false }>, i18n: I18n): string {
   const { t } = i18n;

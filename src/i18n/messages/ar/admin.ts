@@ -42,6 +42,17 @@ export const admin: Messages["admin"] = {
     visibleOf: "ظاهر في القائمة: {name}",
     shown: "«{name}» ظاهر في القائمة",
     hiddenNow: "تم إخفاء «{name}» من القائمة",
+    order: {
+      handle: "نقل: {name}",
+      saved: "تم حفظ الترتيب",
+      filtered: "امسح البحث وعوامل التصفية لتغيير الترتيب",
+      instructions:
+        "لنقل هذا العنصر، اضغط على مفتاح المسافة ثم استخدم السهمين للأعلى وللأسفل. اضغط على المسافة مرة أخرى لوضعه، أو على Esc للإلغاء.",
+      picked: "تم التقاط «{name}»، الموضع {position} من {total}",
+      moved: "«{name}» في الموضع {position} من {total}",
+      dropped: "تم وضع «{name}» في الموضع {position} من {total}",
+      cancelled: "تم إلغاء النقل، بقي «{name}» في مكانه",
+    },
   },
 
   form: {

@@ -5,10 +5,11 @@ import { CategoriesIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n/client";
-import { EntityList, EntityRow } from "./list/entity-row";
+import { reorderCategoriesAction } from "@/server/actions/admin";
 import { ListEmpty, NoResults } from "./list/list-empty";
 import { FilterChips, ListToolbar, SearchField } from "./list/list-toolbar";
 import { VisibilitySwitch } from "./list/quick-toggles";
+import { OrderLockedHint, SortableEntityList } from "./list/sortable-list";
 import { matchesVisibility, useListQuery, visibilityChips, type VisibilityFilter } from "./list/use-list-query";
 import { GuardedLink } from "./shell/unsaved-changes";
 
@@ -23,7 +24,10 @@ export type CategoryListItem = {
 /** Search is only worth its space on a longer list. */
 const SEARCH_FROM = 8;
 
-/** The menu's categories, in menu order, each with its product count and a visibility switch. */
+/**
+ * The menu's categories, in menu order, each with its product count and a visibility switch.
+ * Dragging a row's grip changes the order, once no search or filter narrows the list.
+ */
 export function CategoryList({ categories }: { categories: CategoryListItem[] }) {
   const i18n = useI18n();
   const { t } = i18n;
@@ -40,6 +44,7 @@ export function CategoryList({ categories }: { categories: CategoryListItem[] })
 
   const shown = categories.filter((c) => matchesVisibility(visibility, c.isActive) && search.matches(c.name));
   const hasHidden = categories.some((c) => !c.isActive);
+  const filtered = shown.length !== categories.length;
 
   return (
     <div className="space-y-5">
@@ -66,27 +71,27 @@ export function CategoryList({ categories }: { categories: CategoryListItem[] })
           }}
         />
       ) : (
-        <EntityList>
-          {shown.map((c) => (
-            <EntityRow
-              key={c.id}
-              href={`/admin/categories/${c.id}`}
-              thumb={<ItemThumb imagePublicId={c.imagePublicId} px={56} dimmed={!c.isActive} className="size-14 rounded-xl" />}
-              title={c.name}
-              badges={!c.isActive && <Badge>{t("admin.list.hiddenBadgeFeminine")}</Badge>}
-              meta={
-                c.productCount ? (
-                  <GuardedLink href={`/admin/products?category=${c.id}`} className="relative z-10 hover:text-foreground hover:underline">
-                    {t("admin.categories.products", { count: c.productCount })}
-                  </GuardedLink>
-                ) : (
-                  t("admin.categories.noProducts")
-                )
-              }
-              trailing={<VisibilitySwitch entity="category" id={c.id} name={c.name} isActive={c.isActive} />}
-            />
-          ))}
-        </EntityList>
+        <div className="space-y-2">
+          {filtered && <OrderLockedHint />}
+          <SortableEntityList
+            items={shown}
+            locked={filtered}
+            save={(ids) => reorderCategoriesAction({ ids })}
+            row={(c) => ({
+              href: `/admin/categories/${c.id}`,
+              thumb: <ItemThumb imagePublicId={c.imagePublicId} px={56} dimmed={!c.isActive} className="size-14 rounded-xl" />,
+              badges: !c.isActive && <Badge>{t("admin.list.hiddenBadgeFeminine")}</Badge>,
+              meta: c.productCount ? (
+                <GuardedLink href={`/admin/products?category=${c.id}`} className="relative z-10 hover:text-foreground hover:underline">
+                  {t("admin.categories.products", { count: c.productCount })}
+                </GuardedLink>
+              ) : (
+                t("admin.categories.noProducts")
+              ),
+              trailing: <VisibilitySwitch entity="category" id={c.id} name={c.name} isActive={c.isActive} />,
+            })}
+          />
+        </div>
       )}
     </div>
   );

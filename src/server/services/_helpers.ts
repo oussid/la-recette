@@ -1,13 +1,14 @@
 import "server-only";
 import { updateTag } from "next/cache";
 import { ActionError } from "@/server/actions/define-action";
-import { eq } from "drizzle-orm";
+import { eq, inArray, sql, type SQL } from "drizzle-orm";
 import type { ImageInput } from "@/lib/validators/common";
 import { resolveImageChange, deleteImage } from "@/server/cloudinary";
 import type { ImageFolder } from "@/server/cloudinary-params";
 import { db } from "@/server/db";
 import { category, deal, modifierGroup, product } from "@/server/db/schema";
 import type { VisibilityEntity } from "@/lib/validators/menu";
+import { sameIdSet } from "@/lib/order";
 
 export const MENU_TAG = "menu";
 
@@ -51,6 +52,38 @@ export async function syncChildren<T extends { id?: string }>(opts: {
   if (toInsert.length) await opts.insert(toInsert);
 }
 
+type OrderedTable = typeof category | typeof product;
+
+/** The `sort_order` that puts a new row last among the rows in `scope` (all of them by default). */
+export async function nextSortOrder(table: OrderedTable, scope?: SQL, tx: Pick<typeof db, "select"> = db) {
+  const [row] = await tx
+    .select({ next: sql<number>`coalesce(max(${table.sortOrder}), -1) + 1`.mapWith(Number) })
+    .from(table)
+    .where(scope);
+  return row?.next ?? 0;
+}
+
+/**
+ * Writes `sort_order` = position for the rows in `scope`, in the order of `ids`. The list
+ * must name exactly those rows: one missing, extra or repeated means the page is out of
+ * date (a row was added or deleted meanwhile), and nothing is written.
+ */
+export async function applyOrder(table: OrderedTable, ids: string[], scope?: SQL) {
+  await db.transaction(async (tx) => {
+    const current = await tx.select({ id: table.id }).from(table).where(scope).for("update");
+    if (!sameIdSet(ids, current.map((r) => r.id))) throw ActionError.key("errors.listChanged");
+
+    const position = sql.join(
+      ids.map((id, i) => sql`when ${id}::uuid then ${i}::integer`),
+      sql` `,
+    );
+    await tx
+      .update(table)
+      .set({ sortOrder: sql`case ${table.id} ${position} end` })
+      .where(inArray(table.id, ids));
+  });
+  invalidateMenu();
+}
 
 const VISIBILITY_TABLES = { category, product, deal, modifier: modifierGroup } as const;
 

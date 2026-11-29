@@ -3,15 +3,23 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/order-status";
 import { uuid } from "@/lib/validators/common";
-import { categoryInput, dealInput, modifierGroupInput, productInput, visibilityInput } from "@/lib/validators/menu";
+import {
+  categoryInput,
+  dealInput,
+  modifierGroupInput,
+  productInput,
+  productReorderInput,
+  reorderInput,
+  visibilityInput,
+} from "@/lib/validators/menu";
 import { settingsInput } from "@/lib/validators/settings";
 import { signUpload } from "@/server/cloudinary";
 import { IMAGE_FOLDERS } from "@/server/cloudinary-params";
-import { deleteCategory, saveCategory } from "@/server/services/categories";
+import { deleteCategory, reorderCategories, saveCategory } from "@/server/services/categories";
 import { deleteDeal, saveDeal } from "@/server/services/deals";
 import { deleteModifierGroup, saveModifierGroup } from "@/server/services/modifiers";
 import { updateOrderStatus } from "@/server/services/orders";
-import { deleteProduct, saveProduct, setProductAvailability } from "@/server/services/products";
+import { deleteProduct, reorderProducts, saveProduct, setProductAvailability } from "@/server/services/products";
 import { saveSettings } from "@/server/services/settings";
 import { setIsActive } from "@/server/services/_helpers";
 import { defineAction } from "./define-action";
@@ -62,6 +70,18 @@ export const setProductAvailabilityAction = defineAction(
 export const setVisibilityAction = defineAction(
   { name: "catalog.visibility", access: "admin", schema: visibilityInput },
   ({ entity, id, isActive }) => setIsActive(entity, id, isActive),
+);
+
+/** Puts the menu's categories in a new order. */
+export const reorderCategoriesAction = defineAction(
+  { name: "category.reorder", access: "admin", rateLimitPerMinute: 60, schema: reorderInput },
+  ({ ids }) => reorderCategories(ids),
+);
+
+/** Puts one category's products in a new order. */
+export const reorderProductsAction = defineAction(
+  { name: "product.reorder", access: "admin", rateLimitPerMinute: 60, schema: productReorderInput },
+  ({ categoryId, ids }) => reorderProducts(categoryId, ids),
 );
 
 export const updateOrderStatusAction = defineAction(

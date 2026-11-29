@@ -17,6 +17,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  GripVertical,
   ImagePlus,
   KeyRound,
   LayoutGrid,
@@ -100,6 +101,7 @@ export const ExternalLinkIcon = appIcon(ExternalLink);
 export const PhoneIcon = appIcon(Phone);
 export const CalendarIcon = appIcon(CalendarClock);
 export const CopyIcon = appIcon(Copy);
+export const GripIcon = appIcon(GripVertical);
 
 // Account and passwords
 export const KeyIcon = appIcon(KeyRound);

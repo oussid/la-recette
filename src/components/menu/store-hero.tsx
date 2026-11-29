@@ -1,5 +1,5 @@
 import { BrandLogo } from "@/components/brand";
-import { StoreStatusPill } from "@/components/store-status";
+import { StoreSign } from "@/components/store-status";
 import { getI18n } from "@/i18n/server";
 import type { I18n } from "@/i18n/translator";
 import type { StoreStatus } from "@/lib/opening-hours";
@@ -39,7 +39,7 @@ export async function StoreHero({ settings, status }: { settings: HeroSettings; 
           {settings.district} - {settings.city}
         </p>
         <p className="mt-2 max-w-xs text-balance text-white/70">{howToOrder(settings, i18n)}</p>
-        <StoreStatusPill status={status} className="mt-4" />
+        <StoreSign status={status} className="mt-6" />
         {!status.open && status.reason === "paused" && status.message && (
           <p className="mt-2 max-w-xs text-balance text-sm text-white/70">{status.message}</p>
         )}

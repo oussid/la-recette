@@ -5,11 +5,13 @@ import { ProductsIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n/client";
-import { EntityRow, ListGroup, metaLine } from "./list/entity-row";
+import { reorderProductsAction } from "@/server/actions/admin";
+import { ListGroup, metaLine } from "./list/entity-row";
 import { ListEmpty, NoResults } from "./list/list-empty";
 import { FilterChips, ListToolbar, SearchField } from "./list/list-toolbar";
 import { AvailabilitySwitch } from "./list/quick-toggles";
 import { RowMenu } from "./list/row-menu";
+import { OrderLockedHint, SortableEntityList } from "./list/sortable-list";
 import { useListQuery } from "./list/use-list-query";
 
 export type ProductListItem = {
@@ -29,7 +31,8 @@ type Status = "all" | "soldout" | "hidden";
 
 /**
  * Products by category, with search, a category and a status filter, and an "En stock"
- * switch on each row so a sold-out dish is one tap away.
+ * switch on each row so a sold-out dish is one tap away. Dragging a row's grip changes its
+ * place within its category, while no search or status filter leaves part of it out.
  */
 export function ProductList({
   products,
@@ -64,6 +67,8 @@ export function ProductList({
   const groups = categories
     .map((c) => ({ ...c, items: shown.filter((p) => p.categoryId === c.id) }))
     .filter((g) => g.items.length);
+  // Picking a category shows all of it, so its order can still change.
+  const filtered = search.searching || status !== "all";
   const reset = () => {
     search.setQuery("");
     setCategory("all");
@@ -102,31 +107,42 @@ export function ProductList({
       {groups.length === 0 ? (
         <NoResults onReset={reset} />
       ) : (
-        groups.map((g) => (
-          <ListGroup key={g.id} title={g.name} count={g.items.length}>
-            {g.items.map((p) => (
-              <EntityRow
-                key={p.id}
-                href={`/admin/products/${p.id}`}
-                thumb={<ItemThumb imagePublicId={p.imagePublicId} px={56} dimmed={!p.isAvailable || !p.isActive} className="size-14 rounded-xl" />}
-                title={p.name}
-                badges={
-                  <>
-                    {!p.isActive && <Badge>{t("admin.list.hiddenBadge")}</Badge>}
-                    {!p.isAvailable && <Badge variant="amber">{t("admin.list.soldOut")}</Badge>}
-                  </>
-                }
-                meta={metaLine(money(p.basePrice), p.sectionCount > 0 && t("admin.products.sections", { count: p.sectionCount }))}
-                trailing={
-                  <>
-                    <AvailabilitySwitch id={p.id} name={p.name} isAvailable={p.isAvailable} />
-                    <RowMenu entity="product" id={p.id} name={p.name} isActive={p.isActive} editHref={`/admin/products/${p.id}`} />
-                  </>
-                }
-              />
-            ))}
-          </ListGroup>
-        ))
+        <>
+          {filtered && <OrderLockedHint />}
+          {groups.map((g) => (
+            <ListGroup
+              key={g.id}
+              title={g.name}
+              count={g.items.length}
+              list={
+                <SortableEntityList
+                  items={g.items}
+                  locked={filtered}
+                  save={(ids) => reorderProductsAction({ categoryId: g.id, ids })}
+                  row={(p) => ({
+                    href: `/admin/products/${p.id}`,
+                    thumb: (
+                      <ItemThumb imagePublicId={p.imagePublicId} px={56} dimmed={!p.isAvailable || !p.isActive} className="size-14 rounded-xl" />
+                    ),
+                    badges: (
+                      <>
+                        {!p.isActive && <Badge>{t("admin.list.hiddenBadge")}</Badge>}
+                        {!p.isAvailable && <Badge variant="amber">{t("admin.list.soldOut")}</Badge>}
+                      </>
+                    ),
+                    meta: metaLine(money(p.basePrice), p.sectionCount > 0 && t("admin.products.sections", { count: p.sectionCount })),
+                    trailing: (
+                      <>
+                        <AvailabilitySwitch id={p.id} name={p.name} isAvailable={p.isAvailable} />
+                        <RowMenu entity="product" id={p.id} name={p.name} isActive={p.isActive} editHref={`/admin/products/${p.id}`} />
+                      </>
+                    ),
+                  })}
+                />
+              }
+            />
+          ))}
+        </>
       )}
     </div>
   );

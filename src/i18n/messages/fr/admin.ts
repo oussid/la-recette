@@ -41,6 +41,18 @@ export const admin = {
     visibleOf: "Visible sur la carte : {name}",
     shown: "{name} est visible sur la carte",
     hiddenNow: "{name} est masqué de la carte",
+    /** Drag-and-drop reordering, and what a screen reader hears during it. */
+    order: {
+      handle: "Déplacer : {name}",
+      saved: "Ordre enregistré",
+      filtered: "Effacez la recherche et les filtres pour changer l'ordre",
+      instructions:
+        "Pour déplacer cet élément, appuyez sur Espace puis utilisez les flèches haut et bas. Appuyez de nouveau sur Espace pour le déposer, ou sur Échap pour annuler.",
+      picked: "{name} saisi, position {position} sur {total}",
+      moved: "{name} en position {position} sur {total}",
+      dropped: "{name} déposé en position {position} sur {total}",
+      cancelled: "Déplacement annulé, {name} reste à sa place",
+    },
   },
 
   form: {

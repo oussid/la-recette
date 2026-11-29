@@ -90,6 +90,10 @@ export const dealInput = z
   });
 export type DealInput = z.input<typeof dealInput>;
 
+/** A list's new order: every row's id, top to bottom. */
+export const reorderInput = z.object({ ids: z.array(uuid).min(1).max(500) });
+export const productReorderInput = reorderInput.extend({ categoryId: uuid });
+
 export const idInput = z.object({ id: uuid });
 
 /** Catalog records that can be shown on or hidden from the menu with a single switch. */

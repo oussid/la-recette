@@ -5,7 +5,7 @@ import type { categoryInput } from "@/lib/validators/menu";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { category } from "@/server/db/schema";
-import { deleteWithImage, saveWithImage } from "./_helpers";
+import { applyOrder, deleteWithImage, nextSortOrder, saveWithImage } from "./_helpers";
 
 const withProductCount = <T extends { products: unknown[] }>({ products, ...row }: T) => ({ ...row, productCount: products.length });
 
@@ -35,11 +35,17 @@ export async function saveCategory(id: string | null, input: z.output<typeof cat
       const values = { ...rest, ...imageColumns };
       const [row] = id
         ? await db.update(category).set(values).where(eq(category.id, id)).returning({ id: category.id })
-        : await db.insert(category).values(values).returning({ id: category.id });
+        : await db
+            .insert(category)
+            .values({ ...values, sortOrder: await nextSortOrder(category) })
+            .returning({ id: category.id });
       return row;
     },
   });
 }
+
+/** Puts the menu's categories in the order of `ids`, which must list every one of them. */
+export const reorderCategories = (ids: string[]) => applyOrder(category, ids);
 
 /** Fails with "still used" while products reference the category (FK restrict). */
 export const deleteCategory = (id: string) => deleteWithImage(category, id);
