@@ -7,13 +7,13 @@ import { PageBodySkeleton, PageShell } from "@/components/layout/page-shell";
 import { CheckoutForm } from "@/components/shop/checkout-form";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
-import { whatsappNumber } from "@/env";
 import { RESTAURANT } from "@/lib/restaurant";
 import { getCurrentUser } from "@/server/auth/session";
+import { checkoutMode } from "@/server/services/orders";
 
 export const metadata: Metadata = { title: "Commande" };
 
-/** Guest checkout: no sign-in, the order is saved then sent to the restaurant over WhatsApp. */
+/** Guest checkout: no sign-in. The order is saved, then reaches the restaurant through the WhatsApp bot or a wa.me message. */
 export default function CheckoutPage() {
   return (
     <PageShell title="Finaliser la commande" subtitle={RESTAURANT.name} back={{ href: "/cart", label: "Retour au panier" }}>
@@ -25,8 +25,9 @@ export default function CheckoutPage() {
 }
 
 async function Checkout() {
-  await connection(); // WHATSAPP_NUMBER is read at request time, not baked in at build
-  if (!whatsappNumber) {
+  await connection(); // the WhatsApp settings are read at request time, not baked in at build
+  const mode = checkoutMode();
+  if (!mode) {
     return (
       <EmptyState
         tone="destructive"
@@ -43,5 +44,5 @@ async function Checkout() {
     );
   }
   const user = await getCurrentUser();
-  return <CheckoutForm defaultName={user?.name ?? ""} />;
+  return <CheckoutForm mode={mode} defaultName={user?.name ?? ""} />;
 }

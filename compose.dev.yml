@@ -3,6 +3,8 @@ services:
   db:
     ports:
       - "127.0.0.1:5432:5432" # for drizzle-kit studio / local tools
+    # Docker publishes no ports for a container that is only on an internal network.
+    networks: [internal, egress]
   web:
     build: { context: ., target: dev }
     environment:

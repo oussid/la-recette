@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FULFILMENT_TYPES } from "@/lib/order-status";
+import { isPhone, normalizePhone } from "@/lib/phone";
 import { optionalText, uuid } from "./common";
 
 /** Most units of one cart line. */
@@ -36,6 +37,14 @@ export const orderInput = z
   .object({
     fulfilment: z.enum(FULFILMENT_TYPES),
     customerName: z.string().trim().min(2, "Indiquez votre nom").max(80),
+    /** Asked when checkout goes through the WhatsApp bot (the service requires it then). */
+    phone: z
+      .string()
+      .max(30)
+      .transform(normalizePhone)
+      .refine((v) => v === "" || isPhone(v), "Numéro invalide, par exemple 06 12 34 56 78")
+      .nullish()
+      .transform((v) => v || null),
     address: optionalText(300),
     notes: optionalText(500),
     lines: cartInput,
@@ -47,3 +56,6 @@ export const orderInput = z
     path: ["address"],
   });
 export type OrderInput = z.input<typeof orderInput>;
+
+/** The secret in a /suivi/<token> tracking link. */
+export const trackingToken = z.string().regex(/^[\w-]{20,64}$/);

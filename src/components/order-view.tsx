@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatDateTime } from "@/lib/dates";
 import { formatMAD } from "@/lib/money";
+import { formatPhone } from "@/lib/phone";
 import { modifierSummary } from "@/lib/order-lines";
 import { FULFILMENT_LABELS, PAYMENT_LABELS } from "@/lib/order-status";
 import { RESTAURANT } from "@/lib/restaurant";
@@ -58,7 +59,7 @@ export function OrderHandoverCard({ order, callable = false }: { order: OrderDet
             callable &&
             order.phone && (
               <Button asChild variant="secondary" size="sm">
-                <a href={`tel:${order.phone}`}>
+                <a href={`tel:+${order.phone}`}>
                   <PhoneIcon className="size-4" />
                   Appeler
                 </a>
@@ -66,7 +67,7 @@ export function OrderHandoverCard({ order, callable = false }: { order: OrderDet
             )
           }
         >
-          {order.phone}
+          {order.phone && formatPhone(order.phone)}
         </InfoRow>
         {order.address ? (
           <InfoRow

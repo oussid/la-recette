@@ -1,39 +1,23 @@
 import type { ReactNode } from "react";
 import { BrandGlow } from "@/components/brand";
-import { ClockIcon } from "@/components/icons";
+import { ChatIcon, ClockIcon } from "@/components/icons";
+import { Button } from "@/components/ui/button";
 import { formatDateTime } from "@/lib/dates";
-import { ACTIVE_STATUSES, orderProgress, type Fulfilment, type OrderStatus } from "@/lib/order-status";
+import { ACTIVE_STATUSES, orderProgress, statusCopy } from "@/lib/order-status";
 import { RESTAURANT } from "@/lib/restaurant";
 import { cn } from "@/lib/utils";
 import type { OrderDetail } from "@/server/services/orders";
 import { ReopenWhatsApp } from "./reopen-whatsapp";
 
-/** What the customer reads for each status: a headline and a line of explanation. */
-function headline(status: OrderStatus, fulfilment: Fulfilment): [title: string, text: string] {
-  const pickup = fulfilment === "pickup";
-  switch (status) {
-    case "PENDING":
-      return ["En attente de confirmation", "Le restaurant confirme votre commande dès réception de votre message WhatsApp."];
-    case "CONFIRMED":
-      return ["Commande confirmée", "Le restaurant a bien reçu votre commande."];
-    case "PREPARING":
-      return ["En cuisine", "Votre commande est en préparation."];
-    case "READY":
-      return pickup ? ["Prête à retirer", "Votre commande vous attend au restaurant."] : ["Bientôt en route", "Votre commande attend son livreur."];
-    case "OUT_FOR_DELIVERY":
-      return ["En route", "Votre livreur arrive avec votre commande."];
-    case "COMPLETED":
-      return [pickup ? "Commande retirée" : "Commande livrée", "Bon appétit !"];
-    case "CANCELLED":
-      return ["Commande annulée", "Cette commande ne sera pas préparée."];
-  }
-}
+type TrackedOrder = Pick<OrderDetail, "id" | "number" | "status" | "fulfilment" | "createdAt" | "phone" | "whatsappTo">;
 
-type TrackedOrder = Pick<OrderDetail, "id" | "number" | "status" | "fulfilment" | "createdAt">;
-
-/** Live status card at the top of a customer's order: headline, step bar, and what's next. */
-export function OrderTracker({ order }: { order: TrackedOrder }) {
-  const [title, text] = headline(order.status, order.fulfilment);
+/**
+ * Live status card at the top of a customer's order: headline, step bar, and what's next.
+ * `followUrl`: the "Suivre sur WhatsApp" link, while the order can still be followed there.
+ */
+export function OrderTracker({ order, followUrl }: { order: TrackedOrder; followUrl?: string | null }) {
+  const viaBot = !!order.phone;
+  const [title, text] = statusCopy(order.status, order.fulfilment, viaBot);
   const active = ACTIVE_STATUSES.includes(order.status);
   return (
     <section aria-labelledby="order-status" className="relative mt-6 overflow-hidden rounded-3xl bg-ink p-5 text-white sm:p-6">
@@ -54,7 +38,21 @@ export function OrderTracker({ order }: { order: TrackedOrder }) {
             <InfoChip icon={<ClockIcon className="size-4" />}>Délai habituel : {RESTAURANT.eta}</InfoChip>
           </ul>
         )}
-        {order.status === "PENDING" && <ReopenWhatsApp orderId={order.id} />}
+        {active && order.whatsappTo && (
+          <p className="mt-4 text-sm text-white/60">Suivi WhatsApp activé : les prochaines étapes vous y seront envoyées.</p>
+        )}
+        {followUrl && (
+          <div className="mt-5">
+            <Button asChild variant="whatsapp">
+              <a href={followUrl}>
+                <ChatIcon />
+                Suivre sur WhatsApp
+              </a>
+            </Button>
+            <p className="mt-2 text-sm text-white/60">Envoyez le message qui s&apos;affiche pour recevoir chaque étape. Gratuit, et STOP pour arrêter.</p>
+          </div>
+        )}
+        {order.status === "PENDING" && !viaBot && <ReopenWhatsApp orderId={order.id} />}
       </div>
     </section>
   );

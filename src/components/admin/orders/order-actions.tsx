@@ -3,13 +3,15 @@ import { nextStatuses, primaryNextStatus, STATUS_ACTIONS, STATUS_LABELS, type Or
 import { updateOrderStatusAction } from "@/server/actions/admin";
 import type { OrderDetail } from "@/server/services/orders";
 
-const CANCEL_CONFIRMATION = {
-  title: "Annuler cette commande ?",
-  description: "Le client verra sa commande annulée. Pensez à le prévenir sur WhatsApp.",
-  confirmLabel: "Annuler la commande",
-};
+type Order = Pick<OrderDetail, "id" | "number" | "status" | "fulfilment"> & Partial<Pick<OrderDetail, "phone" | "whatsappTo">>;
 
-type Order = Pick<OrderDetail, "id" | "number" | "status" | "fulfilment">;
+const cancelConfirmation = (order: Order) => ({
+  title: "Annuler cette commande ?",
+  description: order.whatsappTo
+    ? "Le client verra sa commande annulée et en sera prévenu sur WhatsApp."
+    : "Le client verra sa commande annulée. Pensez à le prévenir.",
+  confirmLabel: "Annuler la commande",
+});
 
 /** The moves open to the order: the next step first, any other one, then cancelling. */
 function moves(order: Order) {
@@ -47,7 +49,7 @@ function Move({
       variant={variant}
       size={size}
       success={`Commande n°${order.number} : ${STATUS_LABELS[to].toLowerCase()}`}
-      confirm={to === "CANCELLED" ? CANCEL_CONFIRMATION : undefined}
+      confirm={to === "CANCELLED" ? cancelConfirmation(order) : undefined}
       className={className}
     >
       {to !== "CANCELLED" ? STATUS_ACTIONS[to] : compact ? "Annuler" : "Annuler la commande"}
@@ -63,7 +65,8 @@ export function OrderActionsCard({ order }: { order: Order }) {
       <h2 id="order-actions" className="text-base font-bold">
         Prochaine étape
       </h2>
-      {order.status === "PENDING" && (
+      {/* wa.me orders only: bot orders (they carry a phone) reached staff when they were placed. */}
+      {order.status === "PENDING" && !order.phone && (
         <p className="text-sm leading-snug text-muted-foreground">
           Confirmez quand le message WhatsApp de la commande n°{order.number} est arrivé.
         </p>

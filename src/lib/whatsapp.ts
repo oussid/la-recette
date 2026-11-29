@@ -1,6 +1,7 @@
 import { formatMAD } from "@/lib/money";
 import { modifierSummary } from "@/lib/order-lines";
 import { FULFILMENT_LABELS, PAYMENT_LABELS, type Fulfilment } from "@/lib/order-status";
+import { formatPhone } from "@/lib/phone";
 import type { PricedLine, PricedModifier } from "@/lib/pricing";
 
 export type OrderMessage = {
@@ -9,6 +10,8 @@ export type OrderMessage = {
   replaces?: number | null;
   fulfilment: Fulfilment;
   customerName: string;
+  /** International digits; only for bot orders (in wa.me orders the sender is the customer). */
+  phone?: string | null;
   address: string | null;
   notes: string | null;
   lines: PricedLine[];
@@ -45,6 +48,7 @@ export function buildOrderMessage(o: OrderMessage): string {
   out.push(`*Total : ${formatMAD(o.total)}*`, "");
 
   out.push(`*${FULFILMENT_LABELS[o.fulfilment]}*`, `Nom : ${o.customerName}`);
+  if (o.phone) out.push(`Tél : ${formatPhone(o.phone)}`);
   if (o.fulfilment === "delivery" && o.address) out.push(`Adresse : ${o.address}`);
   if (o.notes) out.push(`Remarques : ${o.notes}`);
   out.push(`Paiement : ${PAYMENT_LABELS[o.fulfilment].toLowerCase()}`);

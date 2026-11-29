@@ -83,8 +83,42 @@ export const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = ["PENDING"];
 /** A pending order this old was most likely never sent on WhatsApp. */
 const STALE_PENDING_MS = 60 * 60_000;
 
-export const isStalePending = (o: { status: OrderStatus; createdAt: Date }, now = Date.now()) =>
-  o.status === "PENDING" && now - o.createdAt.getTime() > STALE_PENDING_MS;
+/**
+ * Only wa.me orders can go stale: they wait on the customer pressing Send. Orders placed
+ * through the bot (they carry a phone) reached the restaurant the moment they were saved.
+ */
+export const isStalePending = (o: { status: OrderStatus; createdAt: Date; phone?: string | null }, now = Date.now()) =>
+  !o.phone && o.status === "PENDING" && now - o.createdAt.getTime() > STALE_PENDING_MS;
+
+/**
+ * What the customer reads for each status, on the tracker and in WhatsApp updates: a headline
+ * and a line of explanation. `viaBot`: the order reached the restaurant directly, not by a
+ * WhatsApp message the customer had to send.
+ */
+export function statusCopy(status: OrderStatus, fulfilment: Fulfilment, viaBot = false): [title: string, text: string] {
+  const pickup = fulfilment === "pickup";
+  switch (status) {
+    case "PENDING":
+      return [
+        "En attente de confirmation",
+        viaBot
+          ? "Le restaurant a reçu votre commande et va la confirmer dans un instant."
+          : "Le restaurant confirme votre commande dès réception de votre message WhatsApp.",
+      ];
+    case "CONFIRMED":
+      return ["Commande confirmée", "Le restaurant a bien reçu votre commande."];
+    case "PREPARING":
+      return ["En cuisine", "Votre commande est en préparation."];
+    case "READY":
+      return pickup ? ["Prête à retirer", "Votre commande vous attend au restaurant."] : ["Bientôt en route", "Votre commande attend son livreur."];
+    case "OUT_FOR_DELIVERY":
+      return ["En route", "Votre livreur arrive avec votre commande."];
+    case "COMPLETED":
+      return [pickup ? "Commande retirée" : "Commande livrée", "Bon appétit !"];
+    case "CANCELLED":
+      return ["Commande annulée", "Cette commande ne sera pas préparée."];
+  }
+}
 
 /** The steps an order goes through, start to finish. */
 const FLOWS: Record<Fulfilment, readonly OrderStatus[]> = {

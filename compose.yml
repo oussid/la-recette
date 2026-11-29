@@ -57,12 +57,19 @@ services:
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      WHATSAPP_ACCESS_TOKEN: ${WHATSAPP_ACCESS_TOKEN:-}
+      WHATSAPP_PHONE_NUMBER_ID: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WHATSAPP_APP_SECRET: ${WHATSAPP_APP_SECRET:-}
+      WHATSAPP_VERIFY_TOKEN: ${WHATSAPP_VERIFY_TOKEN:-}
+      WHATSAPP_OWNER_NUMBERS: ${WHATSAPP_OWNER_NUMBERS:-}
+      WHATSAPP_OWNER_BUTTONS: ${WHATSAPP_OWNER_BUTTONS:-}
+      WHATSAPP_API_VERSION: ${WHATSAPP_API_VERSION:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
-    networks: [internal, egress] # egress: outbound Cloudinary API calls
+    networks: [internal, egress] # egress: outbound Cloudinary and WhatsApp (graph.facebook.com) API calls
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     deploy:

@@ -28,6 +28,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
+  // Dev through an ngrok tunnel (WhatsApp sandbox, see README). Kept static on purpose: reading
+  // .env values here made the dev config differ between loads, which put pages in a reload loop.
+  ...(isDev && { allowedDevOrigins: ["*.ngrok-free.app", "*.ngrok-free.dev", "*.ngrok.app"] }),
   cacheComponents: true,
   partialPrefetching: true,
   // All images are Cloudinary public IDs; Cloudinary resizes, not the VM.

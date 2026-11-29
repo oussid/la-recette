@@ -1,5 +1,5 @@
 import { relations } from "drizzle-orm";
-import { type AnyPgColumn, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
+import { type AnyPgColumn, index, integer, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { FULFILMENT_TYPES, ORDER_STATUSES } from "../../../lib/order-status";
 import { id, money, timestamps } from "./_shared";
 import { user } from "./auth";
@@ -21,7 +21,10 @@ export const order = pgTable(
     status: orderStatus("status").notNull().default("PENDING"),
     fulfilment: fulfilmentType("fulfilment").notNull(),
     customerName: text("customer_name").notNull(),
-    /** Null for WhatsApp orders: the customer's number is the WhatsApp sender. */
+    /**
+     * International digits. Asked at checkout when the WhatsApp bot is on; null for wa.me
+     * orders, where the customer's number is the WhatsApp sender.
+     */
     phone: text("phone"),
     address: text("address"),
     notes: text("notes"),
@@ -31,11 +34,23 @@ export const order = pgTable(
     paymentMethod: paymentMethod("payment_method").notNull().default("cod"),
     /** Random secret returned once to the guest browser; lets it replace its own still-pending order. */
     guestToken: text("guest_token"),
+    /** Random secret in the guest's tracking link (/suivi/<token>). Unlike guestToken, it is kept for good. */
+    trackingToken: text("tracking_token").unique(),
+    // --- WhatsApp follow-up: the customer writes to the bot first, so updates are free and wanted ---
+    /** Short code in the "Suivre sur WhatsApp" message; proves the sender has the order's page. */
+    whatsappCode: text("whatsapp_code"),
+    /** Where updates go once the customer wrote to the bot: their phone, or their user id ("MA.1483…"). Null = not followed. */
+    whatsappTo: text("whatsapp_to"),
+    /** The follower's user id, to recognise them when they write back without their phone. */
+    whatsappUserId: text("whatsapp_user_id"),
+    /** Their last message: updates are only sent within 24 hours of it (WhatsApp's free window). */
+    whatsappLastInboundAt: timestamp("whatsapp_last_inbound_at", { withTimezone: true }),
     ...timestamps(),
   },
   (t) => [
     index("order_status_created_idx").on(t.status, t.createdAt.desc()),
     index("order_user_idx").on(t.userId, t.createdAt.desc()),
+    index("order_whatsapp_to_idx").on(t.whatsappTo),
   ],
 );
 

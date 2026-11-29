@@ -25,13 +25,16 @@ import { FulfilmentPicker } from "./fulfilment-picker";
 import { SentOrder } from "./sent-order";
 import { useCartQuote } from "./use-cart-quote";
 
-type Form = { fulfilment: Fulfilment; customerName: string; address: string; notes: string };
+type Form = { fulfilment: Fulfilment; customerName: string; phone: string; address: string; notes: string };
 
 /**
- * Guest checkout: how to get the order, who it is for, then the recap. Submitting saves the
- * order and opens WhatsApp with it written out; coming back shows how to finish sending it.
+ * Guest checkout: how to get the order, who it is for, then the recap.
+ * - `bot`: submitting places the order (staff get it on WhatsApp) and opens its tracking page.
+ * - `link`: submitting saves the order and opens WhatsApp with it written out; coming back
+ *   shows how to finish sending it.
  */
-export function CheckoutForm({ defaultName }: { defaultName: string }) {
+export function CheckoutForm({ mode, defaultName }: { mode: "bot" | "link"; defaultName: string }) {
+  const bot = mode === "bot";
   const router = useRouter();
   const id = useId();
   const hydrated = useHydrated();
@@ -39,13 +42,19 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
   const sent = useSentOrder();
   const { run, pending, error } = useAction();
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<Form>({ fulfilment: "delivery", customerName: defaultName, address: "", notes: "" });
+  const [form, setForm] = useState<Form>({
+    fulfilment: "delivery",
+    customerName: defaultName,
+    phone: "",
+    address: "",
+    notes: "",
+  });
   const set = (k: keyof Form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   if (!hydrated) return <PageBodySkeleton label="Chargement de la commande" />;
 
   // Already sent this exact cart: offer to reopen WhatsApp rather than creating a second order.
-  if (sent && !editing && lines.length && sent.cartKey === cartKey(lines)) {
+  if (!bot && sent && !editing && lines.length && sent.cartKey === cartKey(lines)) {
     return (
       <SentOrder
         order={sent}
@@ -69,18 +78,22 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
     <form
       onSubmit={(e) => {
         e.preventDefault();
-        run(
-          placeOrderAction,
-          { ...form, lines: toPayload(lines), replace: sent ? { id: sent.id, token: sent.token } : undefined },
-          (order) => {
-            cart.setSentOrder({ ...order, cartKey: cartKey(lines) });
-            setEditing(false);
-            window.location.href = order.url;
-          },
-        );
+        const replace = !bot && sent ? { id: sent.id, token: sent.token } : undefined;
+        const { phone, ...rest } = form;
+        run(placeOrderAction, { ...rest, ...(bot && { phone }), lines: toPayload(lines), replace }, (order) => {
+          if (!order.url) {
+            // Bot: the restaurant already has it. Start over and follow the order.
+            cart.clear();
+            router.replace(`/suivi/${order.trackingToken}`);
+            return;
+          }
+          cart.setSentOrder({ id: order.id, token: order.token, number: order.number, url: order.url, cartKey: cartKey(lines) });
+          setEditing(false);
+          window.location.href = order.url;
+        });
       }}
     >
-      {sent && (
+      {!bot && sent && (
         <Alert variant="warning" className="mt-6">
           <AlertIcon />
           <AlertDescription>
@@ -119,6 +132,21 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
           <FormField label="Nom" htmlFor={`${id}-name`}>
             <Input id={`${id}-name`} required minLength={2} maxLength={80} value={form.customerName} onChange={set("customerName")} autoComplete="name" />
           </FormField>
+          {bot && (
+            <FormField label="Téléphone" htmlFor={`${id}-phone`} hint="Le restaurant vous appelle si besoin.">
+              <Input
+                id={`${id}-phone`}
+                type="tel"
+                inputMode="tel"
+                required
+                maxLength={30}
+                value={form.phone}
+                onChange={set("phone")}
+                autoComplete="tel"
+                placeholder="06 12 34 56 78"
+              />
+            </FormField>
+          )}
           <FormField label="Remarques pour le restaurant" htmlFor={`${id}-notes`} hint="Facultatif">
             <Textarea
               id={`${id}-notes`}
@@ -182,13 +210,17 @@ export function CheckoutForm({ defaultName }: { defaultName: string }) {
       )}
 
       <p className="pt-6 text-center text-sm text-muted-foreground">
-        WhatsApp s&apos;ouvre avec votre commande déjà écrite : il ne reste qu&apos;à appuyer sur Envoyer.
+        {bot
+          ? "Votre commande part directement au restaurant. Suivez-la ensuite sur la page de suivi, ou sur WhatsApp si vous le souhaitez."
+          : "WhatsApp s'ouvre avec votre commande déjà écrite : il ne reste qu'à appuyer sur Envoyer."}
       </p>
 
       <BottomBar>
-        <Button type="submit" variant="whatsapp" size="lg" disabled={pending || !quote?.valid}>
+        <Button type="submit" variant={bot ? "default" : "whatsapp"} size="lg" disabled={pending || !quote?.valid}>
           {pending && <Spinner />}
-          <span className="flex-1 truncate text-left">{pending ? "Préparation…" : "Commander sur WhatsApp"}</span>
+          <span className="flex-1 truncate text-left">
+            {pending ? (bot ? "Envoi…" : "Préparation…") : bot ? "Commander" : "Commander sur WhatsApp"}
+          </span>
           <Price value={quote && quote.subtotal + (fee ?? 0)} />
         </Button>
       </BottomBar>

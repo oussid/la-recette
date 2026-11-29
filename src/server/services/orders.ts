@@ -1,19 +1,21 @@
 import "server-only";
-import { randomBytes } from "node:crypto";
-import { and, count, desc, eq, gte, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
+import { randomBytes, randomInt } from "node:crypto";
+import { and, count, desc, eq, gte, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import { whatsappNumber } from "@/env";
+import { whatsappBot, whatsappNumber } from "@/env";
 import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
 import type { PricedModifier } from "@/lib/pricing";
 import { deliveryFeeFor } from "@/lib/restaurant";
 import type { orderInput } from "@/lib/validators/cart";
 import { buildOrderMessage, whatsappUrl } from "@/lib/whatsapp";
+import { FOLLOW_CODE_ALPHABET, FOLLOW_CODE_LENGTH, followMessage } from "@/lib/whatsapp-bot";
 import { ActionError } from "@/server/actions/define-action";
 import { requireAdmin, type SessionUser } from "@/server/auth/session";
 import type { Tx } from "@/server/db/client";
 import { db } from "@/server/db";
 import { order, orderItem, orderItemModifier } from "@/server/db/schema";
 import { quoteCart } from "./cart-pricing";
+import { alertCustomerCancelled, alertNewOrder, updateCustomer } from "./whatsapp-notify";
 import { notFoundError } from "./_helpers";
 
 const TIME_ZONE = "Africa/Casablanca";
@@ -22,13 +24,24 @@ async function insertModifiers(tx: Tx, orderItemId: string, modifiers: PricedMod
   if (modifiers.length) await tx.insert(orderItemModifier).values(modifiers.map((m) => ({ ...m, orderItemId })));
 }
 
+/** How checkout works: through the WhatsApp bot, through a wa.me link the customer sends, or not at all. */
+export const checkoutMode = (): "bot" | "link" | null => (whatsappBot ? "bot" : whatsappNumber ? "link" : null);
+
+const secret = () => randomBytes(24).toString("base64url");
+const followCode = () => Array.from({ length: FOLLOW_CODE_LENGTH }, () => FOLLOW_CODE_ALPHABET[randomInt(FOLLOW_CODE_ALPHABET.length)]).join("");
+
 /**
- * Saves the order (guest or signed-in) and returns the wa.me link with the
- * order typed in. The message is built from the same priced lines that are
- * saved, so what the restaurant reads always matches the dashboard.
+ * Saves the order (guest or signed-in). With the bot, staff get it on WhatsApp right away and
+ * `url` is null; without it, `url` is the wa.me link with the order typed in for the customer
+ * to send. Either way the message is built from the same priced lines that are saved, so what
+ * the restaurant reads always matches the dashboard.
  */
 export async function placeOrder(user: SessionUser | null, input: z.output<typeof orderInput>) {
-  if (!whatsappNumber) throw new ActionError("La commande en ligne n'est pas encore disponible");
+  const mode = checkoutMode();
+  if (!mode) throw new ActionError("La commande en ligne n'est pas encore disponible");
+  const bot = mode === "bot";
+  if (bot && !input.phone) throw new ActionError("Indiquez votre numéro de téléphone");
+  const phone = bot ? input.phone : null;
 
   const quote = await quoteCart(input.lines);
   const failed = quote.lines.find((l) => !l.ok);
@@ -37,11 +50,13 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
 
   const deliveryFee = deliveryFeeFor(input.fulfilment);
   const address = input.fulfilment === "delivery" ? input.address : null;
-  const guestToken = randomBytes(24).toString("base64url");
+  const guestToken = secret();
+  const trackingToken = secret();
 
   const created = await db.transaction(async (tx) => {
-    // Only a still-pending order holding the matching secret can be replaced.
-    const [replaced] = input.replace
+    // Only a still-pending order holding the matching secret can be replaced (wa.me flow:
+    // the customer edited before sending; with the bot the order has already reached staff).
+    const [replaced] = input.replace && !bot
       ? await tx
           .update(order)
           .set({ status: "CANCELLED", guestToken: null })
@@ -55,12 +70,15 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
         userId: user?.id ?? null,
         fulfilment: input.fulfilment,
         customerName: input.customerName,
+        phone,
+        whatsappCode: bot ? followCode() : null,
         address,
         notes: input.notes,
         subtotal: quote.subtotal,
         deliveryFee,
         total: quote.subtotal + deliveryFee,
         guestToken,
+        trackingToken,
       })
       .returning({ id: order.id, number: order.number });
 
@@ -104,6 +122,7 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
     replaces: created.replaces,
     fulfilment: input.fulfilment,
     customerName: input.customerName,
+    phone,
     address,
     notes: input.notes,
     lines,
@@ -112,7 +131,17 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
     total: quote.subtotal + deliveryFee,
   });
 
-  return { id: created.id, number: created.number, token: guestToken, url: whatsappUrl(whatsappNumber, message) };
+  const total = quote.subtotal + deliveryFee;
+  if (bot) {
+    alertNewOrder({ ...created, status: "PENDING", fulfilment: input.fulfilment, customerName: input.customerName, total, message });
+  }
+  return {
+    id: created.id,
+    number: created.number,
+    token: guestToken,
+    trackingToken,
+    url: whatsappNumber && !bot ? whatsappUrl(whatsappNumber, message) : null,
+  };
 }
 
 const listColumns = {
@@ -121,6 +150,7 @@ const listColumns = {
   status: true,
   fulfilment: true,
   customerName: true,
+  phone: true,
   address: true,
   total: true,
   createdAt: true,
@@ -140,7 +170,7 @@ export type OrderRow = Awaited<ReturnType<typeof findOrders>>[number];
 function findOrderDetail(where: SQL | undefined) {
   return db.query.order.findFirst({
     where,
-    columns: { guestToken: false },
+    columns: { guestToken: false, trackingToken: false },
     with: {
       items: {
         where: isNull(orderItem.parentItemId),
@@ -156,14 +186,23 @@ export const listMyOrders = (user: SessionUser) => findOrders(eq(order.userId, u
 export const getMyOrder = (user: SessionUser, id: string) =>
   findOrderDetail(and(eq(order.id, id), eq(order.userId, user.id)));
 
-export async function cancelMyOrder(user: SessionUser, id: string) {
+/** Guest tracking page: the order behind a /suivi/<token> link. */
+export const getTrackedOrder = (token: string) => findOrderDetail(eq(order.trackingToken, token));
+
+async function cancelByCustomer(where: SQL | undefined) {
   const [row] = await db
     .update(order)
-    .set({ status: "CANCELLED" })
-    .where(and(eq(order.id, id), eq(order.userId, user.id), inArray(order.status, [...CUSTOMER_CANCELLABLE])))
-    .returning({ id: order.id });
+    .set({ status: "CANCELLED", guestToken: null })
+    .where(and(where, inArray(order.status, [...CUSTOMER_CANCELLABLE])))
+    .returning({ id: order.id, number: order.number, phone: order.phone });
   if (!row) throw new ActionError("Cette commande ne peut plus être annulée");
+  if (row.phone) alertCustomerCancelled(row);
 }
+
+export const cancelMyOrder = (user: SessionUser, id: string) => cancelByCustomer(and(eq(order.id, id), eq(order.userId, user.id)));
+
+/** A guest cancels from their tracking link, while the restaurant hasn't confirmed yet. */
+export const cancelTrackedOrder = (token: string) => cancelByCustomer(eq(order.trackingToken, token));
 
 /** Dashboard filter: "active" (still to handle), "all", or one status. */
 export type OrderFilter = "active" | "all" | OrderStatus;
@@ -209,6 +248,10 @@ export async function getOrderAdmin(id: string) {
   return findOrderDetail(eq(order.id, id));
 }
 
+/**
+ * Moves an order to `to`, from the dashboard or a WhatsApp button (callers check who may), and
+ * tells the customer on WhatsApp when they asked for it.
+ */
 export async function updateOrderStatus(id: string, to: OrderStatus) {
   const current = await db.query.order.findFirst({
     where: eq(order.id, id),
@@ -224,6 +267,84 @@ export async function updateOrderStatus(id: string, to: OrderStatus) {
     .update(order)
     .set({ status: to, guestToken: null })
     .where(and(eq(order.id, id), eq(order.status, current.status)))
-    .returning({ id: order.id });
+    .returning(botColumns);
   if (!row) throw new ActionError("La commande a été modifiée entre-temps, actualisez la page");
+  updateCustomer(row);
+  return row;
+}
+
+const botColumns = {
+  id: order.id,
+  number: order.number,
+  status: order.status,
+  fulfilment: order.fulfilment,
+  customerName: order.customerName,
+  trackingToken: order.trackingToken,
+  whatsappTo: order.whatsappTo,
+  whatsappLastInboundAt: order.whatsappLastInboundAt,
+};
+
+// --- Reads for the WhatsApp bot (the webhook authenticates the sender, not a session) ---
+
+export const getOrderForBot = async (id: string) => (await db.select(botColumns).from(order).where(eq(order.id, id)))[0];
+
+/** Staff texted the bot: the orders still to handle, oldest first. */
+export const listActiveOrdersForBot = () =>
+  db
+    .select({ id: order.id, number: order.number, status: order.status, customerName: order.customerName })
+    .from(order)
+    .where(inArray(order.status, [...ACTIVE_STATUSES]))
+    .orderBy(order.createdAt)
+    .limit(15);
+
+// --- Customers following their order on WhatsApp ---
+
+/** A chat on WhatsApp: the sender's phone (when Meta gives it) and their user id. */
+export type Chat = { to: string; phone: string | null; userId: string | null };
+
+/** The orders that chat follows. */
+const followedBy = (chat: Chat) =>
+  or(
+    eq(order.whatsappTo, chat.to),
+    chat.phone ? eq(order.whatsappTo, chat.phone) : undefined,
+    chat.userId ? eq(order.whatsappUserId, chat.userId) : undefined,
+  );
+
+/**
+ * The customer sent the "Suivre sur WhatsApp" message: updates for that order now go to this
+ * chat, for 24 hours from now. The code proves they have the order's page. Finished orders
+ * can't be followed any more. Returns the order, or null when number and code don't match.
+ */
+export async function followOrder(chat: Chat, number: number, code: string) {
+  const [row] = await db
+    .update(order)
+    .set({ whatsappTo: chat.to, whatsappUserId: chat.userId, whatsappLastInboundAt: new Date() })
+    .where(and(eq(order.number, number), eq(order.whatsappCode, code)))
+    .returning(botColumns);
+  return row ?? null;
+}
+
+/** Any later message from a follower reopens the 24-hour window of the orders they follow. */
+export async function touchFollowedOrders(chat: Chat) {
+  return db
+    .update(order)
+    .set({ whatsappLastInboundAt: new Date() })
+    .where(and(followedBy(chat), gte(order.createdAt, sql`now() - interval '7 days'`)))
+    .returning(botColumns);
+}
+
+/** "STOP": no more updates to this chat. Returns how many orders it followed. */
+export async function unfollowOrders(chat: Chat) {
+  const rows = await db
+    .update(order)
+    .set({ whatsappTo: null, whatsappUserId: null, whatsappLastInboundAt: null })
+    .where(and(followedBy(chat), isNotNull(order.whatsappTo)))
+    .returning({ id: order.id });
+  return rows.length;
+}
+
+/** The "Suivre sur WhatsApp" link for an order still in progress, or null (bot off, or already followed). */
+export function followLink(o: { number: number; status: OrderStatus; whatsappCode: string | null; whatsappTo: string | null }) {
+  if (!whatsappBot || !o.whatsappCode || o.whatsappTo || !ACTIVE_STATUSES.includes(o.status)) return null;
+  return whatsappUrl(whatsappBot.botNumber, followMessage(o.number, o.whatsappCode));
 }

@@ -11,7 +11,7 @@ import { OrderTracker } from "@/components/shop/order-tracker";
 import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE } from "@/lib/order-status";
 import { cancelOrderAction } from "@/server/actions/shop";
 import { requireUser } from "@/server/auth/session";
-import { getMyOrder } from "@/server/services/orders";
+import { followLink, getMyOrder } from "@/server/services/orders";
 
 type Params = PageProps<"/orders/[id]">["params"];
 
@@ -37,7 +37,7 @@ async function MyOrder({ params }: { params: Params }) {
   return (
     <>
       {ACTIVE_STATUSES.includes(order.status) && <AutoRefresh />}
-      <OrderTracker order={order} />
+      <OrderTracker order={order} followUrl={followLink(order)} />
       <OrderView order={order} />
       {CUSTOMER_CANCELLABLE.includes(order.status) && (
         <div className="flex justify-center pt-10">
