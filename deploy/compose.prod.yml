@@ -59,6 +59,8 @@ services:
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
       TZ: Africa/Casablanca
     ports:
       - "127.0.0.1:3000:3000"

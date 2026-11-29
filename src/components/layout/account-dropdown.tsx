@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOutIcon, ReceiptIcon, SettingsIcon, UserIcon } from "@/components/icons";
+import { KeyIcon, LogOutIcon, ReceiptIcon, SettingsIcon, UserIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +14,7 @@ import { useI18n } from "@/i18n/client";
 import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
-/** Signed-in account menu: who you are, your orders, admin if allowed, sign out. */
+/** Signed-in account menu: who you are, your orders, your account, admin if allowed, sign out. */
 export function AccountDropdown({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
   const router = useRouter();
   const { t } = useI18n();
@@ -35,6 +35,12 @@ export function AccountDropdown({ name, email, isAdmin }: { name: string; email:
           <Link href="/orders">
             <ReceiptIcon />
             {t("nav.myOrders")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/account">
+            <KeyIcon />
+            {t("nav.accountSettings")}
           </Link>
         </DropdownMenuItem>
         {isAdmin && (

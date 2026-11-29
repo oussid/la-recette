@@ -18,8 +18,11 @@ import {
   Eye,
   EyeOff,
   ImagePlus,
+  KeyRound,
   LayoutGrid,
+  Link2Off,
   LogOut,
+  MailCheck,
   Maximize2,
   MapPin,
   MessageCircle,
@@ -31,6 +34,7 @@ import {
   Sandwich,
   Search,
   Settings,
+  ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
   Store,
@@ -96,6 +100,12 @@ export const ExternalLinkIcon = appIcon(ExternalLink);
 export const PhoneIcon = appIcon(Phone);
 export const CalendarIcon = appIcon(CalendarClock);
 export const CopyIcon = appIcon(Copy);
+
+// Account and passwords
+export const KeyIcon = appIcon(KeyRound);
+export const MailSentIcon = appIcon(MailCheck);
+export const SecureIcon = appIcon(ShieldCheck);
+export const BrokenLinkIcon = appIcon(Link2Off);
 
 // Admin sections
 export const OrdersIcon = appIcon(ClipboardList);

@@ -57,12 +57,14 @@ services:
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
       WHATSAPP_NUMBER: ${WHATSAPP_NUMBER:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
     depends_on:
       db: { condition: service_healthy }
       migrate: { condition: service_completed_successfully }
-    networks: [internal, egress] # egress: outbound Cloudinary API calls
+    networks: [internal, egress] # egress: outbound Cloudinary and Resend API calls
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     deploy:

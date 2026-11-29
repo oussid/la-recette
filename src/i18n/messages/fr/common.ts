@@ -40,6 +40,7 @@ export const nav = {
   signIn: "Se connecter",
   signOut: "Se déconnecter",
   myOrders: "Mes commandes",
+  accountSettings: "Compte et mot de passe",
   admin: "Administration",
 } as const;
 
@@ -48,6 +49,9 @@ export const meta = {
   titles: {
     login: "Connexion",
     register: "Créer un compte",
+    forgotPassword: "Mot de passe oublié",
+    resetPassword: "Nouveau mot de passe",
+    account: "Mon compte",
     cart: "Panier",
     checkout: "Commande",
     myOrders: "Mes commandes",

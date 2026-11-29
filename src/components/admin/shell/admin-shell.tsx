@@ -80,14 +80,20 @@ async function SidebarAccount() {
   const user = await getCurrentUser();
   if (!user) return null;
   return (
-    <div className="flex items-center gap-3 rounded-xl px-3 py-1.5">
-      <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-bold uppercase">
-        {user.name.charAt(0)}
-      </span>
-      <span className="min-w-0 flex-1 leading-tight">
-        <span className="block truncate text-sm font-semibold">{user.name}</span>
-        <span className="block truncate text-xs text-white/50">{user.email}</span>
-      </span>
+    <div className="flex items-center gap-1">
+      {/* Name and email lead to the account page (password change). */}
+      <GuardedLink
+        href="/account"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-1.5 transition-colors hover:bg-white/5"
+      >
+        <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-sm font-bold uppercase">
+          {user.name.charAt(0)}
+        </span>
+        <span className="min-w-0 flex-1 leading-tight">
+          <span className="block truncate text-sm font-semibold">{user.name}</span>
+          <span className="block truncate text-xs text-white/50">{user.email}</span>
+        </span>
+      </GuardedLink>
       <SignOutButton />
     </div>
   );

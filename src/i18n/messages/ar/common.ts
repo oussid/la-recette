@@ -46,6 +46,7 @@ export const nav: Messages["nav"] = {
   signIn: "تسجيل الدخول",
   signOut: "تسجيل الخروج",
   myOrders: "طلباتي",
+  accountSettings: "الحساب وكلمة المرور",
   admin: "الإدارة",
 };
 
@@ -54,6 +55,9 @@ export const meta: Messages["meta"] = {
   titles: {
     login: "تسجيل الدخول",
     register: "إنشاء حساب",
+    forgotPassword: "نسيت كلمة المرور",
+    resetPassword: "كلمة مرور جديدة",
+    account: "حسابي",
     cart: "السلة",
     checkout: "الطلب",
     myOrders: "طلباتي",

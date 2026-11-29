@@ -5,7 +5,7 @@ import { localizePath, stripLocale } from "@/i18n/paths";
 import { routeLocale } from "@/i18n/routing";
 
 /** Pages that need an account; the redirect is optimistic, see below. */
-const PROTECTED = ["/admin", "/orders"];
+const PROTECTED = ["/admin", "/orders", "/account"];
 const isProtected = (path: string) => PROTECTED.some((p) => path === p || path.startsWith(`${p}/`));
 
 const YEAR = 60 * 60 * 24 * 365;
