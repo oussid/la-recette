@@ -16,6 +16,9 @@ env:
 
 jobs:
   build-and-push:
+    # Production only ever runs main: a manual run on another branch would push its image as
+    # :latest and deploy it, so both jobs are skipped there.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04-arm
     outputs:
       sha_tag: ${{ steps.meta.outputs.sha_tag }}
@@ -68,6 +71,7 @@ jobs:
   # Rolls the server onto the images just pushed (pinned to this commit's sha tag).
   deploy:
     needs: build-and-push
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     # Never run two deploys at once; let an in-flight one finish.
