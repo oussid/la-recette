@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { MODIFIER_KINDS } from "@/lib/modifier-kinds";
 import { DEAL_DISCOUNT_MAX, DEAL_DISCOUNT_MIN } from "@/lib/pricing";
-import { imageInput, name, optionalText, price, sortOrder, uuid } from "./common";
+import { imageInput, name, optionalText, price, sortOrder, translationsInput, uuid } from "./common";
 
 const base = {
   name,
   description: optionalText(),
+  translations: translationsInput({ name: 120, description: 1000 }),
   isActive: z.boolean().default(true),
   image: imageInput,
 };
@@ -18,13 +19,14 @@ export const sectionInput = z
     id: uuid.optional(),
     groupId: uuid,
     label: name,
+    translations: translationsInput({ label: 120 }),
     minSelect: z.int().min(0).max(50),
     maxSelect: z.int().min(1).max(50),
     included: z.boolean().default(false),
     maxPerOption: z.int().min(1).max(10).default(1),
     sortOrder,
   })
-  .refine((s) => s.minSelect <= s.maxSelect, { message: "Le minimum doit être ≤ au maximum", path: ["minSelect"] });
+  .refine((s) => s.minSelect <= s.maxSelect, { message: "validation.minAboveMax", path: ["minSelect"] });
 export type SectionInput = z.input<typeof sectionInput>;
 
 export const productInput = z.object({
@@ -38,6 +40,7 @@ export type ProductInput = z.input<typeof productInput>;
 
 export const modifierGroupInput = z.object({
   name,
+  translations: translationsInput({ name: 120 }),
   kind: z.enum(MODIFIER_KINDS),
   isActive: z.boolean().default(true),
   options: z
@@ -45,12 +48,13 @@ export const modifierGroupInput = z.object({
       z.object({
         id: uuid.optional(),
         name,
+        translations: translationsInput({ name: 120 }),
         price,
         isAvailable: z.boolean().default(true),
         sortOrder,
       }),
     )
-    .min(1, "Ajoutez au moins une option")
+    .min(1, "validation.optionsMin")
     .max(100),
 });
 export type ModifierGroupInput = z.input<typeof modifierGroupInput>;
@@ -59,9 +63,9 @@ export const dealInput = z
   .object({
     ...base,
     discountPercent: z
-      .int("Réduction invalide")
-      .min(DEAL_DISCOUNT_MIN, `Au moins ${DEAL_DISCOUNT_MIN} %`)
-      .max(DEAL_DISCOUNT_MAX, `${DEAL_DISCOUNT_MAX} % au maximum`),
+      .int("validation.discount")
+      .min(DEAL_DISCOUNT_MIN, "validation.discountMin")
+      .max(DEAL_DISCOUNT_MAX, "validation.discountMax"),
     startsAt: z.coerce.date().nullable().optional(),
     endsAt: z.coerce.date().nullable().optional(),
     slots: z
@@ -69,18 +73,19 @@ export const dealInput = z
         z.object({
           id: uuid.optional(),
           name,
+          translations: translationsInput({ name: 120 }),
           sortOrder,
           products: z
             .array(z.object({ productId: uuid }))
-            .min(1, "Chaque choix doit proposer au moins un produit")
+            .min(1, "validation.slotProductsMin")
             .max(100),
         }),
       )
-      .min(1, "Ajoutez au moins un choix")
+      .min(1, "validation.slotsMin")
       .max(10),
   })
   .refine((d) => !d.startsAt || !d.endsAt || d.startsAt < d.endsAt, {
-    message: "La fin doit être après le début",
+    message: "validation.endBeforeStart",
     path: ["endsAt"],
   });
 export type DealInput = z.input<typeof dealInput>;

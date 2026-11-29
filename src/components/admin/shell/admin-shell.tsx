@@ -1,7 +1,10 @@
 import { Suspense, type ReactNode } from "react";
 import { BrandBadge } from "@/components/brand";
 import { ExternalLinkIcon } from "@/components/icons";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { AccountSlot } from "@/components/layout/account-menu";
+import { localizePath } from "@/i18n/paths";
+import { getI18n } from "@/i18n/server";
 import { RESTAURANT } from "@/lib/restaurant";
 import { getCurrentUser } from "@/server/auth/session";
 import { BottomTabs, SettingsShortcut, SidebarNav } from "./nav-links";
@@ -29,19 +32,21 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 }
 
-function Brand({ inverted = false }: { inverted?: boolean }) {
+async function Brand({ inverted = false }: { inverted?: boolean }) {
+  const { t } = await getI18n();
   return (
     <GuardedLink href="/admin/orders" className="flex min-w-0 items-center gap-3 rounded-xl">
       <BrandBadge className={inverted ? "bg-white/10" : undefined} />
       <span className="min-w-0 leading-tight">
         <span className="block truncate font-extrabold tracking-tight">{RESTAURANT.name}</span>
-        <span className={inverted ? "block text-xs text-white/50" : "block text-xs text-muted-foreground"}>Administration</span>
+        <span className={inverted ? "block text-xs text-white/50" : "block text-xs text-muted-foreground"}>{t("admin.name")}</span>
       </span>
     </GuardedLink>
   );
 }
 
-function Sidebar() {
+async function Sidebar() {
+  const { t, locale } = await getI18n();
   return (
     <aside className="sticky top-0 hidden h-dvh flex-col bg-ink px-3 py-5 text-white lg:flex">
       <div className="px-2">
@@ -52,14 +57,17 @@ function Sidebar() {
       </div>
       <div className="space-y-1 border-t border-white/10 pt-3">
         <a
-          href="/"
+          href={localizePath("/", locale)}
           target="_blank"
           rel="noreferrer"
           className="flex h-10 items-center gap-3 rounded-xl px-3 text-sm font-semibold text-white/60 transition-colors hover:bg-white/5 hover:text-white"
         >
           <ExternalLinkIcon className="size-[1.125rem]" />
-          Voir la carte
+          {t("admin.seeMenu")}
         </a>
+        <div className="flex px-1 text-white/60 *:hover:bg-white/10 *:hover:text-white">
+          <LanguageSwitcher />
+        </div>
         <Suspense fallback={<div className="h-12" />}>
           <SidebarAccount />
         </Suspense>
@@ -89,9 +97,10 @@ function MobileHeader() {
   return (
     <header className="sticky top-0 z-30 h-(--header-h) bg-white/85 shadow-[0_1px_0_var(--color-border)] backdrop-blur-xl lg:hidden">
       <div className="mx-auto flex h-full max-w-5xl items-center gap-3 px-4 sm:px-6">
-        <div className="mr-auto min-w-0">
+        <div className="me-auto min-w-0">
           <Brand />
         </div>
+        <LanguageSwitcher />
         <SettingsShortcut />
         <AccountSlot />
       </div>

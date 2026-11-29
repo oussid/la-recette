@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { LogOutIcon, ReceiptIcon, SettingsIcon, UserIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import {
@@ -12,15 +10,18 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useI18n } from "@/i18n/client";
+import { Link, useRouter } from "@/i18n/navigation";
 import { authClient } from "@/lib/auth-client";
 
 /** Signed-in account menu: who you are, your orders, admin if allowed, sign out. */
 export function AccountDropdown({ name, email, isAdmin }: { name: string; email: string; isAdmin: boolean }) {
   const router = useRouter();
+  const { t } = useI18n();
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <IconButton label="Mon compte">
+        <IconButton label={t("nav.account")}>
           <UserIcon />
         </IconButton>
       </DropdownMenuTrigger>
@@ -33,14 +34,14 @@ export function AccountDropdown({ name, email, isAdmin }: { name: string; email:
         <DropdownMenuItem asChild>
           <Link href="/orders">
             <ReceiptIcon />
-            Mes commandes
+            {t("nav.myOrders")}
           </Link>
         </DropdownMenuItem>
         {isAdmin && (
           <DropdownMenuItem asChild>
             <Link href="/admin">
               <SettingsIcon />
-              Administration
+              {t("nav.admin")}
             </Link>
           </DropdownMenuItem>
         )}
@@ -54,7 +55,7 @@ export function AccountDropdown({ name, email, isAdmin }: { name: string; email:
           className="text-muted-foreground"
         >
           <LogOutIcon />
-          Se déconnecter
+          {t("nav.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

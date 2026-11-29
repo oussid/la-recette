@@ -1,6 +1,6 @@
-import { formatMAD } from "@/lib/money";
+import type { I18n } from "@/i18n/translator";
 import { modifierSummary } from "@/lib/order-lines";
-import { FULFILMENT_LABELS, PAYMENT_LABELS, type Fulfilment } from "@/lib/order-status";
+import type { Fulfilment } from "@/lib/order-status";
 import type { PricedLine, PricedModifier } from "@/lib/pricing";
 
 export type OrderMessage = {
@@ -17,37 +17,41 @@ export type OrderMessage = {
   total: number;
 };
 
-const modifierLines = (modifiers: PricedModifier[], indent: string) => modifierSummary(modifiers).map((l) => indent + l);
+const modifierLines = (modifiers: PricedModifier[], indent: string, i18n: I18n) => modifierSummary(modifiers, i18n).map((l) => indent + l);
 
-function itemLines(l: PricedLine): string[] {
-  const price = l.quantity > 1 ? `${formatMAD(l.lineTotal)} (${l.quantity} × ${formatMAD(l.unitPrice)})` : formatMAD(l.lineTotal);
-  const out = [`*${l.quantity}× ${l.name}* — ${price}`, ...modifierLines(l.modifiers, "   ")];
+function itemLines(l: PricedLine, i18n: I18n): string[] {
+  const { money } = i18n;
+  const price = l.quantity > 1 ? `${money(l.lineTotal)} (${l.quantity} × ${money(l.unitPrice)})` : money(l.lineTotal);
+  const out = [`*${l.quantity}× ${l.name}* — ${price}`, ...modifierLines(l.modifiers, "   ", i18n)];
   for (const c of l.components) {
-    out.push(`   • ${c.name}`, ...modifierLines(c.modifiers, "      "));
+    out.push(`   • ${c.name}`, ...modifierLines(c.modifiers, "      ", i18n));
   }
   return out;
 }
 
 /**
- * The text the customer sends to the restaurant. Built on the server from the
- * same priced lines that are saved, so it always matches the dashboard.
+ * The text the customer sends to the restaurant, in the customer's language. Built on the
+ * server from the same priced lines that are saved (localized), so it matches the dashboard.
  * WhatsApp renders *text* as bold and _text_ as italics.
  */
-export function buildOrderMessage(o: OrderMessage): string {
-  const out = [`*Commande n°${o.number}*`];
-  if (o.replaces) out.push(`_Remplace la commande n°${o.replaces}_`);
+export function buildOrderMessage(o: OrderMessage, i18n: I18n): string {
+  const { t, money, messages } = i18n;
+  const field = (label: string, value: string) => t("common.labelled", { label, value });
+
+  const out = [`*${t("whatsapp.order", { number: o.number })}*`];
+  if (o.replaces) out.push(`_${t("whatsapp.replaces", { number: o.replaces })}_`);
   out.push("");
 
-  for (const l of o.lines) out.push(...itemLines(l));
+  for (const l of o.lines) out.push(...itemLines(l, i18n));
 
   out.push("");
-  if (o.deliveryFee > 0) out.push(`Sous-total : ${formatMAD(o.subtotal)}`, `Frais de livraison : ${formatMAD(o.deliveryFee)}`);
-  out.push(`*Total : ${formatMAD(o.total)}*`, "");
+  if (o.deliveryFee > 0) out.push(field(messages.cart.subtotal, money(o.subtotal)), field(messages.cart.deliveryFee, money(o.deliveryFee)));
+  out.push(`*${field(messages.cart.total, money(o.total))}*`, "");
 
-  out.push(`*${FULFILMENT_LABELS[o.fulfilment]}*`, `Nom : ${o.customerName}`);
-  if (o.fulfilment === "delivery" && o.address) out.push(`Adresse : ${o.address}`);
-  if (o.notes) out.push(`Remarques : ${o.notes}`);
-  out.push(`Paiement : ${PAYMENT_LABELS[o.fulfilment].toLowerCase()}`);
+  out.push(`*${messages.orders.fulfilment[o.fulfilment]}*`, field(messages.whatsapp.name, o.customerName));
+  if (o.fulfilment === "delivery" && o.address) out.push(field(messages.whatsapp.address, o.address));
+  if (o.notes) out.push(field(messages.whatsapp.notes, o.notes));
+  out.push(field(messages.whatsapp.payment, messages.orders.payment[o.fulfilment].toLocaleLowerCase(i18n.locale)));
 
   return out.join("\n");
 }

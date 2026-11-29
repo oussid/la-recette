@@ -1,7 +1,8 @@
 import "server-only";
 import { inArray } from "drizzle-orm";
+import type { I18n } from "@/i18n/translator";
 import { isDealLive } from "@/lib/menu";
-import { priceDeal, priceProduct, type PricedLine } from "@/lib/pricing";
+import { nameTranslations, priceDeal, priceProduct, type PricedLine } from "@/lib/pricing";
 import type { cartInput } from "@/lib/validators/cart";
 import { deal } from "@/server/db/schema";
 import type { z } from "zod";
@@ -17,8 +18,12 @@ export type CartQuote = {
   valid: boolean;
 };
 
-/** Authoritative pricing: everything is re-read from the DB, nothing trusted from the client. */
-export async function quoteCart(lines: CartLines): Promise<CartQuote> {
+/**
+ * Authoritative pricing: everything is re-read from the DB, nothing trusted from the client.
+ * Lines carry source-language names with their translations (the order snapshot); errors are
+ * in `i18n`'s language. Localize the quote before showing it.
+ */
+export async function quoteCart(lines: CartLines, i18n: I18n): Promise<CartQuote> {
   const productIds = new Set<string>();
   const dealIds = new Set<string>();
   for (const l of lines) {
@@ -38,8 +43,8 @@ export async function quoteCart(lines: CartLines): Promise<CartQuote> {
   const priced: CartQuote["lines"] = lines.map((l) => {
     if (l.type === "product") {
       const p = products.get(l.productId);
-      if (!p) return { ok: false, error: "Cet article n'est plus disponible" };
-      const r = priceProduct(p, l.selections);
+      if (!p) return { ok: false, error: i18n.t("pricing.itemGone") };
+      const r = priceProduct(p, l.selections, i18n);
       if (!r.ok) return r;
       return {
         ok: true,
@@ -47,6 +52,7 @@ export async function quoteCart(lines: CartLines): Promise<CartQuote> {
           type: "product",
           refId: p.id,
           name: p.name,
+          translations: nameTranslations(p),
           unitPrice: r.value.unitPrice,
           originalUnitPrice: r.value.unitPrice,
           quantity: l.quantity,
@@ -57,8 +63,8 @@ export async function quoteCart(lines: CartLines): Promise<CartQuote> {
       };
     }
     const d = dealsById.get(l.dealId);
-    if (!d) return { ok: false, error: "Cette offre n'est plus disponible" };
-    const r = priceDeal(d, l.choices, products);
+    if (!d) return { ok: false, error: i18n.t("pricing.dealGone") };
+    const r = priceDeal(d, l.choices, products, i18n);
     if (!r.ok) return r;
     return {
       ok: true,
@@ -66,6 +72,7 @@ export async function quoteCart(lines: CartLines): Promise<CartQuote> {
         type: "deal",
         refId: d.id,
         name: d.name,
+        translations: nameTranslations(d),
         unitPrice: r.value.unitPrice,
         originalUnitPrice: r.value.originalUnitPrice,
         quantity: l.quantity,

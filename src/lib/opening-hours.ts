@@ -8,11 +8,14 @@
 
 export const TIME_ZONE = "Africa/Casablanca";
 
+import type { I18n } from "@/i18n/translator";
+
 export type DayHours = { open: boolean; opens: string; closes: string };
 /** Seven days, Monday first. */
 export type WeeklyHours = DayHours[];
 
-export const DAY_NAMES = ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"] as const;
+/** Day names are in the dictionary (`common.days`), in the same order. */
+export const DAYS_PER_WEEK = 7;
 
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -92,32 +95,28 @@ export function storeStatus(s: OrderingHours, now: Date): StoreStatus {
   return at.open ? at : { open: false, reason: "closed", next: nextOpening(s.openingHours, now) };
 }
 
-/** "18:00" → "18h", "18:30" → "18h30". */
-export function formatTime(time: string): string {
-  const [h, m] = time.split(":");
-  return `${Number(h)}h${m === "00" ? "" : m}`;
-}
-
 /** "aujourd'hui à 18h", "demain à 12h", "lundi à 12h". */
-export function formatNextOpening(next: NextOpening): string {
-  const when = next.inDays === 0 ? "aujourd'hui" : next.inDays === 1 ? "demain" : DAY_NAMES[next.day];
-  return `${when} à ${formatTime(next.opens)}`;
+export function formatNextOpening(next: NextOpening, { t, messages, time }: I18n): string {
+  const at = time(next.opens);
+  if (next.inDays === 0) return t("store.today", { time: at });
+  if (next.inDays === 1) return t("store.tomorrow", { time: at });
+  return t("store.onDay", { day: messages.common.days[next.day], time: at });
 }
 
 /** One short line for customers: "Ouvert jusqu'à 23h", "Fermé · ouvre demain à 12h". */
-export function statusLabel(status: StoreStatus): string {
-  if (status.open) return status.closesAt ? `Ouvert jusqu'à ${formatTime(status.closesAt)}` : "Ouvert";
-  if (status.reason === "paused") return "Commandes en pause";
-  return status.next ? `Fermé · ouvre ${formatNextOpening(status.next)}` : "Fermé";
+export function statusLabel(status: StoreStatus, i18n: I18n): string {
+  const { t } = i18n;
+  if (status.open) return status.closesAt ? t("store.openUntil", { time: i18n.time(status.closesAt) }) : t("store.open");
+  if (status.reason === "paused") return t("store.paused");
+  return status.next ? t("store.closedOpens", { when: formatNextOpening(status.next, i18n) }) : t("store.closed");
 }
 
 /** Why an order can't be placed now, as said at checkout and by the server. */
-export function closedMessage(status: Extract<StoreStatus, { open: false }>): string {
-  if (status.reason === "paused") return status.message || "Le restaurant ne prend pas de commandes pour le moment.";
-  return status.next
-    ? `Le restaurant est fermé. Il rouvre ${formatNextOpening(status.next)}.`
-    : "Le restaurant est fermé pour le moment.";
+export function closedMessage(status: Extract<StoreStatus, { open: false }>, i18n: I18n): string {
+  const { t } = i18n;
+  if (status.reason === "paused") return status.message || t("store.pausedMessage");
+  return status.next ? t("store.closedReopens", { when: formatNextOpening(status.next, i18n) }) : t("store.closedNow");
 }
 
 /** A reasonable week to start from when hours are first turned on. */
-export const DEFAULT_WEEK: WeeklyHours = DAY_NAMES.map(() => ({ open: true, opens: "12:00", closes: "23:00" }));
+export const DEFAULT_WEEK: WeeklyHours = Array.from({ length: DAYS_PER_WEEK }, () => ({ open: true, opens: "12:00", closes: "23:00" }));

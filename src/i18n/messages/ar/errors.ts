@@ -1,0 +1,57 @@
+import type { Messages } from "../types";
+
+export const errors: Messages["errors"] = {
+  signInRequired: "يُرجى تسجيل الدخول",
+  forbidden: "تم رفض الوصول",
+  rateLimited: "طلبات كثيرة، أعد المحاولة بعد لحظة",
+  invalidData: "بيانات غير صالحة",
+  unexpected: "حدث خطأ ما",
+  alreadyExists: "موجود بالفعل",
+  stillInUse: "لا يزال مستخدمًا في مكان آخر، يتعذّر الحذف",
+  invalidValue: "قيمة غير صالحة",
+  invalidId: "معرّف غير صالح",
+  notFound: "غير موجود",
+  deliveryOff: "التوصيل غير متاح حاليًا",
+  pickupOff: "الاستلام غير متاح حاليًا",
+  deliveryMinimum: "يتطلب التوصيل طلبًا بقيمة {minimum} على الأقل",
+  notCancellable: "لم يعد من الممكن إلغاء هذا الطلب",
+  transition: "لا يمكن الانتقال من «{from}» إلى «{to}»",
+  orderChanged: "تم تعديل الطلب في الأثناء، يُرجى تحديث الصفحة",
+  uploadsOff: "رفع الصور غير مهيّأ بعد",
+  invalidImage: "صورة غير صالحة",
+};
+
+export const pricing: Messages["pricing"] = {
+  invalidOption: "خيار غير صالح لـ«{item}»",
+  unavailable: "«{item}» لم يعد متوفرًا",
+  duplicateOption: "خيار مكرر: {option}",
+  invalidQuantity: "كمية غير صالحة لـ«{option}»",
+  sectionMin: "{section}: اختر {min} على الأقل",
+  sectionMax: "{section}: {max} كحد أقصى",
+  dealIncomplete: "{deal}: أكمل جميع الاختيارات",
+  dealDuplicate: "{deal}: اختيار مكرر",
+  slotRequired: "{deal}: «{slot}» إجباري",
+  slotInvalid: "{deal}: اختيار غير صالح لـ«{slot}»",
+  itemGone: "هذا المنتج لم يعد متوفرًا",
+  dealGone: "هذا العرض لم يعد متوفرًا",
+};
+
+export const validation: Messages["validation"] = {
+  required: "هذا الحقل إجباري",
+  emptyCart: "سلتك فارغة",
+  nameRequired: "أدخل اسمك",
+  addressRequired: "العنوان إجباري للتوصيل",
+  minAboveMax: "يجب أن يكون الحد الأدنى أقل من الحد الأقصى أو مساويًا له",
+  optionsMin: "أضف خيارًا واحدًا على الأقل",
+  slotProductsMin: "يجب أن يقترح كل اختيار منتجًا واحدًا على الأقل",
+  slotsMin: "أضف اختيارًا واحدًا على الأقل",
+  endBeforeStart: "يجب أن تكون النهاية بعد البداية",
+  discount: "تخفيض غير صالح",
+  discountMin: "{minimum}٪ على الأقل",
+  discountMax: "{maximum}٪ كحد أقصى",
+  time: "وقت غير صالح، مثال: 18:30",
+  closesAtOpening: "يجب أن يختلف وقت الإغلاق عن وقت الفتح",
+  noFulfilment: "اقترح التوصيل أو الاستلام على الأقل",
+  phone: "استخدم 0612345678 أو الصيغة الدولية، مثال: 212612345678",
+  amount: "مبلغ غير صالح، مثال: 45 أو 45,50",
+};

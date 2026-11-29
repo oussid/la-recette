@@ -6,18 +6,22 @@ import { SegmentedControl } from "@/components/segmented-control";
 import { Stepper } from "@/components/stepper";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/button";
-import { MODIFIER_KIND_LABELS, type ModifierKind } from "@/lib/modifier-kinds";
+import { useI18n } from "@/i18n/client";
+import type { Translations } from "@/i18n/content";
+import type { I18n } from "@/i18n/translator";
+import type { ModifierKind } from "@/lib/modifier-kinds";
 import { optionPriceLabel, sectionHint } from "@/lib/selections";
-import { plural } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import type { SectionInput } from "@/lib/validators/menu";
-import { GroupError, SelectInput, TextInput, useErrorsUnder } from "./form";
+import { GroupError, RowTranslations, SelectInput, TextInput, useErrorsUnder } from "./form";
 
+/** A group as the editor offers it: names in the source language, with their translations for display. */
 export type SectionGroup = {
   id: string;
   name: string;
+  translations?: Translations<"name">;
   kind: ModifierKind;
-  options: { id: string; name: string; price: number; isAvailable: boolean }[];
+  options: { id: string; name: string; translations?: Translations<"name">; price: number; isAvailable: boolean }[];
 };
 
 /** Most picks a section can allow, and most units of one option (as the validators allow). */
@@ -27,12 +31,17 @@ const MAX_PER_OPTION = 10;
 const PREVIEW_OPTIONS = 4;
 
 /** "Sauces", or "Fromages · Suppléments" when the name doesn't already say what kind of group it is. */
-const groupLabel = (g: SectionGroup) => {
-  const kind = MODIFIER_KIND_LABELS[g.kind];
-  return g.name.toLowerCase() === kind.toLowerCase() ? g.name : `${g.name} · ${kind}`;
+const groupLabel = (g: SectionGroup, i18n: I18n) => {
+  const name = i18n.name(g);
+  const kind = i18n.messages.admin.kinds[g.kind];
+  return name.toLowerCase() === kind.toLowerCase() ? name : `${name} · ${kind}`;
 };
 
-/** The title a section gets until the admin writes their own: "Sauces" or "Sauces en plus". */
+/**
+ * The title a section gets until the admin writes their own: "Sauces" or "Sauces en plus".
+ * It becomes the section's source text, so it's written in the source language (French),
+ * whatever language the admin works in; its translations are typed beside it.
+ */
 export const suggestedLabel = (group: SectionGroup | undefined, included: boolean) =>
   group ? (included ? group.name : `${group.name} en plus`) : "";
 
@@ -40,6 +49,7 @@ export const suggestedLabel = (group: SectionGroup | undefined, included: boolea
 export const newSection = (group: SectionGroup, sortOrder: number): SectionInput => ({
   groupId: group.id,
   label: suggestedLabel(group, true),
+  translations: {},
   included: true,
   minSelect: 0,
   maxSelect: 1,
@@ -72,6 +82,8 @@ export function SectionEditor({
   onRemove: () => void;
   onMove: (delta: -1 | 1) => void;
 }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const [open, setOpen] = useState(defaultOpen);
   const path = `sections.${index}`;
   const errors = useErrorsUnder(`${path}.`);
@@ -90,33 +102,39 @@ export function SectionEditor({
 
   return (
     <div className={cn("rounded-xl border bg-card", errors.length ? "border-destructive/50" : "border-border")}>
-      <div className="flex items-center gap-1 py-2 pl-2 pr-2">
+      <div className="flex items-center gap-1 p-2">
         <button
           type="button"
           aria-expanded={expanded}
           aria-controls={bodyId}
           onClick={() => setOpen(!expanded)}
-          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left transition-colors hover:bg-muted/60"
+          className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-start transition-colors hover:bg-muted/60"
         >
-          <ChevronDownIcon className={cn("size-4 text-muted-foreground transition-transform", !expanded && "-rotate-90")} />
+          <ChevronDownIcon className={cn("size-4 text-muted-foreground transition-transform", !expanded && "-rotate-90 rtl:rotate-90")} />
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="truncate font-semibold">{section.label || "Sans titre"}</span>
-              <Badge variant={included ? "green" : "brand"}>{included ? "Inclus" : "Payant"}</Badge>
-              {section.minSelect > 0 && <Badge>Obligatoire</Badge>}
+              <span className="truncate font-semibold">{i18n.name(section, "label") || t("admin.sections.untitled")}</span>
+              <Badge variant={included ? "green" : "brand"}>{t(included ? "admin.sections.included" : "admin.sections.paid")}</Badge>
+              {section.minSelect > 0 && <Badge>{t("common.required")}</Badge>}
             </span>
             <span className="block truncate text-sm text-muted-foreground">
-              {group ? `${group.name} · ${sectionHint(rules)}` : "Choisissez un groupe d'options"}
+              {group ? `${i18n.name(group)} · ${sectionHint(rules, i18n)}` : t("admin.sections.pickGroup")}
             </span>
           </span>
         </button>
-        <IconButton label="Monter la section" size="icon-sm" disabled={index === 0} onClick={() => onMove(-1)} className="text-muted-foreground">
+        <IconButton label={t("admin.sections.moveUp")} size="icon-sm" disabled={index === 0} onClick={() => onMove(-1)} className="text-muted-foreground">
           <ArrowUpIcon className="size-4" />
         </IconButton>
-        <IconButton label="Descendre la section" size="icon-sm" disabled={index === count - 1} onClick={() => onMove(1)} className="text-muted-foreground">
+        <IconButton
+          label={t("admin.sections.moveDown")}
+          size="icon-sm"
+          disabled={index === count - 1}
+          onClick={() => onMove(1)}
+          className="text-muted-foreground"
+        >
           <ArrowDownIcon className="size-4" />
         </IconButton>
-        <IconButton label="Retirer la section" size="icon-sm" onClick={onRemove} className="text-muted-foreground hover:text-destructive">
+        <IconButton label={t("admin.sections.remove")} size="icon-sm" onClick={onRemove} className="text-muted-foreground hover:text-destructive">
           <TrashIcon className="size-4" />
         </IconButton>
       </div>
@@ -124,46 +142,63 @@ export function SectionEditor({
       {expanded && (
         <div id={bodyId} className="space-y-5 border-t border-border p-4 sm:p-5">
           <SegmentedControl
-            label="Type de section"
+            label={t("admin.sections.type")}
             value={included ? "included" : "paid"}
             onChange={(v) => onChange({ included: v === "included", ...retitle(group, v === "included") })}
             segments={[
-              { value: "included", label: "Inclus", hint: "Sans supplément" },
-              { value: "paid", label: "Payant", hint: "Au prix de chaque option" },
+              { value: "included", label: t("admin.sections.included"), hint: t("admin.sections.includedHint") },
+              { value: "paid", label: t("admin.sections.paid"), hint: t("admin.sections.paidHint") },
             ]}
           />
           <div className="grid gap-5 sm:grid-cols-2">
             <SelectInput
-              label="Groupe d'options"
+              label={t("admin.sections.group")}
               name={`${path}.groupId`}
               value={section.groupId}
               onChange={(groupId) => onChange({ groupId, ...retitle(groups.find((g) => g.id === groupId), included) })}
-              options={groups.map((g) => ({ value: g.id, label: groupLabel(g) }))}
+              options={groups.map((g) => ({ value: g.id, label: groupLabel(g, i18n) }))}
             />
-            <TextInput label="Titre affiché au client" name={`${path}.label`} value={section.label} onChange={(label) => onChange({ label })} required />
+            <div className="space-y-3">
+              <TextInput label={t("admin.sections.label")} name={`${path}.label`} value={section.label} onChange={(label) => onChange({ label })} required />
+              <RowTranslations
+                field="label"
+                label={t("admin.sections.label")}
+                source={section.label}
+                name={`${path}.translations`}
+                value={section.translations}
+                onChange={(translations) => onChange({ translations })}
+              />
+            </div>
           </div>
 
           <div>
             <div className="divide-y divide-border rounded-xl bg-muted px-4">
-              <RuleRow label="Choix minimum" hint="0 = facultatif">
-                <Stepper value={section.minSelect} min={0} max={section.maxSelect} removable={false} onChange={(minSelect) => onChange({ minSelect })} label="le minimum" />
+              <RuleRow label={t("admin.sections.min")} hint={t("admin.sections.minHint")}>
+                <Stepper
+                  value={section.minSelect}
+                  min={0}
+                  max={section.maxSelect}
+                  removable={false}
+                  onChange={(minSelect) => onChange({ minSelect })}
+                  label={t("admin.sections.minLabel")}
+                />
               </RuleRow>
-              <RuleRow label="Choix maximum">
+              <RuleRow label={t("admin.sections.max")}>
                 <Stepper
                   value={section.maxSelect}
                   min={Math.max(1, section.minSelect)}
                   max={MAX_SELECT}
                   onChange={(maxSelect) => onChange({ maxSelect, maxPerOption: Math.min(maxPerOption, maxSelect) })}
-                  label="le maximum"
+                  label={t("admin.sections.maxLabel")}
                 />
               </RuleRow>
-              <RuleRow label="Même option jusqu'à" hint="ex. 2 pour un double bacon">
+              <RuleRow label={t("admin.sections.perOption")} hint={t("admin.sections.perOptionHint")}>
                 <Stepper
                   value={maxPerOption}
                   min={1}
                   max={Math.min(MAX_PER_OPTION, section.maxSelect)}
                   onChange={(v) => onChange({ maxPerOption: v })}
-                  label="le nombre par option"
+                  label={t("admin.sections.perOptionLabel")}
                 />
               </RuleRow>
             </div>
@@ -172,14 +207,14 @@ export function SectionEditor({
             </div>
           </div>
 
-          {group && <CustomerPreview label={section.label} rules={rules} />}
+          {group && <CustomerPreview label={i18n.name(section, "label")} rules={rules} />}
         </div>
       )}
     </div>
   );
 }
 
-/** A rule: its name and an optional hint on the left, its control on the right. */
+/** A rule: its name and an optional hint at the start, its control at the end. */
 function RuleRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
@@ -200,37 +235,39 @@ function CustomerPreview({
   label: string;
   rules: Pick<SectionInput, "minSelect" | "maxSelect"> & { included: boolean; maxPerOption: number; options: SectionGroup["options"] };
 }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const shown = rules.options.slice(0, PREVIEW_OPTIONS);
   return (
     <div className="rounded-xl border border-dashed border-border p-4">
       <p className="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         <EyeIcon className="size-4" />
-        Aperçu client
+        {t("admin.sections.preview")}
       </p>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="font-bold leading-snug">{label || "Sans titre"}</p>
-          <p className="text-sm text-muted-foreground">{sectionHint(rules)}</p>
+          <p className="font-bold leading-snug">{label || t("admin.sections.untitled")}</p>
+          <p className="text-sm text-muted-foreground">{sectionHint(rules, i18n)}</p>
         </div>
-        {rules.minSelect > 0 && <Badge>Obligatoire</Badge>}
+        {rules.minSelect > 0 && <Badge>{t("common.required")}</Badge>}
       </div>
       {shown.length > 0 ? (
         <ul className="mt-3 flex flex-wrap gap-1.5">
           {shown.map((o) => {
-            const price = optionPriceLabel(rules, o);
+            const price = optionPriceLabel(rules, o, i18n);
             return (
               <li key={o.id} className="rounded-full bg-muted px-3 py-1 text-sm">
-                {o.name}
-                {price && <span className="ml-1.5 tabular-nums text-muted-foreground">{price}</span>}
+                {i18n.name(o)}
+                {price && <span className="ms-1.5 tabular-nums text-muted-foreground">{price}</span>}
               </li>
             );
           })}
           {rules.options.length > shown.length && (
-            <li className="px-1 py-1 text-sm text-muted-foreground">+ {plural(rules.options.length - shown.length, "autre")}</li>
+            <li className="px-1 py-1 text-sm text-muted-foreground">{t("admin.sections.others", { count: rules.options.length - shown.length })}</li>
           )}
         </ul>
       ) : (
-        <p className="mt-3 text-sm text-muted-foreground">Ce groupe n&apos;a aucune option disponible.</p>
+        <p className="mt-3 text-sm text-muted-foreground">{t("admin.sections.noOptions")}</p>
       )}
     </div>
   );

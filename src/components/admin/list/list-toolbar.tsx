@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { CloseIcon, SearchIcon } from "@/components/icons";
 import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "@/components/ui/input-group";
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /** Search box and filter chips above a list. */
@@ -22,6 +23,7 @@ export function SearchField({
   placeholder: string;
   className?: string;
 }) {
+  const { t } = useI18n();
   return (
     <InputGroup className={cn("bg-card ring-1 ring-border md:max-w-sm", className)}>
       <InputGroupAddon>
@@ -38,7 +40,7 @@ export function SearchField({
       />
       {value && (
         <InputGroupAddon align="inline-end">
-          <InputGroupButton size="icon-sm" aria-label="Effacer la recherche" onClick={() => onChange("")}>
+          <InputGroupButton size="icon-sm" aria-label={t("admin.list.clearSearch")} onClick={() => onChange("")}>
             <CloseIcon className="size-4" />
           </InputGroupButton>
         </InputGroupAddon>

@@ -37,7 +37,7 @@ export async function saveModifierGroup(id: string | null, input: z.output<typeo
     const [row] = id
       ? await tx.update(modifierGroup).set(group).where(eq(modifierGroup.id, id)).returning({ id: modifierGroup.id })
       : await tx.insert(modifierGroup).values(group).returning({ id: modifierGroup.id });
-    if (!row) notFoundError("Groupe");
+    if (!row) notFoundError();
 
     const existing = await tx
       .select({ id: modifierOption.id })
@@ -63,6 +63,6 @@ export async function saveModifierGroup(id: string | null, input: z.output<typeo
 /** Fails with "still used" while a product section references the group. */
 export async function deleteModifierGroup(id: string) {
   const [row] = await db.delete(modifierGroup).where(eq(modifierGroup.id, id)).returning({ id: modifierGroup.id });
-  if (!row) notFoundError("Groupe");
+  if (!row) notFoundError();
   invalidateMenu();
 }

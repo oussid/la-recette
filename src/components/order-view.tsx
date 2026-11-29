@@ -1,35 +1,34 @@
+"use client";
+
 import { BanknoteIcon, ClockIcon, MapPinIcon, NoteIcon, PhoneIcon, StoreIcon, UserIcon } from "@/components/icons";
 import { LineDetails, LineItem, OrderTotals, Price, QuantityTag } from "@/components/order-summary";
 import { InfoRow, Section } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { formatDateTime } from "@/lib/dates";
-import { formatMAD } from "@/lib/money";
-import { modifierSummary } from "@/lib/order-lines";
-import { FULFILMENT_LABELS, PAYMENT_LABELS } from "@/lib/order-status";
+import { useI18n } from "@/i18n/client";
+import { modifierSummary, unitCount } from "@/lib/order-lines";
 import { RESTAURANT } from "@/lib/restaurant";
-import { plural } from "@/lib/text";
-import type { OrderDetail } from "@/server/services/orders";
+import type { LocalizedOrder } from "@/server/services/orders";
+
+type OrderDetail = LocalizedOrder;
 
 /** Order detail shared by the customer and admin views: items, hand-over details, totals. */
 export function OrderView({ order }: { order: OrderDetail }) {
+  const { t, messages } = useI18n();
   return (
     <>
-      <Section title="Articles" aside={plural(unitCount(order), "article")}>
+      <Section title={t("orders.items")} aside={t("common.items", { count: unitCount(order) })}>
         <OrderItemsCard order={order} />
       </Section>
-      <Section title={FULFILMENT_LABELS[order.fulfilment]}>
+      <Section title={messages.orders.fulfilment[order.fulfilment]}>
         <OrderHandoverCard order={order} />
       </Section>
-      <Section title="Récapitulatif">
+      <Section title={t("cart.summary")}>
         <OrderTotalsCard order={order} />
       </Section>
     </>
   );
 }
-
-/** Units across the order's lines (2 burgers + 1 drink = 3). */
-export const unitCount = (order: Pick<OrderDetail, "items">) => order.items.reduce((n, i) => n + i.quantity, 0);
 
 /** The ordered lines, with their choices and deal components. */
 export function OrderItemsCard({ order }: { order: OrderDetail }) {
@@ -48,6 +47,7 @@ export function OrderItemsCard({ order }: { order: OrderDetail }) {
 
 /** Who, where, notes, payment and when: everything about handing the order over. `callable` adds a call button (staff). */
 export function OrderHandoverCard({ order, callable = false }: { order: OrderDetail; callable?: boolean }) {
+  const { t, messages, dateTime } = useI18n();
   return (
     <Card className="py-0">
       <CardContent className="divide-y divide-border">
@@ -60,22 +60,22 @@ export function OrderHandoverCard({ order, callable = false }: { order: OrderDet
               <Button asChild variant="secondary" size="sm">
                 <a href={`tel:${order.phone}`}>
                   <PhoneIcon className="size-4" />
-                  Appeler
+                  {t("orders.call")}
                 </a>
               </Button>
             )
           }
         >
-          {order.phone}
+          {order.phone && <bdi dir="ltr">{order.phone}</bdi>}
         </InfoRow>
         {order.address ? (
           <InfoRow
             icon={<MapPinIcon />}
-            title="Adresse"
+            title={t("orders.address")}
             end={
               <Button asChild variant="secondary" size="sm">
                 <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(order.address)}`} target="_blank" rel="noreferrer">
-                  Carte
+                  {t("orders.map")}
                 </a>
               </Button>
             }
@@ -84,21 +84,21 @@ export function OrderHandoverCard({ order, callable = false }: { order: OrderDet
           </InfoRow>
         ) : (
           order.fulfilment === "pickup" && (
-            <InfoRow icon={<StoreIcon />} title="Retrait au restaurant">
+            <InfoRow icon={<StoreIcon />} title={t("orders.pickupAtRestaurant")}>
               {RESTAURANT.name}
             </InfoRow>
           )
         )}
         {order.notes && (
-          <InfoRow icon={<NoteIcon />} title="Remarques">
+          <InfoRow icon={<NoteIcon />} title={t("orders.notes")}>
             {order.notes}
           </InfoRow>
         )}
-        <InfoRow icon={<BanknoteIcon />} title="Paiement">
-          {PAYMENT_LABELS[order.fulfilment]}
+        <InfoRow icon={<BanknoteIcon />} title={t("orders.paymentTitle")}>
+          {messages.orders.payment[order.fulfilment]}
         </InfoRow>
-        <InfoRow icon={<ClockIcon />} title="Passée le">
-          {formatDateTime(order.createdAt)}
+        <InfoRow icon={<ClockIcon />} title={t("orders.placedAt")}>
+          {dateTime(order.createdAt)}
         </InfoRow>
       </CardContent>
     </Card>
@@ -117,22 +117,25 @@ export function OrderTotalsCard({ order }: { order: OrderDetail }) {
 }
 
 function OrderItemLine({ item }: { item: OrderDetail["items"][number] }) {
+  const i18n = useI18n();
   return (
     <LineItem
       lead={<QuantityTag quantity={item.quantity} />}
       name={item.name}
-      details={modifierSummary(item.modifiers)}
+      details={modifierSummary(item.modifiers, i18n)}
       end={
-        <p className="text-right text-sm font-semibold">
+        <p className="text-end text-sm font-semibold">
           <Price value={item.lineTotal} />
-          {item.quantity > 1 && <span className="block text-xs font-normal text-muted-foreground">{formatMAD(item.unitPrice)} l&apos;unité</span>}
+          {item.quantity > 1 && (
+            <span className="block text-xs font-normal text-muted-foreground">{i18n.t("orders.unitPrice", { price: i18n.money(item.unitPrice) })}</span>
+          )}
         </p>
       }
     >
       {item.children.map((c) => (
-        <div key={c.id} className="mt-2 border-l-2 border-border pl-3">
+        <div key={c.id} className="mt-2 border-s-2 border-border ps-3">
           <p className="text-sm font-medium">{c.name}</p>
-          <LineDetails lines={modifierSummary(c.modifiers)} />
+          <LineDetails lines={modifierSummary(c.modifiers, i18n)} />
         </div>
       ))}
     </LineItem>

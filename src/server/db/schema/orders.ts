@@ -1,7 +1,7 @@
 import { relations } from "drizzle-orm";
 import { type AnyPgColumn, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { FULFILMENT_TYPES, ORDER_STATUSES } from "../../../lib/order-status";
-import { id, money, timestamps } from "./_shared";
+import { id, money, timestamps, translations } from "./_shared";
 import { user } from "./auth";
 import { deal } from "./deals";
 import { product } from "./menu";
@@ -52,7 +52,9 @@ export const orderItem = pgTable(
     }),
     productId: uuid("product_id").references(() => product.id, { onDelete: "set null" }),
     dealId: uuid("deal_id").references(() => deal.id, { onDelete: "set null" }),
+    /** As ordered, in the source language; `translations` keeps the other languages at that moment. */
     name: text("name").notNull(),
+    translations: translations<"name">(),
     unitPrice: money("unit_price"),
     quantity: integer("quantity").notNull().default(1),
     lineTotal: money("line_total"),
@@ -69,6 +71,7 @@ export const orderItemModifier = pgTable(
       .references(() => orderItem.id, { onDelete: "cascade" }),
     sectionLabel: text("section_label").notNull(),
     optionName: text("option_name").notNull(),
+    translations: translations<"sectionLabel" | "optionName">(),
     quantity: integer("quantity").notNull().default(1),
     chargedPrice: money("charged_price"),
   },

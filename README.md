@@ -47,7 +47,19 @@ src/
   - Weekly opening hours in Morocco time, one range per day. A range can run past midnight (18:00–02:00). Outside the hours, the menu shows when the restaurant reopens and checkout is closed.
   - The district and city shown on the menu.
   - The storefront reads the settings through a cache that is cleared on save. `placeOrder` re-checks all of them from the DB, so a stale page can't get around a pause, the hours or the delivery minimum. The rules are pure functions in `lib/opening-hours.ts` and `lib/restaurant.ts`, with tests.
-- The UI is in French. Zod's French locale is set globally in `lib/validators/common.ts`.
+
+### Languages (French / Arabic, RTL)
+- French at `/…`, Arabic at `/ar/…`. Every route lives under `app/[lang]`. `proxy.ts` rewrites unprefixed URLs to `/fr/…`, sets the `x-locale` request header and remembers the choice in a `locale` cookie. A first visit with an Arabic browser goes to `/ar`. The header switcher links to `/fr/…` or `/ar/…`. The routing rules are pure (`i18n/routing.ts`), with tests.
+- Strings live in `src/i18n/messages/{fr,ar}/*.ts`. French is the source: a key missing from (or added to) another locale fails `tsc`. Tests check placeholders and Arabic plural forms (zero/one/two/few/many/other).
+  - Server Components: `const { t } = await getI18n()`. This reads the `[lang]` root param, so it is safe inside `use cache`.
+  - Client Components: `const { t } = useI18n()`.
+  - Server Actions: `ctx.i18n` from `defineAction`, which reads the proxy's header. Services throw `ActionError.key("errors.…")`.
+  - Pure helpers (`lib/*`) take the `I18n` object. It also formats money, dates and times, with Western digits.
+- Validation messages are dictionary keys (`"validation.required"`). `validate()` in `i18n/zod.ts` translates them, together with zod's own messages. Both forms and actions use it.
+- Menu content: the plain columns hold French. A `translations` jsonb column holds the rest (`{ ar: { name } }`), edited in each admin form's "Traduction" section and falling back to French when empty. `localize()` (`i18n/content.ts`) swaps the texts in at any depth. Storefront getters return localized data. Order lines snapshot the French name plus its translations. A new language needs no migration.
+- Navigation: import `Link`, `useRouter` and `usePathname` from `@/i18n/navigation` and use `localizedRedirect`. ESLint blocks the Next.js originals.
+- RTL: use logical utilities only (`ms-/me-/ps-/pe-/start-/end-/text-start/border-s`), `BackIcon`/`ForwardIcon` for arrows, and `dir="ltr"` on phone, number and money inputs. Radix gets the direction from `I18nProvider`.
+- To add a language: add it to `LOCALES` and `LOCALE_META` in `i18n/config.ts`, then write its dictionary.
 
 ### Security
 - Authorization is enforced in actions and services, never only in `proxy.ts`. The proxy only redirects early as a UX nicety.

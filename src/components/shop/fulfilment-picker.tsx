@@ -1,6 +1,9 @@
+"use client";
+
 import { FulfilmentIcon } from "@/components/icons";
 import { SegmentedControl } from "@/components/segmented-control";
-import { FULFILMENT_LABELS, type Fulfilment } from "@/lib/order-status";
+import { useI18n } from "@/i18n/client";
+import type { Fulfilment } from "@/lib/order-status";
 
 /** Delivery / pickup choice at checkout, among the ways the restaurant `offered`. */
 export function FulfilmentPicker({
@@ -15,15 +18,16 @@ export function FulfilmentPicker({
   value: Fulfilment;
   onChange: (f: Fulfilment) => void;
 }) {
-  const hints: Record<Fulfilment, string> = { delivery: eta, pickup: "Au restaurant" };
+  const { t, messages } = useI18n();
+  const hints: Record<Fulfilment, string> = { delivery: eta, pickup: t("checkout.atRestaurant") };
   return (
     <SegmentedControl
-      label="Mode de commande"
+      label={t("checkout.mode")}
       value={value}
       onChange={onChange}
       segments={offered.map((f) => ({
         value: f,
-        label: FULFILMENT_LABELS[f],
+        label: messages.orders.fulfilment[f],
         hint: hints[f],
         icon: <FulfilmentIcon fulfilment={f} />,
       }))}

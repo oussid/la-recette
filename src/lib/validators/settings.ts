@@ -1,18 +1,18 @@
 import { z } from "zod";
-import { DAY_NAMES, TIME_PATTERN } from "@/lib/opening-hours";
-import { isInternationalPhone, normalizePhone, PHONE_HINT } from "@/lib/phone";
-import { optionalText, price } from "./common";
+import { DAYS_PER_WEEK, TIME_PATTERN } from "@/lib/opening-hours";
+import { isInternationalPhone, normalizePhone } from "@/lib/phone";
+import { optionalText, price, translationsInput } from "./common";
 
-const time = z.string().regex(TIME_PATTERN, "Heure invalide, ex. 18:30");
+const time = z.string().regex(TIME_PATTERN, "validation.time");
 
 const dayHours = z
   .object({ open: z.boolean(), opens: time, closes: time })
   .refine((d) => !d.open || d.opens !== d.closes, {
-    message: "La fermeture doit différer de l'ouverture",
+    message: "validation.closesAtOpening",
     path: ["closes"],
   });
 
-const shortText = (max: number) => z.string().trim().min(1, "Obligatoire").max(max);
+const shortText = (max: number) => z.string().trim().min(1, "validation.required").max(max);
 
 /** The restaurant's settings, as the admin edits them and the server stores them. */
 export const settingsInput = z
@@ -23,7 +23,7 @@ export const settingsInput = z
       .string()
       .trim()
       .transform(normalizePhone)
-      .refine((v) => v === "" || isInternationalPhone(v), PHONE_HINT)
+      .refine((v) => v === "" || isInternationalPhone(v), "validation.phone")
       .transform((v) => v || null)
       .nullable(),
 
@@ -36,13 +36,15 @@ export const settingsInput = z
     pickupAddress: optionalText(200),
 
     hoursEnabled: z.boolean(),
-    openingHours: z.array(dayHours).length(DAY_NAMES.length),
+    openingHours: z.array(dayHours).length(DAYS_PER_WEEK),
 
     district: shortText(60),
     city: shortText(60),
+    /** The customer-facing texts in other languages. */
+    translations: translationsInput({ pauseMessage: 200, deliveryEta: 40, pickupAddress: 200, district: 60, city: 60 }),
   })
   .refine((s) => s.deliveryEnabled || s.pickupEnabled, {
-    message: "Proposez au moins la livraison ou le retrait",
+    message: "validation.noFulfilment",
     path: ["pickupEnabled"],
   });
 

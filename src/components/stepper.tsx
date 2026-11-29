@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 import { MinusIcon, PlusIcon, TrashIcon } from "./icons";
 
@@ -24,11 +27,12 @@ type StepperProps = {
  * turns into a bin at 1, since the next tap removes the item.
  */
 export function Stepper({ value, min = 0, max, onChange, label, size = "sm", removable = min === 0 }: StepperProps) {
+  const { t } = useI18n();
   const s = sizes[size];
-  const button = (name: string, icon: ReactNode, next: number, disabled: boolean) => (
+  const button = (name: "add" | "remove" | "decrease" | "increase", icon: ReactNode, next: number, disabled: boolean) => (
     <button
       type="button"
-      aria-label={`${name} ${label}`}
+      aria-label={t(`common.stepper.${name}`, { label })}
       disabled={disabled}
       onClick={() => onChange(next)}
       className={cn(
@@ -41,14 +45,14 @@ export function Stepper({ value, min = 0, max, onChange, label, size = "sm", rem
   );
 
   if (removable && value === 0) {
-    return <span className={cn("inline-flex rounded-full bg-muted", s.pill)}>{button("Ajouter", <PlusIcon className={s.icon} />, 1, max < 1)}</span>;
+    return <span className={cn("inline-flex rounded-full bg-muted", s.pill)}>{button("add", <PlusIcon className={s.icon} />, 1, max < 1)}</span>;
   }
 
   const removes = removable && value === 1;
   return (
     <span className={cn("inline-flex items-center rounded-full bg-muted", s.pill)}>
       {button(
-        removes ? "Retirer" : "Diminuer",
+        removes ? "remove" : "decrease",
         removes ? <TrashIcon className={s.icon} /> : <MinusIcon className={s.icon} />,
         value - 1,
         value <= min,
@@ -56,7 +60,7 @@ export function Stepper({ value, min = 0, max, onChange, label, size = "sm", rem
       <span aria-live="polite" className={cn("text-center font-semibold tabular-nums", s.count)}>
         {value}
       </span>
-      {button("Augmenter", <PlusIcon className={s.icon} />, value + 1, value >= max)}
+      {button("increase", <PlusIcon className={s.icon} />, value + 1, value >= max)}
     </span>
   );
 }

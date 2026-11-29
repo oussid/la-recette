@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useI18n } from "@/i18n/client";
 import { prefersReducedMotion } from "@/lib/scroll";
 
 type Tab = { id: string; name: string };
@@ -14,6 +15,7 @@ const LOCK_FALLBACK_MS = 1000;
  * Tapping a tab smooth-scrolls to its section (plain anchors still work without JS).
  */
 export function CategoryTabs({ tabs }: { tabs: Tab[] }) {
+  const { t, dir } = useI18n();
   const [active, setActive] = useState(tabs[0]?.id);
   const navRef = useRef<HTMLElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
@@ -63,13 +65,16 @@ export function CategoryTabs({ tabs }: { tabs: Tab[] }) {
     const bar = barRef.current;
     const tab = active ? tabRefs.current.get(active) : undefined;
     if (!strip || !bar || !tab) return;
+    // The bar is placed from the left in both directions (offsetLeft is too).
     bar.style.width = `${tab.offsetWidth}px`;
     bar.style.transform = `translateX(${tab.offsetLeft}px)`;
+    const centred = tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2;
     strip.scrollTo({
-      left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2,
+      // In RTL, scrollLeft runs from 0 (right edge) down to negative values.
+      left: dir === "rtl" ? centred - (strip.scrollWidth - strip.clientWidth) : centred,
       behavior: prefersReducedMotion() ? "auto" : "smooth",
     });
-  }, [active]);
+  }, [active, dir]);
 
   const select = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
     const section = document.getElementById(id);
@@ -86,7 +91,7 @@ export function CategoryTabs({ tabs }: { tabs: Tab[] }) {
   return (
     <nav
       ref={navRef}
-      aria-label="Catégories"
+      aria-label={t("menu.categories")}
       className="sticky top-(--header-h) z-20 h-(--tabs-h) border-b border-border bg-white/85 backdrop-blur-xl"
     >
       <div ref={stripRef} className="scrollbar-none mx-auto h-full max-w-2xl overflow-x-auto">

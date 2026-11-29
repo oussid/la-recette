@@ -1,4 +1,7 @@
+"use client";
+
 import type { ReactNode } from "react";
+import { useI18n } from "@/i18n/client";
 import { statusLabel, type StoreStatus } from "@/lib/opening-hours";
 import { cn } from "@/lib/utils";
 
@@ -21,9 +24,10 @@ export function StatusPill({ tone, className, children }: { tone: keyof typeof D
 
 /** Whether customers can order now: "Ouvert jusqu'à 23h", "Fermé · ouvre demain à 12h"… */
 export function StoreStatusPill({ status, className }: { status: StoreStatus; className?: string }) {
+  const i18n = useI18n();
   return (
     <StatusPill tone={status.open ? "open" : status.reason} className={className}>
-      {statusLabel(status)}
+      {statusLabel(status, i18n)}
     </StatusPill>
   );
 }

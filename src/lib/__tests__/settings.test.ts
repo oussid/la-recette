@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fr } from "./i18n";
 import { normalizePhone } from "../phone";
 import { DEFAULT_SETTINGS, deliveryFeeFor, deliveryShortfall, offeredFulfilments, orderingBlock } from "../restaurant";
 import { settingsInput } from "../validators/settings";
@@ -60,16 +61,16 @@ describe("orderingBlock", () => {
   const s = { ...DEFAULT_SETTINGS, whatsappNumber: "212612345678" };
 
   it("lets customers order when open with a number", () => {
-    expect(orderingBlock(s, MONDAY_1PM)).toBeNull();
+    expect(orderingBlock(s, MONDAY_1PM, fr)).toBeNull();
   });
 
   it("blocks without a WhatsApp number, when paused, and outside the hours", () => {
-    expect(orderingBlock({ ...s, whatsappNumber: null }, MONDAY_1PM)?.title).toBe("Commande en ligne indisponible");
-    expect(orderingBlock({ ...s, acceptingOrders: false, pauseMessage: "Complet ce soir" }, MONDAY_1PM)).toEqual({
+    expect(orderingBlock({ ...s, whatsappNumber: null }, MONDAY_1PM, fr)?.title).toBe("Commande en ligne indisponible");
+    expect(orderingBlock({ ...s, acceptingOrders: false, pauseMessage: "Complet ce soir" }, MONDAY_1PM, fr)).toEqual({
       title: "Commandes en pause",
       message: "Complet ce soir",
     });
-    expect(orderingBlock({ ...s, hoursEnabled: true }, new Date("2026-12-07T09:00:00+01:00"))).toEqual({
+    expect(orderingBlock({ ...s, hoursEnabled: true }, new Date("2026-12-07T09:00:00+01:00"), fr)).toEqual({
       title: "Restaurant fermé",
       message: "Le restaurant est fermé. Il rouvre aujourd'hui à 12h.",
     });

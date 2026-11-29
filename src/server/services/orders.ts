@@ -2,9 +2,10 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { and, count, desc, eq, gte, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import type { z } from "zod";
-import { formatMAD } from "@/lib/money";
+import { localize, type Localized } from "@/i18n/content";
+import type { I18n } from "@/i18n/translator";
 import { TIME_ZONE } from "@/lib/opening-hours";
-import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
+import { ACTIVE_STATUSES, CUSTOMER_CANCELLABLE, canTransition, type OrderStatus } from "@/lib/order-status";
 import type { PricedModifier } from "@/lib/pricing";
 import { deliveryFeeFor, deliveryShortfall, offeredFulfilments, orderingBlock } from "@/lib/restaurant";
 import type { orderInput } from "@/lib/validators/cart";
@@ -19,31 +20,32 @@ import { notFoundError } from "./_helpers";
 import { loadStoreSettings } from "./settings";
 
 async function insertModifiers(tx: Tx, orderItemId: string, modifiers: PricedModifier[]) {
-  if (modifiers.length) await tx.insert(orderItemModifier).values(modifiers.map((m) => ({ ...m, orderItemId })));
+  if (modifiers.length) await tx.insert(orderItemModifier).values(modifiers.map((m) => ({ ...m, translations: m.translations ?? {}, orderItemId })));
 }
 
 /**
  * Saves the order (guest or signed-in) and returns the wa.me link with the
- * order typed in. The message is built from the same priced lines that are
- * saved, so what the restaurant reads always matches the dashboard.
+ * order typed in, in the customer's language. The message is built from the same
+ * priced lines that are saved, so what the restaurant reads always matches the dashboard.
+ * Lines are saved in the source language with their translations, to be shown in any.
  * The restaurant's settings are checked here, whatever the checkout page showed.
  */
-export async function placeOrder(user: SessionUser | null, input: z.output<typeof orderInput>) {
-  const settings = await loadStoreSettings();
-  const blocked = orderingBlock(settings, new Date());
-  if (blocked) throw new ActionError(blocked.message);
+export async function placeOrder(user: SessionUser | null, input: z.output<typeof orderInput>, i18n: I18n) {
+  const settings = localize(await loadStoreSettings(), i18n.locale);
+  const blocked = orderingBlock(settings, new Date(), i18n);
+  if (blocked) throw ActionError.text(blocked.message);
   const whatsappNumber = settings.whatsappNumber!; // orderingBlock checks it's set
   if (!offeredFulfilments(settings).includes(input.fulfilment)) {
-    throw new ActionError(input.fulfilment === "delivery" ? "La livraison n'est pas proposée pour le moment" : "Le retrait n'est pas proposé pour le moment");
+    throw ActionError.key(input.fulfilment === "delivery" ? "errors.deliveryOff" : "errors.pickupOff");
   }
 
-  const quote = await quoteCart(input.lines);
+  const quote = await quoteCart(input.lines, i18n);
   const failed = quote.lines.find((l) => !l.ok);
-  if (failed && !failed.ok) throw new ActionError(failed.error);
+  if (failed && !failed.ok) throw ActionError.text(failed.error);
   const lines = quote.lines.flatMap((l) => (l.ok ? [l.line] : []));
 
   if (deliveryShortfall(settings, input.fulfilment, quote.subtotal) > 0) {
-    throw new ActionError(`La livraison demande au moins ${formatMAD(settings.deliveryMinimum)} de commande`);
+    throw ActionError.key("errors.deliveryMinimum", { minimum: i18n.money(settings.deliveryMinimum) });
   }
 
   const deliveryFee = deliveryFeeFor(settings, input.fulfilment);
@@ -83,6 +85,7 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
           productId: line.type === "product" ? line.refId : null,
           dealId: line.type === "deal" ? line.refId : null,
           name: line.name,
+          translations: line.translations ?? {},
           unitPrice: line.unitPrice,
           quantity: line.quantity,
           lineTotal: line.lineTotal,
@@ -99,6 +102,7 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
             parentItemId: item.id,
             productId: c.productId,
             name: c.name,
+            translations: c.translations ?? {},
             unitPrice: c.unitPrice,
             quantity: 1,
             lineTotal: c.unitPrice,
@@ -117,11 +121,11 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
     customerName: input.customerName,
     address,
     notes: input.notes,
-    lines,
+    lines: localize(lines, i18n.locale),
     subtotal: quote.subtotal,
     deliveryFee,
     total: quote.subtotal + deliveryFee,
-  });
+  }, i18n);
 
   return { id: created.id, number: created.number, token: guestToken, url: whatsappUrl(whatsappNumber, message) };
 }
@@ -143,7 +147,7 @@ function findOrders(where: SQL | undefined, limit = 100) {
     columns: listColumns,
     orderBy: [desc(order.createdAt)],
     limit,
-    with: { items: { where: isNull(orderItem.parentItemId), columns: { name: true, quantity: true } } },
+    with: { items: { where: isNull(orderItem.parentItemId), columns: { name: true, translations: true, quantity: true } } },
   });
 }
 export type OrderRow = Awaited<ReturnType<typeof findOrders>>[number];
@@ -161,6 +165,8 @@ function findOrderDetail(where: SQL | undefined) {
   });
 }
 export type OrderDetail = NonNullable<Awaited<ReturnType<typeof findOrderDetail>>>;
+/** An order as shown: its lines named in the viewer's language. */
+export type LocalizedOrder = Localized<OrderDetail>;
 
 // Customer reads are always scoped to the session user's id.
 export const listMyOrders = (user: SessionUser) => findOrders(eq(order.userId, user.id), 50);
@@ -173,7 +179,7 @@ export async function cancelMyOrder(user: SessionUser, id: string) {
     .set({ status: "CANCELLED" })
     .where(and(eq(order.id, id), eq(order.userId, user.id), inArray(order.status, [...CUSTOMER_CANCELLABLE])))
     .returning({ id: order.id });
-  if (!row) throw new ActionError("Cette commande ne peut plus être annulée");
+  if (!row) throw ActionError.key("errors.notCancellable");
 }
 
 /** Dashboard filter: "active" (still to handle), "all", or one status. */
@@ -225,9 +231,12 @@ export async function updateOrderStatus(id: string, to: OrderStatus) {
     where: eq(order.id, id),
     columns: { status: true, fulfilment: true },
   });
-  if (!current) notFoundError("Commande");
+  if (!current) notFoundError();
   if (!canTransition(current.status, to, current.fulfilment)) {
-    throw new ActionError(`Impossible de passer de « ${STATUS_LABELS[current.status]} » à « ${STATUS_LABELS[to]} »`);
+    throw ActionError.key("errors.transition", {
+      from: ({ messages }) => messages.orders.status[current.status],
+      to: ({ messages }) => messages.orders.status[to],
+    });
   }
   // Compare-and-set on the previous status guards against concurrent updates.
   // Once staff handle the order, the guest can no longer replace it.
@@ -236,5 +245,5 @@ export async function updateOrderStatus(id: string, to: OrderStatus) {
     .set({ status: to, guestToken: null })
     .where(and(eq(order.id, id), eq(order.status, current.status)))
     .returning({ id: order.id });
-  if (!row) throw new ActionError("La commande a été modifiée entre-temps, actualisez la page");
+  if (!row) throw ActionError.key("errors.orderChanged");
 }

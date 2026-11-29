@@ -1,0 +1,92 @@
+/** Shared words, formats and the restaurant's opening status. */
+export const common = {
+  money: "{amount} MAD",
+  discount: "−{percent} %",
+  hour: "{h}h",
+  hourMinute: "{h}h{m}",
+  justNow: "à l'instant",
+  /** "Label : value", with the language's spacing around the colon. */
+  labelled: "{label} : {value}",
+  listSeparator: ", ",
+  /** Monday first, like the opening hours. */
+  days: ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+  free: "Gratuite",
+  items: { one: "{count} article", other: "{count} articles" },
+  insteadOf: "au lieu de",
+  from: "dès",
+  back: "Retour",
+  edit: "Modifier",
+  optional: "Facultatif",
+  required: "Obligatoire",
+  done: "fait",
+  unexpected: "Une erreur est survenue",
+  stepper: {
+    add: "Ajouter {label}",
+    remove: "Retirer {label}",
+    decrease: "Diminuer {label}",
+    increase: "Augmenter {label}",
+  },
+  language: "Changer de langue",
+} as const;
+
+export const nav = {
+  backToMenu: "Retour à la carte",
+  seeMenu: "Voir la carte",
+  discoverMenu: "Découvrir la carte",
+  cart: "Panier",
+  cartWithItems: "Panier, {items}",
+  viewCart: "Voir le panier",
+  account: "Mon compte",
+  signIn: "Se connecter",
+  signOut: "Se déconnecter",
+  myOrders: "Mes commandes",
+  admin: "Administration",
+} as const;
+
+export const meta = {
+  tagline: "Commandez en ligne, on s'occupe du reste.",
+  titles: {
+    login: "Connexion",
+    register: "Créer un compte",
+    cart: "Panier",
+    checkout: "Commande",
+    myOrders: "Mes commandes",
+    orderTracking: "Suivi de commande",
+    notFound: "Page introuvable",
+    admin: "Administration",
+    adminOrders: "Commandes",
+    adminOrder: "Commande",
+    products: "Produits",
+    product: "Produit",
+    categories: "Catégories",
+    category: "Catégorie",
+    deals: "Offres",
+    deal: "Offre",
+    modifiers: "Options",
+    modifierGroup: "Groupe d'options",
+    settings: "Réglages",
+  },
+  notFound: {
+    text: "Cette page n'existe pas ou n'est plus disponible.",
+  },
+} as const;
+
+export const store = {
+  open: "Ouvert",
+  openUntil: "Ouvert jusqu'à {time}",
+  paused: "Commandes en pause",
+  closed: "Fermé",
+  closedOpens: "Fermé · ouvre {when}",
+  today: "aujourd'hui à {time}",
+  tomorrow: "demain à {time}",
+  onDay: "{day} à {time}",
+  pausedMessage: "Le restaurant ne prend pas de commandes pour le moment.",
+  closedReopens: "Le restaurant est fermé. Il rouvre {when}.",
+  closedNow: "Le restaurant est fermé pour le moment.",
+  closedTitle: "Restaurant fermé",
+  unavailableTitle: "Commande en ligne indisponible",
+  unavailableMessage: "La commande en ligne n'est pas disponible pour le moment. Merci d'appeler le restaurant.",
+  deliveryAndPickup: "Livraison partout à {city}, ou à emporter.",
+  deliveryOnly: "Livraison partout à {city}.",
+  pickupOnly: "À emporter, au restaurant.",
+} as const;

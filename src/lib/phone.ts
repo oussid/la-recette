@@ -11,5 +11,3 @@ export function normalizePhone(input: string): string {
 
 /** International digits, without the leading +: what wa.me accepts. */
 export const isInternationalPhone = (digits: string) => /^[1-9]\d{7,14}$/.test(digits);
-
-export const PHONE_HINT = "Utilisez 0612345678 ou le format international, ex. 212612345678";

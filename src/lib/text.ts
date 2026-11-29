@@ -1,7 +1,22 @@
-/** Lowercase, accent-free form for forgiving search: "Crème Brûlée" → "creme brulee". */
-export const normalizeSearch = (text: string) =>
-  text.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().trim();
+/** Arabic letters typed several ways (hamza seats, final yaa, taa marbuta) folded to one. */
+const ARABIC_FOLDS: [RegExp, string][] = [
+  [/[أإآٱ]/g, "ا"],
+  [/ى/g, "ي"],
+  [/ة/g, "ه"],
+  [/ؤ/g, "و"],
+  [/ئ/g, "ي"],
+];
 
-/** French count label: 0 and 1 are singular. plural(2, "article") → "2 articles". */
-export const plural = (n: number, singular: string, pluralForm = `${singular}s`) =>
-  `${n} ${n > 1 ? pluralForm : singular}`;
+/**
+ * Lowercase, accent-free form for forgiving search: "Crème Brûlée" → "creme brulee",
+ * "الدجاجة المشويّة" → "الدجاجه المشويه" (no harakat or tatweel, unified letter variants).
+ */
+export function normalizeSearch(text: string): string {
+  let out = text
+    .normalize("NFD")
+    .replace(/[\p{Diacritic}ً-ٰٟـ]/gu, "")
+    .toLowerCase()
+    .trim();
+  for (const [pattern, replacement] of ARABIC_FOLDS) out = out.replace(pattern, replacement);
+  return out;
+}

@@ -1,15 +1,12 @@
-import { formatMAD } from "./money";
-import { closedMessage, DEFAULT_WEEK, storeStatus } from "./opening-hours";
+import type { I18n } from "@/i18n/translator";
+import { closedMessage, DEFAULT_WEEK, storeStatus, type OrderingHours } from "./opening-hours";
 import type { Fulfilment } from "./order-status";
 import type { StoreSettings } from "./validators/settings";
 
 export type { StoreSettings };
 
-/** The brand: fixed, like the logo. Everything staff change lives in the settings. */
-export const RESTAURANT = {
-  name: "La Recette",
-  tagline: "Commandez en ligne, on s'occupe du reste.",
-} as const;
+/** The brand: fixed, like the logo, in every language. Everything staff change lives in the settings. */
+export const RESTAURANT = { name: "La Recette" } as const;
 
 /** What the restaurant runs on until an admin saves the settings page. */
 export const DEFAULT_SETTINGS: StoreSettings = {
@@ -26,6 +23,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
   openingHours: DEFAULT_WEEK,
   district: "Mimouza",
   city: "Kénitra",
+  translations: { ar: { deliveryEta: "25–40 دقيقة", district: "ميموزا", city: "القنيطرة" } },
 };
 
 /** What the customer needs to know at the cart and checkout. */
@@ -48,19 +46,15 @@ export const deliveryShortfall = (s: FulfilmentSettings, fulfilment: Fulfilment,
   fulfilment === "delivery" ? Math.max(0, s.deliveryMinimum - subtotal) : 0;
 
 /** A fee as shown in totals: "Gratuite" when there is none. */
-export const formatFee = (fee: number) => (fee === 0 ? "Gratuite" : formatMAD(fee));
+export const formatFee = (fee: number, { t, money }: I18n) => (fee === 0 ? t("common.free") : money(fee));
 
 /** Why customers can't order right now (a title and a line to explain), or null when they can. */
 export type OrderingBlock = { title: string; message: string };
 
-export function orderingBlock(s: StoreSettings, now: Date): OrderingBlock | null {
-  if (!s.whatsappNumber) {
-    return {
-      title: "Commande en ligne indisponible",
-      message: "La commande en ligne n'est pas disponible pour le moment. Merci d'appeler le restaurant.",
-    };
-  }
+export function orderingBlock(s: OrderingHours & Pick<StoreSettings, "whatsappNumber">, now: Date, i18n: I18n): OrderingBlock | null {
+  const { t } = i18n;
+  if (!s.whatsappNumber) return { title: t("store.unavailableTitle"), message: t("store.unavailableMessage") };
   const status = storeStatus(s, now);
   if (status.open) return null;
-  return { title: status.reason === "paused" ? "Commandes en pause" : "Restaurant fermé", message: closedMessage(status) };
+  return { title: t(status.reason === "paused" ? "store.paused" : "store.closedTitle"), message: closedMessage(status, i18n) };
 }

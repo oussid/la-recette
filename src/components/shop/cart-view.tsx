@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { DiscountedPrice } from "@/components/discounted-price";
 import { EmptyState } from "@/components/empty-state";
@@ -13,15 +12,15 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/client";
+import { Link } from "@/i18n/navigation";
 import { cart, cartCount, type StoredLine } from "@/lib/cart-store";
-import { formatMAD } from "@/lib/money";
 import { deliveryShortfall, offeredFulfilments, type FulfilmentSettings, type OrderingBlock } from "@/lib/restaurant";
-import { plural } from "@/lib/text";
 import { cn } from "@/lib/utils";
 import { useHydrated } from "@/lib/use-hydrated";
 import { MAX_LINE_QUANTITY } from "@/lib/validators/cart";
 import type { CartQuote } from "@/server/services/cart-pricing";
-import { useCartQuote } from "./use-cart-quote";
+import { lineLabel, useCartQuote } from "./use-cart-quote";
 
 /** Lines whose photos may be visible on first paint: loaded eagerly for LCP. */
 const ABOVE_THE_FOLD_LINES = 3;
@@ -31,11 +30,12 @@ const ABOVE_THE_FOLD_LINES = 3;
  * While the restaurant isn't taking orders (`blocked`), it says so and holds the cart.
  */
 export function CartView({ settings, blocked }: { settings: FulfilmentSettings; blocked: OrderingBlock | null }) {
+  const { t, money } = useI18n();
   const hydrated = useHydrated();
   const { lines, quote, lineQuote, pending, error } = useCartQuote();
 
   if (!hydrated) return <CartSkeleton />;
-  if (!lines.length) return <EmptyCart>Ajoutez des plats depuis la carte : ils vous attendront ici.</EmptyCart>;
+  if (!lines.length) return <EmptyCart>{t("cart.emptyHint")}</EmptyCart>;
 
   // Checkout starts on the first way offered: the cart previews its fee.
   const fulfilment = offeredFulfilments(settings)[0];
@@ -52,11 +52,13 @@ export function CartView({ settings, blocked }: { settings: FulfilmentSettings; 
         <Alert variant="warning" className="mt-6">
           <ClockIcon />
           <AlertTitle>{blocked.title}</AlertTitle>
-          <AlertDescription>{blocked.message} Votre panier vous attend.</AlertDescription>
+          <AlertDescription>
+            {blocked.message} {t("cart.waiting")}
+          </AlertDescription>
         </Alert>
       )}
 
-      <Section title="Votre commande" aside={plural(cartCount(lines), "article")}>
+      <Section title={t("cart.yourOrder")} aside={t("common.items", { count: cartCount(lines) })}>
         <ul className="divide-y divide-border">
           {lines.map((line, i) => (
             <CartLine key={line.key} line={line} quoted={lineQuote(line.key)} priceClass={dim} eager={i < ABOVE_THE_FOLD_LINES} />
@@ -64,23 +66,25 @@ export function CartView({ settings, blocked }: { settings: FulfilmentSettings; 
         </ul>
         <Link
           href="/"
-          className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full pr-3 font-semibold transition-colors hover:text-muted-foreground"
+          className="mt-1 inline-flex min-h-11 items-center gap-2 rounded-full pe-3 font-semibold transition-colors hover:text-muted-foreground"
         >
           <span className="grid size-8 place-items-center rounded-full bg-muted">
             <PlusIcon className="size-4" />
           </span>
-          Ajouter des articles
+          {t("cart.addItems")}
         </Link>
       </Section>
 
-      <Section title="Récapitulatif">
+      <Section title={t("cart.summary")}>
         <Card className={dim}>
           <CardContent>
             <OrderTotals subtotal={quote?.subtotal ?? null} deliveryFee={previewFee} />
             {settings.deliveryEnabled && shortfall > 0 && (
               <p className="mt-3 text-sm text-muted-foreground">
-                Livraison à partir de {formatMAD(settings.deliveryMinimum)} : ajoutez encore {formatMAD(shortfall)}
-                {settings.pickupEnabled && ", ou choisissez le retrait"}.
+                {t(settings.pickupEnabled ? "cart.deliveryMinimumOrPickup" : "cart.deliveryMinimum", {
+                  minimum: money(settings.deliveryMinimum),
+                  missing: money(shortfall),
+                })}
               </p>
             )}
           </CardContent>
@@ -90,19 +94,19 @@ export function CartView({ settings, blocked }: { settings: FulfilmentSettings; 
       {(error || unavailable) && (
         <Alert variant="destructive" className="mt-6">
           <AlertIcon />
-          <AlertDescription>{error ?? "Certains articles ne sont plus disponibles. Retirez-les du panier pour continuer."}</AlertDescription>
+          <AlertDescription>{error ?? t("cart.unavailable")}</AlertDescription>
         </Alert>
       )}
 
       <BottomBar>
         {!canOrder ? (
           <Button size="lg" disabled>
-            Commander
+            {t("cart.order")}
           </Button>
         ) : (
           <Button asChild size="lg">
             <Link href="/checkout">
-              <span className="flex-1 text-left">Commander</span>
+              <span className="flex-1 text-start">{t("cart.order")}</span>
               <Price value={quote && quote.subtotal + (previewFee ?? 0)} className={dim} />
             </Link>
           </Button>
@@ -113,13 +117,14 @@ export function CartView({ settings, blocked }: { settings: FulfilmentSettings; 
 }
 
 export function EmptyCart({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   return (
     <EmptyState
       icon={<BagIcon />}
-      title="Votre panier est vide"
+      title={t("cart.empty")}
       action={
         <Button asChild size="lg">
-          <Link href="/">Voir la carte</Link>
+          <Link href="/">{t("nav.seeMenu")}</Link>
         </Button>
       }
     >
@@ -139,17 +144,19 @@ function CartLine({
   priceClass: string;
   eager: boolean;
 }) {
+  const i18n = useI18n();
   const error = quoted && !quoted.ok ? quoted.error : undefined;
+  const { name, details } = lineLabel(line, quoted, i18n);
   return (
     <LineItem
       lead={<ItemThumb imagePublicId={line.imagePublicId} px={64} eager={eager} dimmed={!!error} className="size-16 rounded-xl" />}
-      name={line.name}
-      details={line.summary}
+      name={name}
+      details={details}
       error={error}
       end={
         // Centred on the photo beside it.
         <div className="flex h-16 items-center">
-          <Stepper value={line.quantity} max={MAX_LINE_QUANTITY} onChange={(q) => cart.setQuantity(line.key, q)} label={line.name} />
+          <Stepper value={line.quantity} max={MAX_LINE_QUANTITY} onChange={(q) => cart.setQuantity(line.key, q)} label={name} />
         </div>
       }
     >
@@ -165,8 +172,9 @@ function CartLine({
 }
 
 export function CartSkeleton() {
+  const { t } = useI18n();
   return (
-    <div aria-busy aria-label="Chargement du panier" className="pt-8">
+    <div aria-busy aria-label={t("cart.loading")} className="pt-8">
       <Skeleton className="mb-3 h-6 w-44 rounded-md" />
       {Array.from({ length: 2 }, (_, i) => (
         <div key={i} className="flex items-center gap-3.5 py-4">

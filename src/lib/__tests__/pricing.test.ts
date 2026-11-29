@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fr } from "./i18n";
 import { dealPriceRange, discountedPrice, priceDeal, priceProduct, type PricingDeal, type PricingProduct } from "../pricing";
 
 const sauces = [
@@ -27,46 +28,46 @@ const sel = (sectionId: string, optionId: string, quantity = 1) => ({ sectionId,
 
 describe("priceProduct", () => {
   it("charges base + paid sections; included sauces are free", () => {
-    const r = priceProduct(tacos, [sel("incl", "algerienne"), sel("incl", "truffe"), sel("paid", "samourai", 2), sel("size", "l")]);
+    const r = priceProduct(tacos, [sel("incl", "algerienne"), sel("incl", "truffe"), sel("paid", "samourai", 2), sel("size", "l")], fr);
     expect(r.ok && r.value.unitPrice).toBe(4500 + 0 + 1000 + 1000);
   });
 
   it("enforces min/max per section", () => {
-    expect(priceProduct(tacos, []).ok).toBe(false); // size required
-    const tooMany = priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne"), sel("incl", "samourai"), sel("incl", "truffe")]);
+    expect(priceProduct(tacos, [], fr).ok).toBe(false); // size required
+    const tooMany = priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne"), sel("incl", "samourai"), sel("incl", "truffe")], fr);
     expect(tooMany.ok).toBe(false);
   });
 
   it("rejects foreign, duplicate, unavailable and over-quantity selections", () => {
-    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "nope")]).ok).toBe(false);
-    expect(priceProduct(tacos, [sel("size", "m"), sel("ghost", "algerienne")]).ok).toBe(false);
-    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne"), sel("incl", "algerienne")]).ok).toBe(false);
-    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "off")]).ok).toBe(false);
-    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne", 2)]).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "nope")], fr).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("size", "m"), sel("ghost", "algerienne")], fr).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne"), sel("incl", "algerienne")], fr).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "off")], fr).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("size", "m"), sel("incl", "algerienne", 2)], fr).ok).toBe(false);
   });
 
   it("charges nothing for any pick of an included section, however pricey the option", () => {
-    const r = priceProduct(tacos, [sel("size", "m"), sel("incl", "truffe"), sel("incl", "samourai")]);
+    const r = priceProduct(tacos, [sel("size", "m"), sel("incl", "truffe"), sel("incl", "samourai")], fr);
     expect(r.ok && r.value.unitPrice).toBe(4500);
     expect(r.ok && r.value.modifiers.every((m) => m.chargedPrice === 0)).toBe(true);
   });
 
   it("charges each unit of a paid section at its option's price", () => {
-    const r = priceProduct(tacos, [sel("size", "m"), sel("paid", "algerienne", 2), sel("paid", "truffe")]);
+    const r = priceProduct(tacos, [sel("size", "m"), sel("paid", "algerienne", 2), sel("paid", "truffe")], fr);
     expect(r.ok && r.value.unitPrice).toBe(4500 + 2 * 500 + 1500);
     const algerienne = r.ok ? r.value.modifiers.find((m) => m.optionName === "Algérienne") : undefined;
     expect(algerienne?.chargedPrice).toBe(1000);
   });
 
   it("rejects unavailable products", () => {
-    expect(priceProduct({ ...tacos, isAvailable: false }, [sel("size", "m")]).ok).toBe(false);
+    expect(priceProduct({ ...tacos, isAvailable: false }, [sel("size", "m")], fr).ok).toBe(false);
   });
 
   it("previews the price of an incomplete pick when asked to, keeping the other rules", () => {
-    const r = priceProduct(tacos, [sel("paid", "truffe")], { requireComplete: false });
+    const r = priceProduct(tacos, [sel("paid", "truffe")], fr, { requireComplete: false });
     expect(r.ok && r.value.unitPrice).toBe(4500 + 1500);
-    expect(priceProduct(tacos, [sel("paid", "truffe")]).ok).toBe(false);
-    expect(priceProduct(tacos, [sel("incl", "off")], { requireComplete: false }).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("paid", "truffe")], fr).ok).toBe(false);
+    expect(priceProduct(tacos, [sel("incl", "off")], fr, { requireComplete: false }).ok).toBe(false);
   });
 });
 
@@ -115,7 +116,7 @@ describe("priceDeal", () => {
     const r = priceDeal(deal, [
       { slotId: "main", productId: "tacos", selections: [sel("size", "l")] },
       { slotId: "drink", productId: "coke", selections: [] },
-    ], products);
+    ], products, fr);
     if (!r.ok) throw new Error(r.error);
     // Tacos 45 → 36, + size L 10; Coke 12 → 9,60 → 9.
     expect(r.value.components.map((c) => [c.unitPrice, c.originalPrice])).toEqual([[3600 + 1000, 4500 + 1000], [900, 1200]]);
@@ -124,21 +125,21 @@ describe("priceDeal", () => {
   });
 
   it("rejects missing slots, disallowed products and duplicates", () => {
-    expect(priceDeal(deal, [{ slotId: "main", productId: "tacos", selections: [sel("size", "m")] }], products).ok).toBe(false);
+    expect(priceDeal(deal, [{ slotId: "main", productId: "tacos", selections: [sel("size", "m")] }], products, fr).ok).toBe(false);
     expect(priceDeal(deal, [
       { slotId: "main", productId: "coke", selections: [] },
       { slotId: "drink", productId: "coke", selections: [] },
-    ], products).ok).toBe(false);
+    ], products, fr).ok).toBe(false);
     expect(priceDeal(deal, [
       { slotId: "main", productId: "tacos", selections: [sel("size", "m")] },
       { slotId: "main", productId: "tacos", selections: [sel("size", "m")] },
-    ], products).ok).toBe(false);
+    ], products, fr).ok).toBe(false);
   });
 
   it("previews an incomplete deal when asked to", () => {
     const partial = [{ slotId: "drink", productId: "coke", selections: [] }];
-    const r = priceDeal(deal, partial, products, { requireComplete: false });
+    const r = priceDeal(deal, partial, products, fr, { requireComplete: false });
     expect(r.ok && [r.value.unitPrice, r.value.originalUnitPrice]).toEqual([900, 1200]);
-    expect(priceDeal(deal, partial, products).ok).toBe(false);
+    expect(priceDeal(deal, partial, products, fr).ok).toBe(false);
   });
 });

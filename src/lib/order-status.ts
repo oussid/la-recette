@@ -1,3 +1,5 @@
+import type { I18n } from "@/i18n/translator";
+
 export const ORDER_STATUSES = [
   "PENDING",
   "CONFIRMED",
@@ -12,37 +14,11 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const FULFILMENT_TYPES = ["delivery", "pickup"] as const;
 export type Fulfilment = (typeof FULFILMENT_TYPES)[number];
 
-export const STATUS_LABELS: Record<OrderStatus, string> = {
-  PENDING: "En attente",
-  CONFIRMED: "Confirmée",
-  PREPARING: "En préparation",
-  READY: "Prête",
-  OUT_FOR_DELIVERY: "En livraison",
-  COMPLETED: "Terminée",
-  CANCELLED: "Annulée",
-};
+// Labels (status, "move to" buttons, fulfilment, payment) live in `messages.orders`.
 
-/** Button text for moving an order *to* a status. */
-export const STATUS_ACTIONS: Record<OrderStatus, string> = {
-  PENDING: "Remettre en attente",
-  CONFIRMED: "Confirmer",
-  PREPARING: "Lancer la préparation",
-  READY: "Marquer prête",
-  OUT_FOR_DELIVERY: "Envoyer en livraison",
-  COMPLETED: "Terminer",
-  CANCELLED: "Annuler",
-};
-
-export const FULFILMENT_LABELS: Record<Fulfilment, string> = {
-  delivery: "Livraison",
-  pickup: "À emporter",
-};
-
-/** Payment is always cash, when the order changes hands. */
-export const PAYMENT_LABELS: Record<Fulfilment, string> = {
-  delivery: "Espèces à la livraison",
-  pickup: "Espèces au retrait",
-};
+/** The toast once staff moved an order on: "Commande n°1042 : en préparation". */
+export const statusMovedMessage = (number: number, to: OrderStatus, { t, messages, locale }: I18n) =>
+  t("admin.orders.moved", { number, status: messages.orders.status[to].toLocaleLowerCase(locale) });
 
 /** Orders the kitchen still has to deal with. */
 export const ACTIVE_STATUSES: readonly OrderStatus[] = ["PENDING", "CONFIRMED", "PREPARING", "READY", "OUT_FOR_DELIVERY"];

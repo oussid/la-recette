@@ -4,7 +4,7 @@ import { useState } from "react";
 import { CategoriesIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
-import { plural } from "@/lib/text";
+import { useI18n } from "@/i18n/client";
 import { EntityList, EntityRow } from "./list/entity-row";
 import { ListEmpty, NoResults } from "./list/list-empty";
 import { FilterChips, ListToolbar, SearchField } from "./list/list-toolbar";
@@ -25,13 +25,15 @@ const SEARCH_FROM = 8;
 
 /** The menu's categories, in menu order, each with its product count and a visibility switch. */
 export function CategoryList({ categories }: { categories: CategoryListItem[] }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const search = useListQuery();
   const [visibility, setVisibility] = useState<VisibilityFilter>("all");
 
   if (!categories.length) {
     return (
-      <ListEmpty icon={<CategoriesIcon />} title="Aucune catégorie" createHref="/admin/categories/new" createLabel="Créer une catégorie">
-        Les catégories rangent la carte en rubriques : Burgers, Tacos, Boissons…
+      <ListEmpty icon={<CategoriesIcon />} title={t("admin.categories.empty")} createHref="/admin/categories/new" createLabel={t("admin.categories.create")}>
+        {t("admin.categories.emptyHint")}
       </ListEmpty>
     );
   }
@@ -43,8 +45,17 @@ export function CategoryList({ categories }: { categories: CategoryListItem[] })
     <div className="space-y-5">
       {(categories.length >= SEARCH_FROM || hasHidden) && (
         <ListToolbar>
-          {categories.length >= SEARCH_FROM && <SearchField value={search.query} onChange={search.setQuery} placeholder="Rechercher une catégorie" />}
-          {hasHidden && <FilterChips label="Filtrer par visibilité" value={visibility} onChange={setVisibility} chips={visibilityChips(categories, true)} />}
+          {categories.length >= SEARCH_FROM && (
+            <SearchField value={search.query} onChange={search.setQuery} placeholder={t("admin.categories.search")} />
+          )}
+          {hasHidden && (
+            <FilterChips
+              label={t("admin.list.filterVisibility")}
+              value={visibility}
+              onChange={setVisibility}
+              chips={visibilityChips(categories, i18n, true)}
+            />
+          )}
         </ListToolbar>
       )}
       {shown.length === 0 ? (
@@ -62,14 +73,14 @@ export function CategoryList({ categories }: { categories: CategoryListItem[] })
               href={`/admin/categories/${c.id}`}
               thumb={<ItemThumb imagePublicId={c.imagePublicId} px={56} dimmed={!c.isActive} className="size-14 rounded-xl" />}
               title={c.name}
-              badges={!c.isActive && <Badge>Masquée</Badge>}
+              badges={!c.isActive && <Badge>{t("admin.list.hiddenBadgeFeminine")}</Badge>}
               meta={
                 c.productCount ? (
                   <GuardedLink href={`/admin/products?category=${c.id}`} className="relative z-10 hover:text-foreground hover:underline">
-                    {plural(c.productCount, "produit")}
+                    {t("admin.categories.products", { count: c.productCount })}
                   </GuardedLink>
                 ) : (
-                  "Aucun produit"
+                  t("admin.categories.noProducts")
                 )
               }
               trailing={<VisibilitySwitch entity="category" id={c.id} name={c.name} isActive={c.isActive} />}

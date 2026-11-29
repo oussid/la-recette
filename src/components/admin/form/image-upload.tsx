@@ -6,6 +6,7 @@ import { ImageIcon, TrashIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { useI18n } from "@/i18n/client";
 import type { ImageInput } from "@/lib/validators/common";
 import { cn } from "@/lib/utils";
 import { getUploadSignatureAction } from "@/server/actions/admin";
@@ -41,6 +42,7 @@ export function ImageUpload({
   onChange: (image: ImageInput) => void;
 }) {
   const id = useId();
+  const { t } = useI18n();
   const [preview, setPreview] = useState(currentPublicId);
   const [busy, setBusy] = useState(false);
   const [dragging, setDragging] = useState(false);
@@ -49,15 +51,15 @@ export function ImageUpload({
   async function upload(file: File | undefined) {
     if (!file || busy) return;
     setError(null);
-    if (!file.type.startsWith("image/")) return setError("Choisissez une image (JPG, PNG ou WebP)");
-    if (file.size > MAX_UPLOAD_BYTES) return setError("L'image doit faire moins de 8 Mo");
+    if (!file.type.startsWith("image/")) return setError(t("admin.image.notImage"));
+    if (file.size > MAX_UPLOAD_BYTES) return setError(t("admin.image.tooBig"));
     setBusy(true);
     try {
       const image = await uploadToCloudinary(file, folder);
       setPreview(image.publicId);
       onChange(image);
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : "Échec de l'envoi");
+      setError(e instanceof Error && e.message ? e.message : t("admin.image.failed"));
     } finally {
       setBusy(false);
     }
@@ -104,15 +106,15 @@ export function ImageUpload({
             <span className="grid size-12 place-items-center rounded-full bg-background shadow-sm">
               <ImageIcon />
             </span>
-            <span className="text-sm font-semibold">Ajouter une photo</span>
-            <span className="text-xs text-muted-foreground">Cliquez ou glissez une image · 8 Mo max.</span>
+            <span className="text-sm font-semibold">{t("admin.image.add")}</span>
+            <span className="text-xs text-muted-foreground">{t("admin.image.hint")}</span>
           </span>
         )}
         {busy && (
           <span className="absolute inset-0 grid place-items-center bg-background/70 backdrop-blur-sm">
             <span className="flex items-center gap-2 text-sm font-semibold">
               <Spinner />
-              Envoi…
+              {t("admin.image.uploading")}
             </span>
           </span>
         )}
@@ -122,7 +124,7 @@ export function ImageUpload({
           <Button asChild variant="secondary" size="sm" className="flex-1 cursor-pointer">
             <label htmlFor={id} aria-disabled={busy || undefined}>
               <ImageIcon className="size-4" />
-              Remplacer
+              {t("admin.image.replace")}
             </label>
           </Button>
           <Button
@@ -136,7 +138,7 @@ export function ImageUpload({
             }}
           >
             <TrashIcon className="size-4" />
-            Retirer
+            {t("admin.image.remove")}
           </Button>
         </div>
       )}

@@ -1,6 +1,6 @@
 import { relations, sql } from "drizzle-orm";
 import { check, index, integer, pgTable, primaryKey, text, timestamp, uuid } from "drizzle-orm/pg-core";
-import { id, imageColumns, isActive, sortOrder, timestamps } from "./_shared";
+import { id, imageColumns, isActive, sortOrder, timestamps, translations } from "./_shared";
 import { product } from "./menu";
 
 /**
@@ -13,6 +13,7 @@ export const deal = pgTable(
     id: id(),
     name: text("name").notNull(),
     description: text("description"),
+    translations: translations<"name" | "description">(),
     discountPercent: integer("discount_percent").notNull().default(10),
     ...imageColumns(),
     startsAt: timestamp("starts_at", { withTimezone: true }),
@@ -32,6 +33,7 @@ export const dealSlot = pgTable(
       .notNull()
       .references(() => deal.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    translations: translations<"name">(),
     sortOrder: sortOrder(),
   },
   (t) => [index("deal_slot_deal_idx").on(t.dealId)],

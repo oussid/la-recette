@@ -1,3 +1,4 @@
+import type { I18n } from "@/i18n/translator";
 import { dealPriceRange } from "./pricing";
 import { normalizeSearch } from "./text";
 
@@ -16,6 +17,14 @@ export function dealSchedule(d: Pick<Schedule, "startsAt" | "endsAt">, now = new
   if (d.startsAt && d.startsAt > now) return "upcoming";
   if (d.endsAt && d.endsAt <= now) return "ended";
   return "live";
+}
+
+/** "Du 1 déc. au 31 déc.", "À partir du 1 déc.", "Jusqu'au 31 déc.", or null without dates. */
+export function scheduleRange({ startsAt, endsAt }: Pick<Schedule, "startsAt" | "endsAt">, { t, shortDate }: I18n): string | null {
+  if (startsAt && endsAt) return t("admin.deals.between", { start: shortDate(startsAt), end: shortDate(endsAt) });
+  if (startsAt) return t("admin.deals.after", { start: shortDate(startsAt) });
+  if (endsAt) return t("admin.deals.until", { end: shortDate(endsAt) });
+  return null;
 }
 
 /** How a deal's price reads: a reduction off `originalPrice`, "from" when choices vary it. */
@@ -52,11 +61,11 @@ export const menuItemHref = (type: "product" | "deal", id: string) => `/#${menuI
 /** Section anchor for deals. Category anchors are prefixed, so a category can never collide with it. */
 export const DEALS_SECTION_ID = "offres";
 
-/** Shapes the menu for the storefront: live deals first as "Offres", then each non-empty category. */
-export function toMenuSections({ categories, deals }: MenuInput, now = new Date()): MenuSection[] {
+/** Shapes the (localized) menu for the storefront: live deals first as "Offres", then each non-empty category. */
+export function toMenuSections({ categories, deals }: MenuInput, { t }: I18n, now = new Date()): MenuSection[] {
   const offers: MenuSection = {
     id: DEALS_SECTION_ID,
-    name: "Offres",
+    name: t("menu.deals"),
     items: deals.flatMap((d) => {
       const range = isDealLive(d, now) && dealPriceRange(d.discountPercent, d.slotPrices);
       // A deal with a slot left with nothing to order can't be ordered at all.

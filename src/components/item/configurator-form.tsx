@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { BottomBar } from "@/components/page-parts";
 import { Stepper } from "@/components/stepper";
 import { Button } from "@/components/ui/button";
-import { formatMAD } from "@/lib/money";
+import { useI18n } from "@/i18n/client";
 import { prefersReducedMotion } from "@/lib/scroll";
 import { MAX_LINE_QUANTITY } from "@/lib/validators/cart";
 
@@ -36,6 +36,7 @@ export function ConfiguratorForm({
   onAdd: (quantity: number) => void;
   children: ReactNode;
 }) {
+  const { t, money } = useI18n();
   const [quantity, setQuantity] = useState(1);
   const [attempted, setAttempted] = useState(false);
 
@@ -43,7 +44,7 @@ export function ConfiguratorForm({
     e.preventDefault();
     if (!blocker) {
       onAdd(quantity);
-      toast.success(quantity > 1 ? `${quantity} articles ajoutés au panier` : "Ajouté au panier");
+      toast.success(t("item.added", { count: quantity }));
       return;
     }
     setAttempted(true);
@@ -58,7 +59,7 @@ export function ConfiguratorForm({
       {children}
 
       <div className="flex justify-center pt-10">
-        <Stepper size="lg" value={quantity} min={1} max={MAX_LINE_QUANTITY} onChange={setQuantity} label="la quantité" />
+        <Stepper size="lg" value={quantity} min={1} max={MAX_LINE_QUANTITY} onChange={setQuantity} label={t("item.quantity")} />
       </div>
 
       <BottomBar>
@@ -68,14 +69,14 @@ export function ConfiguratorForm({
         <Button type="submit" size="lg" disabled={unavailable !== undefined}>
           {unavailable ?? (
             <span className="tabular-nums">
-              Ajouter {quantity} pour{" "}
+              {t("item.add", { quantity })}{" "}
               {originalUnitPrice > unitPrice && (
                 <s className="font-normal opacity-60">
-                  <span className="sr-only">au lieu de </span>
-                  {formatMAD(originalUnitPrice * quantity)}
+                  <span className="sr-only">{t("common.insteadOf")} </span>
+                  {money(originalUnitPrice * quantity)}
                 </s>
               )}{" "}
-              {formatMAD(unitPrice * quantity)}
+              {money(unitPrice * quantity)}
             </span>
           )}
         </Button>

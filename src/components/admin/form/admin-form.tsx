@@ -6,9 +6,10 @@ import type { z } from "zod";
 import { CheckIcon } from "@/components/icons";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useI18n } from "@/i18n/client";
+import { validate } from "@/i18n/zod";
 import { useAction, type ActionIssue } from "@/lib/use-action";
 import { cn } from "@/lib/utils";
-import { plural } from "@/lib/text";
 import { useUnsavedChanges } from "../shell/unsaved-changes";
 import { FormErrorsProvider, toFieldErrors, type FieldErrors } from "./errors";
 
@@ -57,6 +58,7 @@ export function AdminForm<D, T>({
   footer?: ReactNode;
   children: ReactNode;
 }) {
+  const i18n = useI18n();
   const form = useRef<HTMLFormElement>(null);
   const saving = useAction();
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -95,10 +97,8 @@ export function AdminForm<D, T>({
   }
 
   function submit() {
-    const parsed = schema.safeParse(data);
-    if (!parsed.success) {
-      return fail(parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })), null);
-    }
+    const parsed = validate(schema, data, i18n);
+    if (!parsed.success) return fail(parsed.issues, null);
     setErrors({});
     setFormError(null);
     saving.run(
@@ -160,23 +160,24 @@ function SaveBar({ cancel, isNew, dirty, pending, errorCount, formError }: {
   errorCount: number;
   formError: string | null;
 }) {
+  const { t } = useI18n();
   const status = pending ? (
-    <span className="text-muted-foreground">Enregistrement…</span>
+    <span className="text-muted-foreground">{t("admin.form.saving")}</span>
   ) : errorCount ? (
-    <span className="font-medium text-destructive">{plural(errorCount, "champ")} à corriger</span>
+    <span className="font-medium text-destructive">{t("admin.form.errors", { count: errorCount })}</span>
   ) : formError ? (
     <span className="font-medium text-destructive">{formError}</span>
   ) : isNew ? (
-    <span className="text-muted-foreground">Pas encore enregistré</span>
+    <span className="text-muted-foreground">{t("admin.form.notSaved")}</span>
   ) : dirty ? (
     <span className="flex items-center gap-2 font-medium">
       <span aria-hidden className="size-2 rounded-full bg-amber-500" />
-      Modifications non enregistrées
+      {t("admin.form.unsaved")}
     </span>
   ) : (
     <span className="flex items-center gap-1.5 text-muted-foreground">
       <CheckIcon className="size-4 text-green-600" />
-      Tout est enregistré
+      {t("admin.form.allSaved")}
     </span>
   );
 
@@ -194,7 +195,7 @@ function SaveBar({ cancel, isNew, dirty, pending, errorCount, formError }: {
         <div className="hidden sm:contents">{cancel}</div>
         <Button type="submit" disabled={pending || (!isNew && !dirty)} className="min-w-32">
           {pending && <Spinner />}
-          {isNew ? "Créer" : "Enregistrer"}
+          {t(isNew ? "admin.form.create" : "admin.form.save")}
         </Button>
       </div>
     </div>

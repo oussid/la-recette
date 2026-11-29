@@ -1,13 +1,16 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatMAD } from "@/lib/money";
+import { useI18n } from "@/i18n/client";
 import { formatFee } from "@/lib/restaurant";
 import { cn } from "@/lib/utils";
 
 /** An amount in MAD, or a placeholder while it is being quoted. */
 export function Price({ value, className }: { value: number | null | undefined; className?: string }) {
+  const { money } = useI18n();
   if (value == null) return <Skeleton className="inline-block h-[1em] w-16 align-middle" />;
-  return <span className={cn("whitespace-nowrap tabular-nums", className)}>{formatMAD(value)}</span>;
+  return <span className={cn("whitespace-nowrap tabular-nums", className)}>{money(value)}</span>;
 }
 
 /**
@@ -70,15 +73,17 @@ export function QuantityTag({ quantity }: { quantity: number }) {
  * (pickup); a `null` subtotal is still being quoted and shows as a placeholder.
  */
 export function OrderTotals({ subtotal, deliveryFee }: { subtotal: number | null; deliveryFee?: number }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const total = subtotal == null ? null : subtotal + (deliveryFee ?? 0);
   return (
     <dl className="space-y-2.5 text-sm">
-      <TotalsRow label="Sous-total">
+      <TotalsRow label={t("cart.subtotal")}>
         <Price value={subtotal} />
       </TotalsRow>
-      {deliveryFee !== undefined && <TotalsRow label="Frais de livraison">{formatFee(deliveryFee)}</TotalsRow>}
+      {deliveryFee !== undefined && <TotalsRow label={t("cart.deliveryFee")}>{formatFee(deliveryFee, i18n)}</TotalsRow>}
       <div className="flex items-baseline justify-between gap-3 border-t border-border pt-3 text-lg font-bold">
-        <dt>Total</dt>
+        <dt>{t("cart.total")}</dt>
         <dd>
           <Price value={total} />
         </dd>

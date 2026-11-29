@@ -1,7 +1,7 @@
 import { relations, sql } from "drizzle-orm";
 import { boolean, check, index, integer, pgEnum, pgTable, text, uuid } from "drizzle-orm/pg-core";
 import { MODIFIER_KINDS } from "../../../lib/modifier-kinds";
-import { id, imageColumns, isActive, money, sortOrder, timestamps } from "./_shared";
+import { id, imageColumns, isActive, money, sortOrder, timestamps, translations } from "./_shared";
 
 export const modifierKind = pgEnum("modifier_kind", MODIFIER_KINDS);
 
@@ -9,6 +9,7 @@ export const category = pgTable("category", {
   id: id(),
   name: text("name").notNull(),
   description: text("description"),
+  translations: translations<"name" | "description">(),
   ...imageColumns(),
   sortOrder: sortOrder(),
   isActive: isActive(),
@@ -24,6 +25,7 @@ export const product = pgTable(
       .references(() => category.id, { onDelete: "restrict" }),
     name: text("name").notNull(),
     description: text("description"),
+    translations: translations<"name" | "description">(),
     basePrice: money("base_price"),
     ...imageColumns(),
     isAvailable: boolean("is_available").notNull().default(true),
@@ -41,6 +43,7 @@ export const product = pgTable(
 export const modifierGroup = pgTable("modifier_group", {
   id: id(),
   name: text("name").notNull(),
+  translations: translations<"name">(),
   kind: modifierKind("kind").notNull(),
   sortOrder: sortOrder(),
   isActive: isActive(),
@@ -55,6 +58,7 @@ export const modifierOption = pgTable(
       .notNull()
       .references(() => modifierGroup.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    translations: translations<"name">(),
     price: money("price"),
     isAvailable: boolean("is_available").notNull().default(true),
     sortOrder: sortOrder(),
@@ -78,6 +82,7 @@ export const productModifierSection = pgTable(
       .notNull()
       .references(() => modifierGroup.id, { onDelete: "restrict" }),
     label: text("label").notNull(),
+    translations: translations<"label">(),
     minSelect: integer("min_select").notNull().default(0),
     maxSelect: integer("max_select").notNull().default(1),
     included: boolean("included").notNull().default(false),

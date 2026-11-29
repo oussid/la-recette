@@ -3,7 +3,13 @@
  * and the server (authoritative pricing at checkout) so the logic exists once.
  */
 
-export type PricingOption = { id: string; name: string; price: number; isAvailable: boolean };
+import { snapshotTranslations, type Translations } from "@/i18n/content";
+import type { I18n } from "@/i18n/translator";
+
+/** Staff-entered names can carry other languages; priced lines keep them so orders can be shown in any. */
+type Translated<F extends string> = { translations?: Translations<F> | null };
+
+export type PricingOption = { id: string; name: string; price: number; isAvailable: boolean } & Translated<"name">;
 
 export type PricingSection = {
   id: string;
@@ -14,7 +20,7 @@ export type PricingSection = {
   included: boolean;
   maxPerOption: number;
   options: PricingOption[];
-};
+} & Translated<"label">;
 
 export type PricingProduct = {
   id: string;
@@ -22,15 +28,15 @@ export type PricingProduct = {
   basePrice: number;
   isAvailable: boolean;
   sections: PricingSection[];
-};
+} & Translated<"name">;
 
 export type PricingDeal = {
   id: string;
   name: string;
   /** Reduction applied to the base price of every product picked in the deal. */
   discountPercent: number;
-  slots: { id: string; name: string; products: { productId: string }[] }[];
-};
+  slots: ({ id: string; name: string; products: { productId: string }[] } & Translated<"name">)[];
+} & Translated<"name">;
 
 export type Selection = { sectionId: string; optionId: string; quantity: number };
 export type DealChoice = { slotId: string; productId: string; selections: Selection[] };
@@ -41,7 +47,7 @@ export type PricedModifier = {
   quantity: number;
   /** Total charged for this line (0 when covered by the free quantity). */
   chargedPrice: number;
-};
+} & Translated<"sectionLabel" | "optionName">;
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -54,6 +60,23 @@ const fail = (error: string): { ok: false; error: string } => ({ ok: false, erro
  */
 export type PricingOptions = { requireComplete?: boolean };
 
+/** The translations of an entity's `name`, as a priced line snapshots them. */
+export const nameTranslations = (e: Translated<string>) => snapshotTranslations({ name: { from: e, field: "name" } });
+
+/** Rule violations, in the customer's language, naming the item in it too. */
+const failure = ({ t, name }: I18n) => ({
+  invalidOption: (p: PricingProduct) => fail(t("pricing.invalidOption", { item: name(p) })),
+  unavailable: (e: PricingProduct | PricingOption) => fail(t("pricing.unavailable", { item: name(e) })),
+  duplicateOption: (o: PricingOption) => fail(t("pricing.duplicateOption", { option: name(o) })),
+  invalidQuantity: (o: PricingOption) => fail(t("pricing.invalidQuantity", { option: name(o) })),
+  sectionMin: (s: PricingSection) => fail(t("pricing.sectionMin", { section: name(s, "label"), min: s.minSelect })),
+  sectionMax: (s: PricingSection) => fail(t("pricing.sectionMax", { section: name(s, "label"), max: s.maxSelect })),
+  dealIncomplete: (d: PricingDeal) => fail(t("pricing.dealIncomplete", { deal: name(d) })),
+  dealDuplicate: (d: PricingDeal) => fail(t("pricing.dealDuplicate", { deal: name(d) })),
+  slotRequired: (d: PricingDeal, slot: PricingDeal["slots"][number]) => fail(t("pricing.slotRequired", { deal: name(d), slot: name(slot) })),
+  slotInvalid: (d: PricingDeal, slot: PricingDeal["slots"][number]) => fail(t("pricing.slotInvalid", { deal: name(d), slot: name(slot) })),
+});
+
 /**
  * Validates selections against a product's sections and prices the modifiers.
  * Picks in an included section are free; in any other section each unit costs its option's price.
@@ -61,23 +84,25 @@ export type PricingOptions = { requireComplete?: boolean };
 export function priceModifiers(
   product: PricingProduct,
   selections: Selection[],
+  i18n: I18n,
   { requireComplete = true }: PricingOptions = {},
 ): Result<{ total: number; modifiers: PricedModifier[] }> {
+  const failed = failure(i18n);
   const sectionsById = new Map(product.sections.map((s) => [s.id, s]));
   const seen = new Set<string>();
   const bySection = new Map<string, { option: PricingOption; quantity: number }[]>();
 
   for (const sel of selections) {
     const section = sectionsById.get(sel.sectionId);
-    if (!section) return fail(`Option invalide pour ${product.name}`);
+    if (!section) return failed.invalidOption(product);
     const option = section.options.find((o) => o.id === sel.optionId);
-    if (!option) return fail(`Option invalide pour ${product.name}`);
-    if (!option.isAvailable) return fail(`${option.name} n'est plus disponible`);
+    if (!option) return failed.invalidOption(product);
+    if (!option.isAvailable) return failed.unavailable(option);
     const key = `${sel.sectionId}:${sel.optionId}`;
-    if (seen.has(key)) return fail(`Option en double : ${option.name}`);
+    if (seen.has(key)) return failed.duplicateOption(option);
     seen.add(key);
     if (!Number.isInteger(sel.quantity) || sel.quantity < 1 || sel.quantity > section.maxPerOption) {
-      return fail(`Quantité invalide pour ${option.name}`);
+      return failed.invalidQuantity(option);
     }
     const list = bySection.get(section.id) ?? [];
     list.push({ option, quantity: sel.quantity });
@@ -90,22 +115,28 @@ export function priceModifiers(
   for (const section of product.sections) {
     const picked = bySection.get(section.id) ?? [];
     const count = picked.reduce((n, p) => n + p.quantity, 0);
-    if (requireComplete && count < section.minSelect) return fail(`${section.label} : choisissez-en au moins ${section.minSelect}`);
-    if (count > section.maxSelect) return fail(`${section.label} : ${section.maxSelect} au maximum`);
+    if (requireComplete && count < section.minSelect) return failed.sectionMin(section);
+    if (count > section.maxSelect) return failed.sectionMax(section);
 
     for (const { option, quantity } of picked) {
       const chargedPrice = section.included ? 0 : quantity * option.price;
       total += chargedPrice;
-      modifiers.push({ sectionLabel: section.label, optionName: option.name, quantity, chargedPrice });
+      modifiers.push({
+        sectionLabel: section.label,
+        optionName: option.name,
+        quantity,
+        chargedPrice,
+        translations: snapshotTranslations({ sectionLabel: { from: section, field: "label" }, optionName: { from: option, field: "name" } }),
+      });
     }
   }
 
   return { ok: true, value: { total, modifiers } };
 }
 
-export function priceProduct(product: PricingProduct, selections: Selection[], options?: PricingOptions) {
-  if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
-  const mods = priceModifiers(product, selections, options);
+export function priceProduct(product: PricingProduct, selections: Selection[], i18n: I18n, options?: PricingOptions) {
+  if (!product.isAvailable) return failure(i18n).unavailable(product);
+  const mods = priceModifiers(product, selections, i18n, options);
   if (!mods.ok) return mods;
   return {
     ok: true as const,
@@ -121,7 +152,7 @@ export type PricedDealComponent = {
   /** What the same choice costs outside the deal. */
   originalPrice: number;
   modifiers: PricedModifier[];
-};
+} & Translated<"name">;
 
 /** A fully priced cart line, as quoted to the customer and saved on the order. */
 export type PricedLine = {
@@ -135,18 +166,20 @@ export type PricedLine = {
   lineTotal: number;
   modifiers: PricedModifier[];
   components: PricedDealComponent[];
-};
+} & Translated<"name">;
 
 export function priceDeal(
   deal: PricingDeal,
   choices: DealChoice[],
   productsById: Map<string, PricingProduct>,
+  i18n: I18n,
   options: PricingOptions = {},
 ): Result<{ unitPrice: number; originalUnitPrice: number; components: PricedDealComponent[] }> {
+  const failed = failure(i18n);
   const requireComplete = options.requireComplete ?? true;
-  if (requireComplete && choices.length !== deal.slots.length) return fail(`${deal.name} : complétez tous les choix`);
+  if (requireComplete && choices.length !== deal.slots.length) return failed.dealIncomplete(deal);
   const choiceBySlot = new Map(choices.map((c) => [c.slotId, c]));
-  if (choiceBySlot.size !== choices.length) return fail(`${deal.name} : choix en double`);
+  if (choiceBySlot.size !== choices.length) return failed.dealDuplicate(deal);
 
   let unitPrice = 0;
   let originalUnitPrice = 0;
@@ -155,16 +188,17 @@ export function priceDeal(
   for (const slot of deal.slots) {
     const choice = choiceBySlot.get(slot.id);
     if (!choice && !requireComplete) continue;
-    if (!choice) return fail(`${deal.name} : « ${slot.name} » est obligatoire`);
+    if (!choice) return failed.slotRequired(deal, slot);
     const allowed = slot.products.some((p) => p.productId === choice.productId);
     const product = productsById.get(choice.productId);
-    if (!allowed || !product) return fail(`${deal.name} : choix invalide pour « ${slot.name} »`);
-    if (!product.isAvailable) return fail(`${product.name} n'est plus disponible`);
-    const mods = priceModifiers(product, choice.selections, options);
+    if (!allowed || !product) return failed.slotInvalid(deal, slot);
+    if (!product.isAvailable) return failed.unavailable(product);
+    const mods = priceModifiers(product, choice.selections, i18n, options);
     if (!mods.ok) return mods;
     const component = {
       productId: product.id,
       name: product.name,
+      translations: nameTranslations(product),
       unitPrice: discountedPrice(product.basePrice, deal.discountPercent) + mods.value.total,
       originalPrice: product.basePrice + mods.value.total,
       modifiers: mods.value.modifiers,

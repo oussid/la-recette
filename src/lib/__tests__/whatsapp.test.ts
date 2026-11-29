@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { validate } from "@/i18n/zod";
+import { ar, fr } from "./i18n";
 import { priceDeal, priceProduct, type PricedLine, type PricingDeal, type PricingProduct } from "../pricing";
 import { orderInput } from "../validators/cart";
 import { buildOrderMessage, whatsappUrl, type OrderMessage } from "../whatsapp";
 
-const text = buildOrderMessage;
+const text = (o: OrderMessage) => buildOrderMessage(o, fr);
 
 const water: PricedLine = {
   type: "product",
@@ -125,6 +127,14 @@ describe("buildOrderMessage", () => {
     expect(text({ ...base, number: 1043, replaces: 1042 })).toMatch(/^\*Commande n°1043\*\n_Remplace la commande n°1042_\n/);
   });
 
+  it("writes the whole message in Arabic for an Arabic customer", () => {
+    const msg = buildOrderMessage({ ...base, deliveryFee: 1000, total: 1600 }, ar);
+    expect(msg).toMatch(/^\*الطلب رقم 1042\*\n/);
+    expect(msg).toContain("المجموع الفرعي: 6,00 درهم\nرسوم التوصيل: 10,00 درهم\n*المجموع: 16,00 درهم*");
+    expect(msg).toContain("*التوصيل*\nالاسم: Sara");
+    expect(msg).toContain("الدفع: الدفع نقدًا عند التوصيل");
+  });
+
   it("groups thousands the Moroccan way", () => {
     expect(text({ ...base, total: 123450 })).toContain("*Total : 1.234,50 MAD*");
   });
@@ -139,10 +149,13 @@ describe("orderInput", () => {
     expect(orderInput.safeParse({ ...valid, fulfilment: "pickup", address: "" }).success).toBe(true);
   });
 
-  it("rejects an empty cart, in French", () => {
-    const r = orderInput.safeParse({ ...valid, lines: [] });
-    expect(r.success).toBe(false);
-    expect(r.error?.issues[0]?.message).toBe("Votre panier est vide");
+  it("rejects an empty cart, in the customer's language", () => {
+    const say = (i18n: typeof fr) => {
+      const r = validate(orderInput, { ...valid, lines: [] }, i18n);
+      return r.success ? null : r.issues[0]?.message;
+    };
+    expect(say(fr)).toBe("Votre panier est vide");
+    expect(say(ar)).toBe("سلتك فارغة");
   });
 });
 
@@ -184,8 +197,8 @@ describe("buildOrderMessage with the real pricing engine", () => {
   it("prints exactly what was charged: included picks free, paid picks priced, deal reduced", () => {
     // Algérienne is included (free), Truffe is an extra sauce (+15), Bacon ×3 = 30.
     const sauces = [sel("s", "alg"), sel("e", "truffe")];
-    const p = priceProduct(product, [...sauces, sel("x", "bacon", 3)]);
-    const d = priceDeal(deal, [{ slotId: "main", productId: "tacos", selections: sauces }, { slotId: "drink", productId: "coca", selections: [] }], products);
+    const p = priceProduct(product, [...sauces, sel("x", "bacon", 3)], fr);
+    const d = priceDeal(deal, [{ slotId: "main", productId: "tacos", selections: sauces }, { slotId: "drink", productId: "coca", selections: [] }], products, fr);
     if (!p.ok || !d.ok) throw new Error("fixture should price");
 
     const lines: PricedLine[] = [
@@ -193,7 +206,7 @@ describe("buildOrderMessage with the real pricing engine", () => {
       { type: "deal", refId: "menu", name: "Menu", unitPrice: d.value.unitPrice, originalUnitPrice: d.value.originalUnitPrice, quantity: 2, lineTotal: d.value.unitPrice * 2, modifiers: [], components: d.value.components },
     ];
     const total = lines.reduce((s, l) => s + l.lineTotal, 0);
-    const msg = buildOrderMessage({ ...base, fulfilment: "pickup", address: null, lines, subtotal: total, total });
+    const msg = buildOrderMessage({ ...base, fulfilment: "pickup", address: null, lines, subtotal: total, total }, fr);
 
     // 45 + 15 (Truffe) + 30 (bacon) = 90 each; menu at -20 %: tacos 36 + 15 (Truffe, full price) + Coca 9 = 60 each.
     expect(msg).toContain(

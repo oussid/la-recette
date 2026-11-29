@@ -30,6 +30,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   cacheComponents: true,
   partialPrefetching: true,
+  // Routes live under `app/[lang]`; URLs outside every locale get `app/global-not-found.tsx`.
+  experimental: { globalNotFound: true },
   // All images are Cloudinary public IDs; Cloudinary resizes, not the VM.
   images: { loader: "custom", loaderFile: "./src/lib/image-loader.ts" },
   async headers() {

@@ -5,6 +5,7 @@ import { DiscountBadge } from "@/components/discounted-price";
 import { DealsIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
+import { useI18n } from "@/i18n/client";
 import type { DealSchedule } from "@/lib/menu";
 import { DealScheduleBadge } from "./deal-schedule";
 import { EntityList, EntityRow, metaLine } from "./list/entity-row";
@@ -29,13 +30,15 @@ const SEARCH_FROM = 8;
 
 /** The deals, with where their dates put them and a visibility switch. */
 export function DealList({ deals }: { deals: DealListItem[] }) {
+  const i18n = useI18n();
+  const { t } = i18n;
   const search = useListQuery();
   const [visibility, setVisibility] = useState<VisibilityFilter>("all");
 
   if (!deals.length) {
     return (
-      <ListEmpty icon={<DealsIcon />} title="Aucune offre" createHref="/admin/deals/new" createLabel="Créer une offre">
-        Une offre est un menu à prix fixe : le client choisit un produit pour chaque étape (burger, accompagnement, boisson…).
+      <ListEmpty icon={<DealsIcon />} title={t("admin.deals.empty")} createHref="/admin/deals/new" createLabel={t("admin.deals.create")}>
+        {t("admin.deals.emptyHint")}
       </ListEmpty>
     );
   }
@@ -47,8 +50,10 @@ export function DealList({ deals }: { deals: DealListItem[] }) {
     <div className="space-y-5">
       {(deals.length >= SEARCH_FROM || hasHidden) && (
         <ListToolbar>
-          {deals.length >= SEARCH_FROM && <SearchField value={search.query} onChange={search.setQuery} placeholder="Rechercher une offre" />}
-          {hasHidden && <FilterChips label="Filtrer par visibilité" value={visibility} onChange={setVisibility} chips={visibilityChips(deals, true)} />}
+          {deals.length >= SEARCH_FROM && <SearchField value={search.query} onChange={search.setQuery} placeholder={t("admin.deals.search")} />}
+          {hasHidden && (
+            <FilterChips label={t("admin.list.filterVisibility")} value={visibility} onChange={setVisibility} chips={visibilityChips(deals, i18n, true)} />
+          )}
         </ListToolbar>
       )}
       {shown.length === 0 ? (
@@ -69,11 +74,11 @@ export function DealList({ deals }: { deals: DealListItem[] }) {
               badges={
                 <>
                   <DiscountBadge percent={d.discountPercent} />
-                  {!d.isActive && <Badge>Masquée</Badge>}
+                  {!d.isActive && <Badge>{t("admin.list.hiddenBadgeFeminine")}</Badge>}
                   <DealScheduleBadge schedule={d.schedule} />
                 </>
               }
-              meta={metaLine("Sur chaque produit choisi", d.range)}
+              meta={metaLine(t("admin.deals.onEachProduct"), d.range)}
               trailing={<VisibilitySwitch entity="deal" id={d.id} name={d.name} isActive={d.isActive} />}
             />
           ))}

@@ -1,12 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
 import type { z } from "zod";
 import { ConfirmButton } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
+import { useI18n } from "@/i18n/client";
+import { useRouter } from "@/i18n/navigation";
 import { useAction } from "@/lib/use-action";
 import { GuardedLink } from "../shell/unsaved-changes";
 import { AdminForm, type Failure } from "./admin-form";
@@ -44,6 +45,7 @@ export function EntityForm<D>({
   children: ReactNode;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   return (
     <AdminForm
       {...form}
@@ -52,11 +54,11 @@ export function EntityForm<D>({
         if (!id && saved) router.replace(`${listHref}/${saved.id}`);
         else router.refresh();
       }}
-      savedMessage={id ? "Modifications enregistrées" : "Créé avec succès"}
+      savedMessage={t(id ? "admin.form.saved" : "admin.form.created")}
       isNew={!id}
       cancel={
         <Button asChild variant="ghost">
-          <GuardedLink href={listHref}>Annuler</GuardedLink>
+          <GuardedLink href={listHref}>{t("admin.form.cancel")}</GuardedLink>
         </Button>
       }
       footer={id && remove && deletion && <DangerZone id={id} remove={remove} listHref={listHref} {...deletion} />}
@@ -73,19 +75,20 @@ function DangerZone({ id, remove, listHref, what, blockedReason }: {
   blockedReason?: string | null;
 }) {
   const router = useRouter();
+  const { t } = useI18n();
   const { run, pending, error } = useAction();
   return (
-    <FormSection
-      title="Supprimer"
-      tone="danger"
-      description={blockedReason ?? `Supprime définitivement ${what}. Pour le retirer de la carte sans le perdre, masquez-le plutôt.`}
-    >
+    <FormSection title={t("admin.form.delete.title")} tone="danger" description={blockedReason ?? t("admin.form.delete.hint", { what })}>
       <div className="flex flex-col items-start gap-2">
         <ConfirmButton
-          confirm={{ title: `Supprimer ${what} ?`, description: "Cette action est irréversible.", confirmLabel: "Supprimer" }}
+          confirm={{
+            title: t("admin.form.delete.confirm", { what }),
+            description: t("admin.form.delete.irreversible"),
+            confirmLabel: t("admin.form.delete.action"),
+          }}
           onConfirm={() =>
             run(remove, { id }, () => {
-              toast.success("Supprimé");
+              toast.success(t("admin.form.delete.done"));
               router.push(listHref);
               router.refresh();
             })
@@ -94,7 +97,7 @@ function DangerZone({ id, remove, listHref, what, blockedReason }: {
           size="sm"
         >
           {pending && <Spinner />}
-          Supprimer {what}
+          {t("admin.form.delete.button", { what })}
         </ConfirmButton>
         {error && <p className="text-sm text-destructive">{error}</p>}
       </div>

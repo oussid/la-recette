@@ -34,7 +34,8 @@
 }
 
 @theme inline {
-  --font-sans: var(--font-figtree), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  /* Latin from Figtree, Arabic from Noto Sans Arabic: each script finds its glyphs, in any locale. */
+  --font-sans: var(--font-figtree), var(--font-arabic), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-heading: var(--font-sans);
 
   --color-brand: var(--brand);
@@ -96,4 +97,7 @@
   button:not(:disabled), [role="button"]:not(:disabled) { cursor: pointer; }
   h1 { @apply text-xl font-bold; }
   h2 { @apply text-lg font-semibold; }
+  /* Arabic letters join: letter-spacing (tracking-*) breaks the joins, and the script needs more leading. */
+  :lang(ar) { letter-spacing: normal !important; }
+  html:lang(ar) body { line-height: 1.6; }
 }

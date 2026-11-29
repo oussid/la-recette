@@ -1,11 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import type { I18n } from "@/i18n/translator";
 import { toPayload, useCart, type StoredLine } from "@/lib/cart-store";
+import { describeLine } from "@/lib/selections";
 import { quoteCartAction } from "@/server/actions/shop";
 import type { CartQuote } from "@/server/services/cart-pricing";
 
 type Quoted = { lines: StoredLine[]; quote: CartQuote | null; error: string | null };
+type QuotedLine = CartQuote["lines"][number];
+
+/**
+ * What a cart line is called. The browser stored its name in the language it was added in;
+ * the quote names it in the page's language, so once it's in, it wins (switching language relabels the cart).
+ */
+export function lineLabel(line: StoredLine, quoted: QuotedLine | undefined, i18n: I18n): { name: string; details: string[] } {
+  return quoted?.ok ? { name: quoted.line.name, details: describeLine(quoted.line, i18n) } : { name: line.name, details: line.summary };
+}
 
 /**
  * Cart lines + their authoritative server-side quote, refreshed whenever the cart changes.

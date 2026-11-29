@@ -54,14 +54,22 @@ function appIcon(Icon: LucideIcon) {
   return AppIcon;
 }
 
+function mirrored(Icon: LucideIcon) {
+  const AppIcon = appIcon(Icon);
+  const Mirrored = ({ className, ...props }: LucideProps) => <AppIcon className={cn("rtl:-scale-x-100", className)} {...props} />;
+  Mirrored.displayName = Icon.displayName;
+  return Mirrored;
+}
+
 export const SearchIcon = appIcon(Search);
 export const UserIcon = appIcon(User);
 export const PlusIcon = appIcon(Plus);
 export const MinusIcon = appIcon(Minus);
 export const CloseIcon = appIcon(X);
 export const CheckIcon = appIcon(Check);
-export const ChevronLeftIcon = appIcon(ChevronLeft);
-export const ChevronRightIcon = appIcon(ChevronRight);
+/** "Back" and "forward" point the way the page reads: mirrored in right-to-left languages. */
+export const BackIcon = mirrored(ChevronLeft);
+export const ForwardIcon = mirrored(ChevronRight);
 export const BagIcon = appIcon(ShoppingBag);
 export const ClockIcon = appIcon(Clock);
 export const BikeIcon = appIcon(Bike);

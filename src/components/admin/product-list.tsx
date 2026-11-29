@@ -4,8 +4,7 @@ import { useState } from "react";
 import { ProductsIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
-import { formatMAD } from "@/lib/money";
-import { plural } from "@/lib/text";
+import { useI18n } from "@/i18n/client";
 import { EntityRow, ListGroup, metaLine } from "./list/entity-row";
 import { ListEmpty, NoResults } from "./list/list-empty";
 import { FilterChips, ListToolbar, SearchField } from "./list/list-toolbar";
@@ -42,14 +41,15 @@ export function ProductList({
   categories: Category[];
   initialCategory?: string;
 }) {
+  const { t, money } = useI18n();
   const search = useListQuery();
   const [category, setCategory] = useState(categories.some((c) => c.id === initialCategory) ? initialCategory! : "all");
   const [status, setStatus] = useState<Status>("all");
 
   if (!products.length) {
     return (
-      <ListEmpty icon={<ProductsIcon />} title="Aucun produit" createHref="/admin/products/new" createLabel="Créer un produit">
-        Ajoutez les plats de votre carte, avec leur prix, leur photo et leurs options.
+      <ListEmpty icon={<ProductsIcon />} title={t("admin.products.empty")} createHref="/admin/products/new" createLabel={t("admin.products.create")}>
+        {t("admin.products.emptyHint")}
       </ListEmpty>
     );
   }
@@ -74,25 +74,25 @@ export function ProductList({
     <div className="space-y-5">
       <div className="space-y-3">
         <ListToolbar>
-          <SearchField value={search.query} onChange={search.setQuery} placeholder="Rechercher un produit" />
+          <SearchField value={search.query} onChange={search.setQuery} placeholder={t("admin.products.search")} />
           <FilterChips
-            label="Filtrer par état"
+            label={t("admin.products.filterStatus")}
             value={status}
             onChange={setStatus}
             chips={[
-              { value: "all", label: "Tous", count: products.length },
-              { value: "soldout", label: "Épuisés", count: products.filter((p) => !p.isAvailable).length },
-              { value: "hidden", label: "Masqués", count: products.filter((p) => !p.isActive).length },
+              { value: "all", label: t("admin.list.all"), count: products.length },
+              { value: "soldout", label: t("admin.products.soldOut"), count: products.filter((p) => !p.isAvailable).length },
+              { value: "hidden", label: t("admin.list.hidden"), count: products.filter((p) => !p.isActive).length },
             ]}
           />
         </ListToolbar>
         {categories.length > 1 && (
           <FilterChips
-            label="Filtrer par catégorie"
+            label={t("admin.products.filterCategory")}
             value={category}
             onChange={setCategory}
             chips={[
-              { value: "all", label: "Toutes les catégories" },
+              { value: "all", label: t("admin.products.allCategories") },
               ...categories.map((c) => ({ value: c.id, label: c.name, count: products.filter((p) => p.categoryId === c.id).length })),
             ]}
           />
@@ -112,11 +112,11 @@ export function ProductList({
                 title={p.name}
                 badges={
                   <>
-                    {!p.isActive && <Badge>Masqué</Badge>}
-                    {!p.isAvailable && <Badge variant="amber">Épuisé</Badge>}
+                    {!p.isActive && <Badge>{t("admin.list.hiddenBadge")}</Badge>}
+                    {!p.isAvailable && <Badge variant="amber">{t("admin.list.soldOut")}</Badge>}
                   </>
                 }
-                meta={metaLine(formatMAD(p.basePrice), p.sectionCount > 0 && plural(p.sectionCount, "section d'options", "sections d'options"))}
+                meta={metaLine(money(p.basePrice), p.sectionCount > 0 && t("admin.products.sections", { count: p.sectionCount }))}
                 trailing={
                   <>
                     <AvailabilitySwitch id={p.id} name={p.name} isAvailable={p.isAvailable} />

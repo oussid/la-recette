@@ -1,23 +1,27 @@
 "use client";
 
-import { plural } from "@/lib/text";
+import type { Translations } from "@/i18n/content";
+import { useI18n } from "@/i18n/client";
 import { categoryInput, type CategoryInput } from "@/lib/validators/menu";
 import { deleteCategoryAction, saveCategoryAction } from "@/server/actions/admin";
-import { EntityForm, FormSection, ImageUpload, TextArea, TextInput, Toggle, useFormState } from "./form";
+import { EntityForm, FormSection, ImageUpload, TextArea, TextInput, Toggle, TranslationSections, useFormState } from "./form";
 
 type Category = {
   id: string;
   name: string;
   description: string | null;
+  translations: Translations<"name" | "description">;
   isActive: boolean;
   imagePublicId: string | null;
   productCount: number;
 };
 
 export function CategoryForm({ category }: { category: Category | null }) {
+  const { t } = useI18n();
   const { data, set, isDirty } = useFormState<CategoryInput>({
     name: category?.name ?? "",
     description: category?.description ?? "",
+    translations: category?.translations ?? {},
     isActive: category?.isActive ?? true,
   });
   const products = category?.productCount ?? 0;
@@ -32,37 +36,50 @@ export function CategoryForm({ category }: { category: Category | null }) {
       remove={deleteCategoryAction}
       listHref="/admin/categories"
       deletion={{
-        what: "cette catégorie",
-        blockedReason: products
-          ? `Elle contient ${plural(products, "produit")} : déplacez-les dans une autre catégorie ou supprimez-les d'abord.`
-          : null,
+        what: t("admin.categories.what"),
+        blockedReason: products ? t("admin.categories.blocked", { products: t("admin.categories.products", { count: products }) }) : null,
       }}
       media={
-        <FormSection title="Photo">
+        <FormSection title={t("admin.form.photo")}>
           <ImageUpload folder="categories" currentPublicId={category?.imagePublicId ?? null} onChange={(img) => set("image", img)} />
         </FormSection>
       }
       aside={
-        <FormSection title="Publication">
+        <FormSection title={t("admin.form.publication")}>
           <Toggle
-            label="Visible sur la carte"
-            hint="Masquée, la rubrique et ses produits disparaissent de la carte."
+            label={t("admin.form.visibleOnMenu")}
+            hint={t("admin.categories.visibleHint")}
             checked={data.isActive ?? true}
             onChange={(v) => set("isActive", v)}
           />
         </FormSection>
       }
     >
-      <FormSection title="Informations">
-        <TextInput label="Nom" name="name" value={data.name} onChange={(v) => set("name", v)} required placeholder="ex. Burgers" />
+      <FormSection title={t("admin.form.information")}>
+        <TextInput
+          label={t("admin.form.name")}
+          name="name"
+          value={data.name}
+          onChange={(v) => set("name", v)}
+          required
+          placeholder={t("admin.categories.namePlaceholder")}
+        />
         <TextArea
-          label="Description"
+          label={t("admin.form.description")}
           name="description"
-          placeholder="Une phrase sous le titre de la rubrique (facultatif)"
+          placeholder={t("admin.categories.descriptionPlaceholder")}
           value={data.description}
           onChange={(v) => set("description", v)}
         />
       </FormSection>
+      <TranslationSections
+        fields={{
+          name: { label: t("admin.form.name"), source: data.name },
+          description: { label: t("admin.form.description"), source: data.description, multiline: true },
+        }}
+        value={data.translations}
+        onChange={(v) => set("translations", v)}
+      />
     </EntityForm>
   );
 }

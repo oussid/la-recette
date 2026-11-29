@@ -29,7 +29,7 @@ export function CollapsingHeader({
         {start}
         <div
           aria-hidden={!compact}
-          className={cn("mr-auto min-w-0 transition-opacity duration-200", compact ? "opacity-100" : "opacity-0")}
+          className={cn("me-auto min-w-0 transition-opacity duration-200", compact ? "opacity-100" : "opacity-0")}
         >
           {title}
         </div>

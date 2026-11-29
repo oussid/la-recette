@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useId, useState, type ChangeEvent } from "react";
 import { FormField } from "@/components/form-field";
 import { AlertIcon, BanknoteIcon, StoreIcon } from "@/components/icons";
@@ -14,9 +12,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n/client";
+import { Link, useRouter } from "@/i18n/navigation";
 import { cart, cartKey, toPayload, useSentOrder } from "@/lib/cart-store";
-import { PAYMENT_LABELS, type Fulfilment } from "@/lib/order-status";
-import { formatMAD } from "@/lib/money";
+import type { Fulfilment } from "@/lib/order-status";
 import { deliveryFeeFor, deliveryShortfall, offeredFulfilments, RESTAURANT, type FulfilmentSettings } from "@/lib/restaurant";
 import { useAction } from "@/lib/use-action";
 import { useHydrated } from "@/lib/use-hydrated";
@@ -24,7 +23,7 @@ import { placeOrderAction } from "@/server/actions/shop";
 import { EmptyCart } from "./cart-view";
 import { FulfilmentPicker } from "./fulfilment-picker";
 import { SentOrder } from "./sent-order";
-import { useCartQuote } from "./use-cart-quote";
+import { lineLabel, useCartQuote } from "./use-cart-quote";
 
 type Form = { fulfilment: Fulfilment; customerName: string; address: string; notes: string };
 
@@ -34,6 +33,8 @@ type Form = { fulfilment: Fulfilment; customerName: string; address: string; not
  */
 export function CheckoutForm({ defaultName, settings }: { defaultName: string; settings: FulfilmentSettings }) {
   const router = useRouter();
+  const i18n = useI18n();
+  const { t, money, messages } = i18n;
   const id = useId();
   const hydrated = useHydrated();
   const { lines, quote, lineQuote, error: quoteError } = useCartQuote();
@@ -44,7 +45,7 @@ export function CheckoutForm({ defaultName, settings }: { defaultName: string; s
   const [form, setForm] = useState<Form>({ fulfilment: offered[0], customerName: defaultName, address: "", notes: "" });
   const set = (k: keyof Form) => (e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  if (!hydrated) return <PageBodySkeleton label="Chargement de la commande" />;
+  if (!hydrated) return <PageBodySkeleton label={t("checkout.loading")} />;
 
   // Already sent this exact cart: offer to reopen WhatsApp rather than creating a second order.
   if (sent && !editing && lines.length && sent.cartKey === cartKey(lines)) {
@@ -60,16 +61,19 @@ export function CheckoutForm({ defaultName, settings }: { defaultName: string; s
     );
   }
 
-  if (!lines.length) return <EmptyCart>Ajoutez des plats depuis la carte avant de passer commande.</EmptyCart>;
+  if (!lines.length) return <EmptyCart>{t("cart.emptyBeforeCheckout")}</EmptyCart>;
 
   const delivery = form.fulfilment === "delivery";
   const fee = delivery ? deliveryFeeFor(settings, "delivery") : undefined;
   const unavailable = quote !== null && !quote.valid;
   const shortfall = quote ? deliveryShortfall(settings, form.fulfilment, quote.subtotal) : 0;
   const problem = unavailable
-    ? "Certains articles ne sont plus disponibles. Retirez-les du panier pour continuer."
+    ? t("cart.unavailable")
     : shortfall > 0
-      ? `La livraison demande au moins ${formatMAD(settings.deliveryMinimum)} de commande : ajoutez encore ${formatMAD(shortfall)}${settings.pickupEnabled ? " ou choisissez le retrait" : ""}.`
+      ? t(settings.pickupEnabled ? "checkout.deliveryMinimumOrPickup" : "checkout.deliveryMinimum", {
+          minimum: money(settings.deliveryMinimum),
+          missing: money(shortfall),
+        })
       : (error ?? quoteError);
 
   return (
@@ -91,9 +95,9 @@ export function CheckoutForm({ defaultName, settings }: { defaultName: string; s
         <Alert variant="warning" className="mt-6">
           <AlertIcon />
           <AlertDescription>
-            <p>Si le restaurant n&apos;a pas encore traité votre commande n°{sent.number}, ce nouvel envoi la remplacera.</p>
+            <p>{t("checkout.replaces", { number: sent.number })}</p>
             <button type="button" className="font-semibold underline underline-offset-2" onClick={() => cart.forgetSentOrder()}>
-              Non, c&apos;est une commande séparée
+              {t("checkout.separate")}
             </button>
           </AlertDescription>
         </Alert>
@@ -109,58 +113,58 @@ export function CheckoutForm({ defaultName, settings }: { defaultName: string; s
       </div>
 
       {delivery ? (
-        <Section title="Adresse de livraison">
-          <FormField label="Adresse" htmlFor={`${id}-address`} hint="Quartier, rue, immeuble, étage…">
+        <Section title={t("checkout.deliveryAddress")}>
+          <FormField label={t("checkout.address")} htmlFor={`${id}-address`} hint={t("checkout.addressHint")}>
             <Textarea id={`${id}-address`} required value={form.address} onChange={set("address")} autoComplete="street-address" />
           </FormField>
         </Section>
       ) : (
-        <Section title="Retrait">
+        <Section title={t("checkout.pickup")}>
           <Card className="py-0">
             <CardContent>
               <InfoRow icon={<StoreIcon />} title={RESTAURANT.name}>
                 {settings.pickupAddress
-                  ? `${settings.pickupAddress}\nVotre commande vous y attendra.`
-                  : "Votre commande vous attendra au restaurant."}
+                  ? t("checkout.pickupThere", { address: settings.pickupAddress })
+                  : t("checkout.pickupAtRestaurant")}
               </InfoRow>
             </CardContent>
           </Card>
         </Section>
       )}
 
-      <Section title="Vos informations">
+      <Section title={t("checkout.yourDetails")}>
         <div className="space-y-5">
-          <FormField label="Nom" htmlFor={`${id}-name`}>
+          <FormField label={t("checkout.name")} htmlFor={`${id}-name`}>
             <Input id={`${id}-name`} required minLength={2} maxLength={80} value={form.customerName} onChange={set("customerName")} autoComplete="name" />
           </FormField>
-          <FormField label="Remarques pour le restaurant" htmlFor={`${id}-notes`} hint="Facultatif">
+          <FormField label={t("checkout.notes")} htmlFor={`${id}-notes`} hint={t("common.optional")}>
             <Textarea
               id={`${id}-notes`}
               maxLength={500}
               value={form.notes}
               onChange={set("notes")}
-              placeholder="Sans oignons, code d'entrée…"
+              placeholder={t("checkout.notesPlaceholder")}
               className="min-h-16"
             />
           </FormField>
         </div>
       </Section>
 
-      <Section title="Paiement">
+      <Section title={t("checkout.payment")}>
         <Card className="py-0">
           <CardContent>
-            <InfoRow icon={<BanknoteIcon />} title={PAYMENT_LABELS[form.fulfilment]}>
-              Réglez en espèces à la remise de la commande.
+            <InfoRow icon={<BanknoteIcon />} title={messages.orders.payment[form.fulfilment]}>
+              {t("checkout.paymentHint")}
             </InfoRow>
           </CardContent>
         </Card>
       </Section>
 
       <Section
-        title="Récapitulatif"
+        title={t("cart.summary")}
         aside={
           <Link href="/cart" className="font-semibold text-foreground underline-offset-2 hover:underline">
-            Modifier
+            {t("common.edit")}
           </Link>
         }
       >
@@ -169,12 +173,13 @@ export function CheckoutForm({ defaultName, settings }: { defaultName: string; s
             <ul className="divide-y divide-border">
               {lines.map((l) => {
                 const q = lineQuote(l.key);
+                const { name, details } = lineLabel(l, q, i18n);
                 return (
                   <LineItem
                     key={l.key}
                     lead={<QuantityTag quantity={l.quantity} />}
-                    name={l.name}
-                    details={l.summary}
+                    name={name}
+                    details={details}
                     error={q && !q.ok ? q.error : undefined}
                     end={q?.ok === false ? undefined : <Price value={q?.line.lineTotal} className="text-sm" />}
                   />
@@ -196,13 +201,13 @@ export function CheckoutForm({ defaultName, settings }: { defaultName: string; s
       )}
 
       <p className="pt-6 text-center text-sm text-muted-foreground">
-        WhatsApp s&apos;ouvre avec votre commande déjà écrite : il ne reste qu&apos;à appuyer sur Envoyer.
+        {t("checkout.whatsappHint")}
       </p>
 
       <BottomBar>
         <Button type="submit" variant="whatsapp" size="lg" disabled={pending || !quote?.valid || shortfall > 0}>
           {pending && <Spinner />}
-          <span className="flex-1 truncate text-left">{pending ? "Préparation…" : "Commander sur WhatsApp"}</span>
+          <span className="flex-1 truncate text-start">{pending ? t("checkout.preparing") : t("checkout.submit")}</span>
           <Price value={quote && quote.subtotal + (fee ?? 0)} />
         </Button>
       </BottomBar>

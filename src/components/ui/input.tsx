@@ -15,7 +15,7 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
       data-slot="input"
       className={cn(
         fieldSurface,
-        "h-12 px-4 file:mr-3 file:h-8 file:rounded-full file:border-0 file:bg-background file:px-3 file:text-sm file:font-semibold file:text-foreground",
+        "h-12 px-4 file:me-3 file:h-8 file:rounded-full file:border-0 file:bg-background file:px-3 file:text-sm file:font-semibold file:text-foreground",
         type === "file" && "h-auto py-2",
         className
       )}

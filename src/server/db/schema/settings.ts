@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { boolean, check, integer, jsonb, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import type { WeeklyHours } from "../../../lib/opening-hours";
-import { money } from "./_shared";
+import { money, translations } from "./_shared";
 
 /**
  * The restaurant's settings: a single row (id 1), written by the admin settings page.
@@ -25,6 +25,7 @@ export const storeSettings = pgTable(
     openingHours: jsonb("opening_hours").$type<WeeklyHours>().notNull(),
     district: text("district").notNull(),
     city: text("city").notNull(),
+    translations: translations<"pauseMessage" | "deliveryEta" | "pickupAddress" | "district" | "city">(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow()

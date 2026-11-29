@@ -1,0 +1,35 @@
+export const auth = {
+  login: {
+    title: "Connexion",
+    subtitle: "Retrouvez vos commandes et suivez-les en direct.",
+    submit: "Se connecter",
+    pending: "Connexion…",
+    question: "Pas encore de compte ?",
+    switch: "Inscrivez-vous",
+  },
+  register: {
+    title: "Créer un compte",
+    subtitle: "Suivez vos commandes et retrouvez-les à tout moment.",
+    submit: "Créer mon compte",
+    pending: "Création…",
+    question: "Déjà un compte ?",
+    switch: "Connectez-vous",
+  },
+  name: "Nom",
+  email: "E-mail",
+  emailPlaceholder: "vous@exemple.com",
+  password: "Mot de passe",
+  passwordHint: "Au moins 10 caractères",
+  showPassword: "Afficher le mot de passe",
+  hidePassword: "Masquer le mot de passe",
+  noAccountNeeded: "Pas besoin de compte pour commander.",
+  /** Better Auth's error codes, for the common cases. */
+  errors: {
+    INVALID_EMAIL_OR_PASSWORD: "E-mail ou mot de passe incorrect",
+    INVALID_EMAIL: "Adresse e-mail invalide",
+    USER_ALREADY_EXISTS: "Un compte existe déjà avec cet e-mail",
+    PASSWORD_TOO_SHORT: "Mot de passe trop court",
+    PASSWORD_TOO_LONG: "Mot de passe trop long",
+    tooManyAttempts: "Trop de tentatives, réessayez dans un moment",
+  },
+} as const;

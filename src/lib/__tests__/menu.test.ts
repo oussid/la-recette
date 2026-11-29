@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fr } from "./i18n";
 import { dealSchedule, DEALS_SECTION_ID, isDealLive, menuItemHref, relatedMenuItems, searchMenuItems, toMenuSections } from "../menu";
 
 const now = new Date("2026-06-01T12:00:00Z");
@@ -43,7 +44,7 @@ describe("toMenuSections", () => {
   ];
 
   it("puts live deals first and drops empty sections", () => {
-    const sections = toMenuSections({ categories, deals: [deal("menu"), deal("old", { endsAt: new Date("2026-01-01") })] }, now);
+    const sections = toMenuSections({ categories, deals: [deal("menu"), deal("old", { endsAt: new Date("2026-01-01") })] }, fr, now);
     expect(sections.map((s) => s.id)).toEqual([DEALS_SECTION_ID, "c-tacos"]);
     expect(sections[0].items.map((i) => i.href)).toEqual(["/deal/id-menu"]);
     expect(sections[0].items[0]).toMatchObject({
@@ -54,26 +55,26 @@ describe("toMenuSections", () => {
   });
 
   it("prices a deal from its cheapest combination when choices vary", () => {
-    const [offers] = toMenuSections({ categories, deals: [deal("menu", { slotPrices: [[5000, 4500], [1500, 1000]] })] }, now);
+    const [offers] = toMenuSections({ categories, deals: [deal("menu", { slotPrices: [[5000, 4500], [1500, 1000]] })] }, fr, now);
     expect(offers.items[0]).toMatchObject({ price: 4400, deal: { originalPrice: 5500, from: true } });
   });
 
   it("drops a deal with a slot left with nothing to order", () => {
-    const sections = toMenuSections({ categories, deals: [deal("menu", { slotPrices: [[4500], []] })] }, now);
+    const sections = toMenuSections({ categories, deals: [deal("menu", { slotPrices: [[4500], []] })] }, fr, now);
     expect(sections.map((s) => s.id)).toEqual(["c-tacos"]);
   });
 
   it("omits the deals section when nothing is live", () => {
-    expect(toMenuSections({ categories, deals: [] }, now).map((s) => s.id)).toEqual(["c-tacos"]);
+    expect(toMenuSections({ categories, deals: [] }, fr, now).map((s) => s.id)).toEqual(["c-tacos"]);
   });
 
   it("keeps a category id from colliding with the deals anchor", () => {
-    const sections = toMenuSections({ categories: [{ id: DEALS_SECTION_ID, name: "X", products: [product("x")] }], deals: [deal("d")] }, now);
+    const sections = toMenuSections({ categories: [{ id: DEALS_SECTION_ID, name: "X", products: [product("x")] }], deals: [deal("d")] }, fr, now);
     expect(new Set(sections.map((s) => s.id)).size).toBe(2);
   });
 
   it("maps products with their availability and price", () => {
-    const [tacos] = toMenuSections({ categories, deals: [] }, now);
+    const [tacos] = toMenuSections({ categories, deals: [] }, fr, now);
     expect(tacos.items.map((i) => [i.href, i.isAvailable, i.price])).toEqual([
       ["/product/id-tacos-poulet", true, 4500],
       ["/product/id-tacos-boeuf", false, 4500],
@@ -92,9 +93,7 @@ describe("searchMenuItems", () => {
         },
       ],
       deals: [],
-    },
-    now,
-  );
+    }, fr, now);
 
   it("ignores accents and case, and needs every word to match", () => {
     expect(searchMenuItems(section.items, "CREME").map((i) => i.key)).toEqual(["product-id-creme"]);
@@ -115,9 +114,7 @@ describe("relatedMenuItems", () => {
         { id: "b", name: "B", products: [product("b1")] },
       ],
       deals: [],
-    },
-    now,
-  );
+    }, fr, now);
 
   it("suggests the other orderable items of the same section", () => {
     expect(relatedMenuItems(sections, "product-id-a1").map((i) => i.key)).toEqual(["product-id-a2", "product-id-a4"]);

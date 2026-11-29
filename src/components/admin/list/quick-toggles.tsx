@@ -1,9 +1,10 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
+import { useI18n } from "@/i18n/client";
+import { useRouter } from "@/i18n/navigation";
 import type { VisibilityEntity } from "@/lib/validators/menu";
 import { setProductAvailabilityAction, setVisibilityAction } from "@/server/actions/admin";
 
@@ -45,7 +46,7 @@ function InstantSwitch({
     });
 
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 rounded-full py-2 pl-2 text-sm font-medium text-muted-foreground">
+    <label className="flex cursor-pointer items-center gap-2.5 rounded-full py-2 ps-2 text-sm font-medium text-muted-foreground">
       <span className="hidden sm:inline">{visibleLabel}</span>
       <Switch checked={optimistic} onCheckedChange={toggle} aria-label={label} aria-busy={pending} />
     </label>
@@ -54,26 +55,28 @@ function InstantSwitch({
 
 /** "En stock" switch: a sold-out product stays on the menu but can't be ordered. */
 export function AvailabilitySwitch({ id, name, isAvailable }: { id: string; name: string; isAvailable: boolean }) {
+  const { t } = useI18n();
   return (
     <InstantSwitch
       checked={isAvailable}
-      label={`En stock : ${name}`}
-      visibleLabel="En stock"
+      label={t("admin.list.inStockOf", { name })}
+      visibleLabel={t("admin.list.inStock")}
       save={(next) => setProductAvailabilityAction({ id, isAvailable: next })}
-      success={(next) => (next ? `${name} est de nouveau en stock` : `${name} est marqué épuisé`)}
+      success={(next) => t(next ? "admin.list.backInStock" : "admin.list.markedSoldOut", { name })}
     />
   );
 }
 
 /** "Visible" switch: shows the record on the menu or hides it. */
 export function VisibilitySwitch({ entity, id, name, isActive }: { entity: VisibilityEntity; id: string; name: string; isActive: boolean }) {
+  const { t } = useI18n();
   return (
     <InstantSwitch
       checked={isActive}
-      label={`Visible sur la carte : ${name}`}
-      visibleLabel="Visible"
+      label={t("admin.list.visibleOf", { name })}
+      visibleLabel={t("admin.list.visibleShort")}
       save={(next) => setVisibilityAction({ entity, id, isActive: next })}
-      success={(next) => (next ? `${name} est visible sur la carte` : `${name} est masqué de la carte`)}
+      success={(next) => t(next ? "admin.list.shown" : "admin.list.hiddenNow", { name })}
     />
   );
 }

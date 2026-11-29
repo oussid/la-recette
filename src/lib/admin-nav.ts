@@ -1,12 +1,13 @@
 /**
  * The admin sections, in sidebar order, grouped. Pure data (no components) so it can be
- * shared by the sidebar, the phone tab bar and tests; icons are picked by `id`.
+ * shared by the sidebar, the phone tab bar and tests; icons and labels
+ * (`messages.admin.nav`) are picked by `id`. Paths are app paths, without a locale prefix.
  */
 export type AdminSectionId = "orders" | "products" | "categories" | "deals" | "modifiers" | "settings";
+export type AdminGroupId = "service" | "menu" | "customization" | "restaurant";
 
 export type AdminSection = {
   id: AdminSectionId;
-  label: string;
   /** Where the nav link goes. */
   href: string;
   /** Every route under this prefix belongs to the section. */
@@ -17,28 +18,23 @@ export type AdminSection = {
   tab: boolean;
 };
 
-const section = (id: AdminSectionId, label: string, href: string, { listDepth = 1, tab = true } = {}): AdminSection => ({
+const section = (id: AdminSectionId, href: string, { listDepth = 1, tab = true } = {}): AdminSection => ({
   id,
-  label,
   href,
   base: `/admin/${id}`,
   listDepth,
   tab,
 });
 
-export const ADMIN_NAV: readonly { title: string; sections: readonly AdminSection[] }[] = [
-  { title: "Service", sections: [section("orders", "Commandes", "/admin/orders")] },
+export const ADMIN_NAV: readonly { id: AdminGroupId; sections: readonly AdminSection[] }[] = [
+  { id: "service", sections: [section("orders", "/admin/orders")] },
   {
-    title: "Carte",
-    sections: [
-      section("products", "Produits", "/admin/products"),
-      section("categories", "Catégories", "/admin/categories"),
-      section("deals", "Offres", "/admin/deals"),
-    ],
+    id: "menu",
+    sections: [section("products", "/admin/products"), section("categories", "/admin/categories"), section("deals", "/admin/deals")],
   },
   // One entry for the three kinds of groups; the page has a tab per kind.
-  { title: "Personnalisation", sections: [section("modifiers", "Options", "/admin/modifiers/sauce", { listDepth: 2 })] },
-  { title: "Restaurant", sections: [section("settings", "Réglages", "/admin/settings", { tab: false })] },
+  { id: "customization", sections: [section("modifiers", "/admin/modifiers/sauce", { listDepth: 2 })] },
+  { id: "restaurant", sections: [section("settings", "/admin/settings", { tab: false })] },
 ];
 
 export const ADMIN_SECTIONS: readonly AdminSection[] = ADMIN_NAV.flatMap((g) => g.sections);

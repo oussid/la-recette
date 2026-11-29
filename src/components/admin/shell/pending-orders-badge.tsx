@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { getI18n } from "@/i18n/server";
 import { cn } from "@/lib/utils";
 import { countPendingOrdersAdmin } from "@/server/services/orders";
 
@@ -10,11 +11,11 @@ const pendingCount = cache(countPendingOrdersAdmin);
  * (the orders queue auto-refreshes). Render behind a Suspense boundary.
  */
 export async function PendingOrdersBadge({ variant }: { variant: "sidebar" | "tab" }) {
-  const n = await pendingCount();
+  const [n, { t }] = await Promise.all([pendingCount(), getI18n()]);
   if (!n) return null;
   return (
     <span
-      aria-label={`${n} à confirmer`}
+      aria-label={t("admin.pending", { count: n })}
       className={cn(
         "grid min-w-5 place-items-center rounded-full px-1.5 text-xs font-bold tabular-nums",
         variant === "sidebar" ? "h-5 bg-brand text-ink" : "h-[1.125rem] bg-destructive text-[0.6875rem] text-white ring-2 ring-white",

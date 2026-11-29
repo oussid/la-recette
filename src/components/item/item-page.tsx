@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CloudImage } from "@/components/cloud-image";
 import { CollapsingHeader } from "@/components/collapsing-header";
@@ -9,8 +8,9 @@ import { HeaderActions } from "@/components/layout/header-actions";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
 import { IconButton } from "@/components/ui/button";
+import { Link } from "@/i18n/navigation";
+import { getI18n } from "@/i18n/server";
 import { menuItemHref, type DealPricing } from "@/lib/menu";
-import { formatMAD } from "@/lib/money";
 import { ImageLightbox } from "./image-lightbox";
 
 export type ItemSummary = {
@@ -30,13 +30,14 @@ export type ItemSummary = {
  * which turns frosted with the item name once the intro has scrolled by. `children`
  * (configurator, suggestions) follow the intro.
  */
-export function ItemPage({ item, children }: { item: ItemSummary; children: ReactNode }) {
+export async function ItemPage({ item, children }: { item: ItemSummary; children: ReactNode }) {
+  const { t } = await getI18n();
   return (
     <>
       <CollapsingHeader
         start={
           <ActionPill>
-            <IconButton asChild label="Retour à la carte">
+            <IconButton asChild label={t("nav.backToMenu")}>
               <Link href={menuItemHref(item.type, item.id)}>
                 <CloseIcon />
               </Link>
@@ -75,12 +76,13 @@ function ItemHero({ item: { name, imagePublicId } }: { item: ItemSummary }) {
   );
 }
 
-function ItemIntro({ item: { name, price, deal, description } }: { item: ItemSummary }) {
+async function ItemIntro({ item: { name, price, deal, description } }: { item: ItemSummary }) {
+  const { t, money } = await getI18n();
   return (
     <div className="mx-auto max-w-2xl px-4 pt-5">
       {deal && (
         <Badge variant="brand" className="mb-2">
-          Offre
+          {t("item.offer")}
         </Badge>
       )}
       <h1 className="text-2xl font-bold leading-tight tracking-tight">{name}</h1>
@@ -88,7 +90,7 @@ function ItemIntro({ item: { name, price, deal, description } }: { item: ItemSum
         {deal ? (
           <DiscountedPrice price={price} original={deal.originalPrice} percent={deal.percent} from={deal.from} />
         ) : (
-          formatMAD(price)
+          money(price)
         )}
       </p>
       {description && <p className="mt-2 whitespace-pre-line leading-snug text-muted-foreground">{description}</p>}

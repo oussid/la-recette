@@ -1,13 +1,14 @@
 import type { ReactNode } from "react";
-import { ChevronLeftIcon } from "@/components/icons";
+import { BackIcon } from "@/components/icons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getI18n } from "@/i18n/server";
 import { GuardedLink } from "./shell/unsaved-changes";
 
 export type BackLink = { href: string; label: string };
 
 /**
  * The frame of every admin page: a back link to the parent list, the title with an
- * optional status badge, a line of context, and the page's main actions on the right.
+ * optional status badge, a line of context, and the page's main actions at the end.
  */
 export function AdminPage({
   title,
@@ -30,9 +31,9 @@ export function AdminPage({
         {back && (
           <GuardedLink
             href={back.href}
-            className="-ml-1 mb-2 inline-flex items-center gap-0.5 rounded-lg py-1 pl-0.5 pr-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
+            className="-ms-1 mb-2 inline-flex items-center gap-0.5 rounded-lg py-1 ps-0.5 pe-2 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
-            <ChevronLeftIcon className="size-4" />
+            <BackIcon className="size-4" />
             {back.label}
           </GuardedLink>
         )}
@@ -66,9 +67,10 @@ function PageSkeleton({ label, back, children }: { label: string; back?: boolean
 }
 
 /** A toolbar, then a card of rows. */
-export function ListPageSkeleton({ label = "Chargement" }: { label?: string }) {
+export async function ListPageSkeleton() {
+  const { t } = await getI18n();
   return (
-    <PageSkeleton label={label}>
+    <PageSkeleton label={t("admin.loading")}>
       <Skeleton className="h-12 w-full rounded-xl" />
       <div className="divide-y divide-border overflow-hidden rounded-2xl bg-card ring-1 ring-border">
         {Array.from({ length: 6 }, (_, i) => (
@@ -86,9 +88,10 @@ export function ListPageSkeleton({ label = "Chargement" }: { label?: string }) {
 }
 
 /** A main column of sections next to an aside, like the entity forms. */
-export function FormPageSkeleton({ label = "Chargement" }: { label?: string }) {
+export async function FormPageSkeleton({ label }: { label?: "loadingSettings" }) {
+  const { t } = await getI18n();
   return (
-    <PageSkeleton label={label} back>
+    <PageSkeleton label={t(`admin.${label ?? "loading"}`)} back>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
           <Skeleton className="h-80 rounded-2xl bg-card ring-1 ring-border" />
@@ -104,9 +107,10 @@ export function FormPageSkeleton({ label = "Chargement" }: { label?: string }) {
 }
 
 /** Stat tiles, filters, then order cards. */
-export function OrdersPageSkeleton() {
+export async function OrdersPageSkeleton() {
+  const { t } = await getI18n();
   return (
-    <PageSkeleton label="Chargement des commandes">
+    <PageSkeleton label={t("admin.loadingOrders")}>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {Array.from({ length: 4 }, (_, i) => (
           <Skeleton key={i} className="h-24 rounded-2xl bg-card ring-1 ring-border" />

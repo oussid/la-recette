@@ -1,7 +1,8 @@
 import "server-only";
 import { headers } from "next/headers";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { cache } from "react";
+import { localizedRedirect } from "@/i18n/server";
 import { auth } from "./auth";
 
 export type Role = "customer" | "admin";
@@ -17,7 +18,7 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
 
 export async function requireUser(next = "/"): Promise<SessionUser> {
   const user = await getCurrentUser();
-  if (!user) redirect(`/login?next=${encodeURIComponent(next)}`);
+  if (!user) return localizedRedirect(`/login?next=${encodeURIComponent(next)}`);
   return user;
 }
 

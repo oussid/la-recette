@@ -16,8 +16,8 @@ export function invalidateMenu() {
   updateTag(MENU_TAG);
 }
 
-export function notFoundError(entity: string): never {
-  throw new ActionError(`${entity} introuvable`);
+export function notFoundError(): never {
+  throw ActionError.key("errors.notFound");
 }
 
 /**
@@ -41,7 +41,7 @@ export async function syncChildren<T extends { id?: string }>(opts: {
       toInsert.push(item);
       continue;
     }
-    if (!existing.has(item.id)) throw new ActionError("Identifiant invalide");
+    if (!existing.has(item.id)) throw ActionError.key("errors.invalidId");
     kept.add(item.id);
     await opts.update(item as T & { id: string });
   }
@@ -58,7 +58,7 @@ const VISIBILITY_TABLES = { category, product, deal, modifier: modifierGroup } a
 export async function setIsActive(entity: VisibilityEntity, id: string, isActive: boolean) {
   const table = VISIBILITY_TABLES[entity];
   const [row] = await db.update(table).set({ isActive }).where(eq(table.id, id)).returning({ id: table.id });
-  if (!row) notFoundError("Élément");
+  if (!row) notFoundError();
   invalidateMenu();
 }
 
@@ -81,7 +81,7 @@ export async function saveWithImage<T>(opts: {
       .select({ imagePublicId: opts.table.imagePublicId })
       .from(opts.table)
       .where(eq(opts.table.id, opts.id));
-    if (!current) notFoundError("Élément");
+    if (!current) notFoundError();
     currentPublicId = current.imagePublicId;
   }
   const image = resolveImageChange(opts.image, opts.folder, currentPublicId);
@@ -96,7 +96,7 @@ export async function deleteWithImage(table: ImageTable, id: string) {
     .delete(table)
     .where(eq(table.id, id))
     .returning({ imagePublicId: table.imagePublicId });
-  if (!row) notFoundError("Élément");
+  if (!row) notFoundError();
   await deleteImage(row.imagePublicId);
   invalidateMenu();
 }

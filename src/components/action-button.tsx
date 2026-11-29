@@ -1,12 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import type { ComponentProps, ReactNode } from "react";
 import { toast } from "sonner";
 import { ConfirmButton, type Confirmation } from "@/components/confirm-button";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
+import { useRouter } from "@/i18n/navigation";
 import { useAction } from "@/lib/use-action";
 import { cn } from "@/lib/utils";
 

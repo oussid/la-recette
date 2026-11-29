@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ChevronRightIcon } from "@/components/icons";
+import { ForwardIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
 import { GuardedLink } from "../shell/unsaved-changes";
 
@@ -10,7 +10,7 @@ export function EntityList({ children }: { children: ReactNode }) {
   );
 }
 
-/** A titled run of rows (products of one category…), its count on the right. */
+/** A titled run of rows (products of one category…), its count at the end. */
 export function ListGroup({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
   return (
     <section className="space-y-2">
@@ -55,9 +55,12 @@ export function EntityRow({
         {meta && <div className="mt-0.5 truncate text-sm text-muted-foreground">{meta}</div>}
       </div>
       {trailing && <div className="relative z-10 flex shrink-0 items-center gap-1">{trailing}</div>}
-      <ChevronRightIcon
+      <ForwardIcon
         aria-hidden
-        className={cn("hidden text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block", trailing && "sm:hidden")}
+        className={cn(
+          "hidden text-muted-foreground transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5 sm:block",
+          trailing && "sm:hidden",
+        )}
       />
     </li>
   );

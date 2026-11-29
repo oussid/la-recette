@@ -16,7 +16,7 @@ if (cloudinaryEnabled) {
 }
 
 function assertEnabled() {
-  if (!cloudinaryEnabled) throw new ActionError("L'envoi d'images n'est pas encore configuré");
+  if (!cloudinaryEnabled) throw ActionError.key("errors.uploadsOff");
 }
 
 /** Short-lived signature for a direct browser → Cloudinary upload. */
@@ -48,7 +48,7 @@ function verifyUpload(image: NonNullable<ImageInput>, folder: ImageFolder) {
   const authentic =
     expected.length === image.signature.length &&
     timingSafeEqual(Buffer.from(expected), Buffer.from(image.signature));
-  if (!inFolder || !authentic) throw new ActionError("Image invalide");
+  if (!inFolder || !authentic) throw ActionError.key("errors.invalidImage");
 }
 
 export async function deleteImage(publicId: string | null | undefined) {

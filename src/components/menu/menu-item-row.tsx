@@ -1,10 +1,12 @@
-import Link from "next/link";
+"use client";
+
 import { DiscountedPrice } from "@/components/discounted-price";
 import { PlusIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useI18n } from "@/i18n/client";
+import { Link } from "@/i18n/navigation";
 import type { MenuItem } from "@/lib/menu";
-import { formatMAD } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import { ItemThumb } from "./item-thumb";
 
@@ -18,6 +20,7 @@ const thumbClass = "size-28 rounded-2xl sm:size-32";
  * anchor (item pages link back to it); only the menu itself passes one, so ids stay unique.
  */
 export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: string; eager?: boolean }) {
+  const { t, money } = useI18n();
   const content = (
     <>
       <ItemThumb imagePublicId={item.imagePublicId} px={128} eager={eager} dimmed={!item.isAvailable} className={thumbClass} />
@@ -25,7 +28,7 @@ export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: 
       <div className="flex min-w-0 flex-1 flex-col">
         <div className="flex items-start justify-between gap-3">
           <h3 className="line-clamp-2 text-base font-medium leading-snug">{item.name}</h3>
-          {!item.deal && <p className="shrink-0 whitespace-nowrap text-sm tabular-nums">{formatMAD(item.price)}</p>}
+          {!item.deal && <p className="shrink-0 whitespace-nowrap text-sm tabular-nums">{money(item.price)}</p>}
         </div>
         {item.deal && (
           <DiscountedPrice
@@ -47,7 +50,7 @@ export function MenuItemRow({ item, id, eager = false }: { item: MenuItem; id?: 
               <PlusIcon />
             </span>
           ) : (
-            <Badge>Épuisé</Badge>
+            <Badge>{t("menu.soldOut")}</Badge>
           )}
         </div>
       </div>

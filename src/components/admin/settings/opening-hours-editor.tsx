@@ -5,17 +5,20 @@ import { CopyIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { DAY_NAMES, type DayHours, type WeeklyHours } from "@/lib/opening-hours";
+import { useI18n } from "@/i18n/client";
+import type { DayHours, WeeklyHours } from "@/lib/opening-hours";
 import { cn } from "@/lib/utils";
 import { GroupError, useFieldError } from "../form";
 
-const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const capitalize = (s: string, locale: string) => s.charAt(0).toLocaleUpperCase(locale) + s.slice(1);
 
 /**
  * The week, a row per day: open or closed, and from when to when. A day can be copied to
  * the whole week. A closing time before the opening one runs past midnight.
  */
 export function OpeningHoursEditor({ name, value, onChange }: { name: string; value: WeeklyHours; onChange: (week: WeeklyHours) => void }) {
+  const { messages, locale } = useI18n();
+  const days = messages.common.days;
   const update = (i: number, patch: Partial<DayHours>) => onChange(value.map((d, j) => (j === i ? { ...d, ...patch } : d)));
 
   return (
@@ -23,10 +26,11 @@ export function OpeningHoursEditor({ name, value, onChange }: { name: string; va
       <ul className="divide-y divide-border rounded-xl ring-1 ring-border">
         {value.map((day, i) => (
           <DayRow
-            key={DAY_NAMES[i]}
+            key={i}
             name={`${name}.${i}`}
-            label={capitalize(DAY_NAMES[i])}
-            day={day}
+            day={days[i]}
+            label={capitalize(days[i], locale)}
+            hours={day}
             onChange={(patch) => update(i, patch)}
             onCopyToWeek={() => onChange(value.map(() => ({ ...day })))}
           />
@@ -39,18 +43,22 @@ export function OpeningHoursEditor({ name, value, onChange }: { name: string; va
 
 function DayRow({
   name,
+  day: dayName,
   label,
-  day,
+  hours: day,
   onChange,
   onCopyToWeek,
 }: {
   name: string;
+  /** The day as said in a sentence ("lundi"); `label` is its heading form ("Lundi"). */
+  day: string;
   label: string;
-  day: DayHours;
+  hours: DayHours;
   onChange: (patch: Partial<DayHours>) => void;
   onCopyToWeek: () => void;
 }) {
   const id = useId();
+  const { t } = useI18n();
   const closesError = useFieldError(`${name}.closes`);
   const opensError = useFieldError(`${name}.opens`);
   const error = opensError.error ?? closesError.error;
@@ -68,7 +76,7 @@ function DayRow({
         {day.open ? (
           <>
             <TimeField
-              label={`Ouverture le ${label.toLowerCase()}`}
+              label={t("admin.settings.day.opens", { day: dayName })}
               value={day.opens}
               invalid={!!opensError.error}
               onChange={(opens) => {
@@ -81,7 +89,7 @@ function DayRow({
               –
             </span>
             <TimeField
-              label={`Fermeture le ${label.toLowerCase()}`}
+              label={t("admin.settings.day.closes", { day: dayName })}
               value={day.closes}
               invalid={!!closesError.error}
               onChange={(closes) => {
@@ -89,17 +97,19 @@ function DayRow({
                 onChange({ closes });
               }}
             />
-            {pastMidnight && <span className="basis-full text-xs font-medium text-muted-foreground lg:basis-auto">Ferme le lendemain</span>}
+            {pastMidnight && (
+              <span className="basis-full text-xs font-medium text-muted-foreground lg:basis-auto">{t("admin.settings.day.nextDay")}</span>
+            )}
           </>
         ) : (
-          <span className="text-sm text-muted-foreground">Fermé</span>
+          <span className="text-sm text-muted-foreground">{t("admin.settings.day.closed")}</span>
         )}
       </div>
 
       <IconButton
-        label={`Appliquer les horaires du ${label.toLowerCase()} à toute la semaine`}
+        label={t("admin.settings.day.copy", { day: dayName })}
         size="icon-sm"
-        className="ml-auto text-muted-foreground"
+        className="ms-auto text-muted-foreground"
         onClick={onCopyToWeek}
       >
         <CopyIcon className="size-4" />
@@ -118,6 +128,7 @@ function TimeField({ label, value, invalid, onChange }: { label: string; value: 
   return (
     <Input
       type="time"
+      dir="ltr"
       step={60}
       aria-label={label}
       aria-invalid={invalid}

@@ -15,6 +15,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
 
 /** What a destructive action asks before it runs. */
 export type Confirmation = { title: string; description: string; confirmLabel: string };
@@ -35,6 +36,7 @@ export function ConfirmButton({
   disabled?: boolean;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
@@ -51,7 +53,7 @@ export function ConfirmButton({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Retour</AlertDialogCancel>
+          <AlertDialogCancel>{t("common.back")}</AlertDialogCancel>
           <AlertDialogAction variant="destructive-solid" onClick={onConfirm}>
             {confirmLabel}
           </AlertDialogAction>

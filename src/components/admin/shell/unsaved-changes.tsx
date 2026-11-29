@@ -1,9 +1,8 @@
 "use client";
 
-import Link from "next/link";
 import { createContext, useContext, useEffect, useRef, type ComponentProps, type ReactNode, type RefObject } from "react";
-
-const LEAVE_MESSAGE = "Vous avez des modifications non enregistrées. Quitter cette page quand même ?";
+import { useI18n } from "@/i18n/client";
+import { Link } from "@/i18n/navigation";
 
 /** Whether a form on the page has unsaved edits. A ref: links read it on click, nothing re-renders. */
 const DirtyContext = createContext<RefObject<boolean>>({ current: false });
@@ -34,11 +33,12 @@ export function useUnsavedChanges(dirty: boolean) {
 /** A `Link` that asks for confirmation first when the page has unsaved edits. */
 export function GuardedLink({ onNavigate, ...props }: ComponentProps<typeof Link>) {
   const dirty = useContext(DirtyContext);
+  const { t } = useI18n();
   return (
     <Link
       {...props}
       onNavigate={(e) => {
-        if (dirty.current && !window.confirm(LEAVE_MESSAGE)) e.preventDefault();
+        if (dirty.current && !window.confirm(t("admin.leaveWarning"))) e.preventDefault();
         onNavigate?.(e);
       }}
     />

@@ -1,10 +1,12 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { getI18n } from "@/i18n/server";
 import { SuggestionsSkeleton } from "./item-suggestions";
 
 /** Mirrors the item page (photo, intro, a section of options) so content swaps in without a jump. */
-export function ItemPageSkeleton() {
+export async function ItemPageSkeleton() {
+  const { t } = await getI18n();
   return (
-    <div aria-busy aria-label="Chargement du plat">
+    <div aria-busy aria-label={t("item.loading")}>
       <Skeleton className="mx-auto aspect-4/3 max-h-[60vh] max-w-2xl sm:rounded-b-3xl" />
       <div className="mx-auto max-w-2xl px-4">
         <Skeleton className="mt-5 h-8 w-3/4 rounded-md" />

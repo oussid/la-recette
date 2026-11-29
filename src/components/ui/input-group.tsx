@@ -29,9 +29,9 @@ const inputGroupAddonVariants = cva(
     variants: {
       align: {
         "inline-start":
-          "order-first pl-4 has-[>button]:pl-1",
+          "order-first ps-4 has-[>button]:ps-1",
         "inline-end":
-          "order-last pr-4 has-[>button]:pr-1",
+          "order-last pe-4 has-[>button]:pe-1",
         "block-start":
           "order-first w-full justify-start px-2.5 pt-2 group-has-[>input]/input-group:pt-2 [.border-b]:pb-2",
         "block-end":

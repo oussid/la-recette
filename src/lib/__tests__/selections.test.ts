@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatMAD } from "../money";
+import { ar, fr } from "./i18n";
 import type { PricingSection } from "../pricing";
 import {
   describeSelections,
@@ -30,15 +30,21 @@ const sel = (optionId: string, quantity = 1, sectionId = "s") => ({ sectionId, o
 
 describe("sectionHint", () => {
   it("describes the selection rule", () => {
-    expect(sectionHint(section())).toBe("1 au choix");
-    expect(sectionHint(section({ minSelect: 2, maxSelect: 2 }))).toBe("Choisissez 2 articles");
-    expect(sectionHint(section({ minSelect: 1, maxSelect: 3 }))).toBe("Choisissez entre 1 et 3 articles");
-    expect(sectionHint(section({ maxSelect: 2 }))).toBe("Jusqu'à 2 articles");
+    expect(sectionHint(section(), fr)).toBe("1 au choix");
+    expect(sectionHint(section({ minSelect: 2, maxSelect: 2 }), fr)).toBe("Choisissez 2 articles");
+    expect(sectionHint(section({ minSelect: 1, maxSelect: 3 }), fr)).toBe("Choisissez entre 1 et 3 articles");
+    expect(sectionHint(section({ maxSelect: 2 }), fr)).toBe("Jusqu'à 2 articles");
+  });
+
+  it("follows Arabic plural rules", () => {
+    expect(sectionHint(section({ minSelect: 2, maxSelect: 2 }), ar)).toBe("اختر منتجين");
+    expect(sectionHint(section({ minSelect: 3, maxSelect: 3 }), ar)).toBe("اختر 3 منتجات");
+    expect(sectionHint(section({ minSelect: 11, maxSelect: 11 }), ar)).toBe("اختر 11 منتجًا");
   });
 
   it("omits a maximum that can never be reached", () => {
-    expect(sectionHint(section({ maxSelect: 1000 }))).toBe("Au choix");
-    expect(sectionHint(section({ maxSelect: 5, maxPerOption: 2 }))).toBe("Jusqu'à 5 articles");
+    expect(sectionHint(section({ maxSelect: 1000 }), fr)).toBe("Au choix");
+    expect(sectionHint(section({ maxSelect: 5, maxPerOption: 2 }), fr)).toBe("Jusqu'à 5 articles");
   });
 
 });
@@ -79,9 +85,9 @@ describe("isSectionMet / isSectionFull", () => {
 
 describe("optionPriceLabel", () => {
   it("shows the surcharge unless the option is free or the section included", () => {
-    expect(optionPriceLabel(section(), options[0])).toBe(`+${formatMAD(300)}`);
-    expect(optionPriceLabel(section(), options[2])).toBe("");
-    expect(optionPriceLabel(section({ included: true }), options[0])).toBe("");
+    expect(optionPriceLabel(section(), options[0], fr)).toBe("+3,00 MAD");
+    expect(optionPriceLabel(section(), options[2], fr)).toBe("");
+    expect(optionPriceLabel(section({ included: true }), options[0], fr)).toBe("");
   });
 });
 

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useId, useState, type FormEvent } from "react";
 import { FormField } from "@/components/form-field";
 import { AlertIcon } from "@/components/icons";
@@ -9,39 +8,41 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useI18n } from "@/i18n/client";
+import type { MessageKey } from "@/i18n/messages";
+import { Link, useRouter } from "@/i18n/navigation";
+import type { I18n } from "@/i18n/translator";
 import { authClient } from "@/lib/auth-client";
 import { safeNext } from "@/lib/safe-redirect";
 import { PasswordInput } from "./password-input";
 
 export type AuthMode = "login" | "register";
 
-const AUTH_ERRORS: Record<string, string> = {
-  INVALID_EMAIL_OR_PASSWORD: "E-mail ou mot de passe incorrect",
-  INVALID_EMAIL: "Adresse e-mail invalide",
-  USER_ALREADY_EXISTS: "Un compte existe déjà avec cet e-mail",
-  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "Un compte existe déjà avec cet e-mail",
-  PASSWORD_TOO_SHORT: "Mot de passe trop court",
-  PASSWORD_TOO_LONG: "Mot de passe trop long",
+/** Better Auth's error codes we have words for (it only speaks English). */
+const AUTH_ERRORS: Record<string, MessageKey> = {
+  INVALID_EMAIL_OR_PASSWORD: "auth.errors.INVALID_EMAIL_OR_PASSWORD",
+  INVALID_EMAIL: "auth.errors.INVALID_EMAIL",
+  USER_ALREADY_EXISTS: "auth.errors.USER_ALREADY_EXISTS",
+  USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL: "auth.errors.USER_ALREADY_EXISTS",
+  PASSWORD_TOO_SHORT: "auth.errors.PASSWORD_TOO_SHORT",
+  PASSWORD_TOO_LONG: "auth.errors.PASSWORD_TOO_LONG",
 };
 
-/** Better Auth returns English messages; show French ones for the common cases. */
-function authErrorMessage(error: { code?: string; status?: number }) {
-  if (error.status === 429) return "Trop de tentatives, réessayez dans un moment";
-  return (error.code && AUTH_ERRORS[error.code]) || "Une erreur est survenue";
+function authErrorMessage(error: { code?: string; status?: number }, { t }: I18n) {
+  if (error.status === 429) return t("auth.errors.tooManyAttempts");
+  const key = error.code && AUTH_ERRORS[error.code];
+  return key ? (t as (key: MessageKey) => string)(key) : t("common.unexpected");
 }
-
-const COPY: Record<AuthMode, { submit: string; pending: string; question: string; switchLabel: string }> = {
-  login: { submit: "Se connecter", pending: "Connexion…", question: "Pas encore de compte ?", switchLabel: "Inscrivez-vous" },
-  register: { submit: "Créer mon compte", pending: "Création…", question: "Déjà un compte ?", switchLabel: "Connectez-vous" },
-};
 
 export function AuthForm({ mode }: { mode: AuthMode }) {
   const router = useRouter();
+  const i18n = useI18n();
+  const { t } = i18n;
   const next = safeNext(useSearchParams().get("next"));
   const id = useId();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
-  const copy = COPY[mode];
+  const copy = i18n.messages.auth[mode];
   const register = mode === "register";
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -55,7 +56,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       ? await authClient.signUp.email({ email, password, name: String(data.get("name")) })
       : await authClient.signIn.email({ email, password });
     setPending(false);
-    if (error) return setError(authErrorMessage(error));
+    if (error) return setError(authErrorMessage(error, i18n));
     router.push(next);
     router.refresh();
   }
@@ -63,14 +64,14 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       {register && (
-        <FormField label="Nom" htmlFor={`${id}-name`}>
+        <FormField label={t("auth.name")} htmlFor={`${id}-name`}>
           <Input id={`${id}-name`} name="name" required maxLength={80} autoComplete="name" />
         </FormField>
       )}
-      <FormField label="E-mail" htmlFor={`${id}-email`}>
-        <Input id={`${id}-email`} name="email" type="email" required autoComplete="email" placeholder="vous@exemple.com" />
+      <FormField label={t("auth.email")} htmlFor={`${id}-email`}>
+        <Input id={`${id}-email`} name="email" type="email" dir="ltr" required autoComplete="email" placeholder={t("auth.emailPlaceholder")} />
       </FormField>
-      <FormField label="Mot de passe" htmlFor={`${id}-password`} hint={register ? "Au moins 10 caractères" : undefined}>
+      <FormField label={t("auth.password")} htmlFor={`${id}-password`} hint={register ? t("auth.passwordHint") : undefined}>
         <PasswordInput
           id={`${id}-password`}
           name="password"
@@ -100,7 +101,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           href={`/${register ? "login" : "register"}?next=${encodeURIComponent(next)}`}
           className="font-semibold text-foreground underline underline-offset-2"
         >
-          {copy.switchLabel}
+          {copy.switch}
         </Link>
       </p>
     </form>

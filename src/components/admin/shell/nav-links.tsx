@@ -1,9 +1,10 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { CategoriesIcon, DealsIcon, OptionsIcon, OrdersIcon, ProductsIcon, SettingsIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
+import { useI18n } from "@/i18n/client";
+import { usePathname } from "@/i18n/navigation";
 import { activeSection, ADMIN_NAV, isDetailPath, TAB_SECTIONS, type AdminSectionId } from "@/lib/admin-nav";
 import { cn } from "@/lib/utils";
 import { GuardedLink } from "./unsaved-changes";
@@ -22,12 +23,14 @@ export type NavBadges = Partial<Record<AdminSectionId, ReactNode>>;
 
 /** Sidebar navigation (desktop): grouped sections, the current one lit in brand yellow. */
 export function SidebarNav({ badges = {} }: { badges?: NavBadges }) {
+  const { t, messages } = useI18n();
+  const labels = messages.admin.nav;
   const current = activeSection(usePathname())?.id;
   return (
-    <nav aria-label="Administration" className="space-y-6">
+    <nav aria-label={t("admin.name")} className="space-y-6">
       {ADMIN_NAV.map((group) => (
-        <div key={group.title}>
-          <p className="px-3 text-[0.6875rem] font-semibold uppercase tracking-wider text-white/40">{group.title}</p>
+        <div key={group.id}>
+          <p className="px-3 text-[0.6875rem] font-semibold uppercase tracking-wider text-white/40">{labels.groups[group.id]}</p>
           <ul className="mt-2 space-y-0.5">
             {group.sections.map((s) => {
               const Icon = ICONS[s.id];
@@ -43,7 +46,7 @@ export function SidebarNav({ badges = {} }: { badges?: NavBadges }) {
                     )}
                   >
                     <Icon className={cn("size-[1.125rem]", active && "text-brand")} />
-                    <span className="flex-1">{s.label}</span>
+                    <span className="flex-1">{labels.sections[s.id]}</span>
                     {badges[s.id]}
                   </GuardedLink>
                 </li>
@@ -61,12 +64,13 @@ export function SidebarNav({ badges = {} }: { badges?: NavBadges }) {
  * bottom action bar, so the tabs step aside there.
  */
 export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
+  const { t, messages } = useI18n();
   const pathname = usePathname();
   if (isDetailPath(pathname)) return null;
   const current = activeSection(pathname)?.id;
   return (
     <nav
-      aria-label="Administration"
+      aria-label={t("admin.name")}
       className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
     >
       <ul className="mx-auto grid max-w-xl auto-cols-fr grid-flow-col">
@@ -85,9 +89,9 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
               >
                 <span className={cn("relative grid h-8 w-14 place-items-center rounded-full transition-colors", active && "bg-brand")}>
                   <Icon className="size-5" />
-                  {badges[s.id] && <span className="absolute -right-0.5 -top-1">{badges[s.id]}</span>}
+                  {badges[s.id] && <span className="absolute -end-0.5 -top-1">{badges[s.id]}</span>}
                 </span>
-                {s.label}
+                {messages.admin.nav.sections[s.id]}
               </GuardedLink>
             </li>
           );
@@ -99,9 +103,10 @@ export function BottomTabs({ badges = {} }: { badges?: NavBadges }) {
 
 /** Phone header shortcut to the settings, lit while there. */
 export function SettingsShortcut() {
+  const { messages } = useI18n();
   const active = activeSection(usePathname())?.id === "settings";
   return (
-    <IconButton asChild label="Réglages" className={cn(active && "bg-brand hover:bg-brand")}>
+    <IconButton asChild label={messages.admin.nav.sections.settings} className={cn(active && "bg-brand hover:bg-brand")}>
       <GuardedLink href="/admin/settings" aria-current={active ? "page" : undefined}>
         <SettingsIcon />
       </GuardedLink>

@@ -1,12 +1,7 @@
-const formatter = new Intl.NumberFormat("fr-MA", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
-/** 4500 → "45,00 MAD" */
-export function formatMAD(centimes: number): string {
-  return `${formatter.format(centimes / 100)} MAD`;
-}
+/**
+ * Money is integer centimes everywhere. Formatting for people is in `I18n.money`
+ * ("45,00 MAD" / "45,00 درهم"); these helpers are for the admin's amount inputs.
+ */
 
 /** Admin input "45.5" / "45,50" → 4550. Returns NaN for invalid input. */
 export function parseMAD(input: string): number {
@@ -18,9 +13,4 @@ export function parseMAD(input: string): number {
 /** 4550 → "45.50" for prefilling form inputs. */
 export function centimesToInput(centimes: number): string {
   return (centimes / 100).toFixed(2);
-}
-
-/** 20 → "−20 %" (French spacing: narrow no-break space before the sign). */
-export function formatDiscount(percent: number): string {
-  return `−${percent} %`;
 }

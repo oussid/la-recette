@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 import { CheckIcon } from "@/components/icons";
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /**
@@ -46,6 +49,7 @@ export function OptionSection({
 }
 
 function RequiredBadge({ met }: { met: boolean }) {
+  const { t } = useI18n();
   return (
     <span
       className={cn(
@@ -54,8 +58,8 @@ function RequiredBadge({ met }: { met: boolean }) {
       )}
     >
       {met && <CheckIcon className="size-3.5" strokeWidth={3} />}
-      Obligatoire
-      {met && <span className="sr-only"> (fait)</span>}
+      {t("common.required")}
+      {met && <span className="sr-only"> ({t("common.done")})</span>}
     </span>
   );
 }
@@ -64,7 +68,7 @@ const rowClass =
   "-mx-2 flex min-h-14 items-center gap-3 rounded-xl px-2 py-2 transition-colors aria-disabled:opacity-40";
 
 /**
- * A choice row: name with its price below (a surcharge, or a deal's reduced price), control on the right. `label` rows are
+ * A choice row: name with its price below (a surcharge, or a deal's reduced price), control at the end. `label` rows are
  * fully tappable (radio/checkbox); stepper rows aren't, their buttons are the targets.
  */
 export function OptionRow({

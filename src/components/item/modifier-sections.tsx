@@ -1,6 +1,8 @@
 "use client";
 
 import { Stepper } from "@/components/stepper";
+import { useI18n } from "@/i18n/client";
+import type { I18n } from "@/i18n/translator";
 import type { PricingSection, Selection } from "@/lib/pricing";
 import {
   firstUnmetSection,
@@ -20,9 +22,9 @@ import { ChoiceInput, OptionRow, OptionSection } from "./option-section";
 const sectionDomId = (scope: string, sectionId: string) => `opt-${scope}-${sectionId}`;
 
 /** The first required section still incomplete, as something the form can point to. */
-export function modifierBlocker(scope: string, sections: PricingSection[], selections: Selection[]): Blocker | null {
+export function modifierBlocker(scope: string, sections: PricingSection[], selections: Selection[], { t }: I18n): Blocker | null {
   const unmet = firstUnmetSection(sections, selections);
-  return unmet ? { targetId: sectionDomId(scope, unmet.id), message: `Complétez « ${unmet.label} »` } : null;
+  return unmet ? { targetId: sectionDomId(scope, unmet.id), message: t("item.complete", { name: unmet.label }) } : null;
 }
 
 /** A product's modifier sections; shared by the product and deal configurators. */
@@ -37,6 +39,7 @@ export function ModifierSections({
   value: Selection[];
   onChange: (next: Selection[]) => void;
 }) {
+  const i18n = useI18n();
   return sections.map((section) => {
     const control = optionControl(section);
     const full = isSectionFull(section, value);
@@ -47,7 +50,7 @@ export function ModifierSections({
         key={section.id}
         id={sectionDomId(scope, section.id)}
         title={section.label}
-        hint={sectionHint(section)}
+        hint={sectionHint(section, i18n)}
         required={section.minSelect > 0}
         met={isSectionMet(section, value)}
       >
@@ -55,7 +58,7 @@ export function ModifierSections({
           const quantity = optionQuantity(value, section.id, option.id);
           const set = (n: number) => onChange(setOptionQuantity(value, section, option.id, n));
           const disabled = !option.isAvailable || (control !== "radio" && quantity === 0 && full);
-          const rowProps = { name: option.name, price: optionPriceLabel(section, option), disabled };
+          const rowProps = { name: option.name, price: optionPriceLabel(section, option, i18n), disabled };
 
           return control === "stepper" ? (
             <OptionRow key={option.id} {...rowProps}>

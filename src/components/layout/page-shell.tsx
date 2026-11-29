@@ -1,10 +1,10 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { CollapsingHeader } from "@/components/collapsing-header";
 import { ActionPill } from "@/components/header-bar";
-import { ChevronLeftIcon } from "@/components/icons";
+import { BackIcon } from "@/components/icons";
 import { IconButton } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Link } from "@/i18n/navigation";
 
 export type BackLink = { href: string; label: string };
 
@@ -34,7 +34,7 @@ export function PageShell({
           <ActionPill>
             <IconButton asChild label={back.label}>
               <Link href={back.href}>
-                <ChevronLeftIcon />
+                <BackIcon />
               </Link>
             </IconButton>
           </ActionPill>

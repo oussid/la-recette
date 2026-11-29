@@ -1,13 +1,10 @@
+"use client";
+
 import { ActionButton } from "@/components/action-button";
-import { nextStatuses, primaryNextStatus, STATUS_ACTIONS, STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
+import { useI18n } from "@/i18n/client";
+import { nextStatuses, primaryNextStatus, statusMovedMessage, type OrderStatus } from "@/lib/order-status";
 import { updateOrderStatusAction } from "@/server/actions/admin";
 import type { OrderDetail } from "@/server/services/orders";
-
-const CANCEL_CONFIRMATION = {
-  title: "Annuler cette commande ?",
-  description: "Le client verra sa commande annulée. Pensez à le prévenir sur WhatsApp.",
-  confirmLabel: "Annuler la commande",
-};
 
 type Order = Pick<OrderDetail, "id" | "number" | "status" | "fulfilment">;
 
@@ -40,33 +37,43 @@ function Move({
   compact?: boolean;
   className?: string;
 }) {
+  const i18n = useI18n();
+  const { t, messages } = i18n;
+  const cancel = to === "CANCELLED";
   return (
     <ActionButton
       action={updateOrderStatusAction}
       input={{ id: order.id, status: to }}
       variant={variant}
       size={size}
-      success={`Commande n°${order.number} : ${STATUS_LABELS[to].toLowerCase()}`}
-      confirm={to === "CANCELLED" ? CANCEL_CONFIRMATION : undefined}
+      success={statusMovedMessage(order.number, to, i18n)}
+      confirm={
+        cancel
+          ? {
+              title: t("admin.orders.cancelConfirm.title"),
+              description: t("admin.orders.cancelConfirm.description"),
+              confirmLabel: t("admin.orders.cancelOrder"),
+            }
+          : undefined
+      }
       className={className}
     >
-      {to !== "CANCELLED" ? STATUS_ACTIONS[to] : compact ? "Annuler" : "Annuler la commande"}
+      {cancel ? t(compact ? "admin.orders.cancel" : "admin.orders.cancelOrder") : messages.orders.moveTo[to]}
     </ActionButton>
   );
 }
 
 /** Desktop: a card at the top of the side column. */
 export function OrderActionsCard({ order }: { order: Order }) {
+  const { t } = useI18n();
   const { primary, others, cancellable } = moves(order);
   return (
     <section aria-labelledby="order-actions" className="space-y-3 rounded-2xl bg-card p-5 shadow-sm ring-1 ring-border">
       <h2 id="order-actions" className="text-base font-bold">
-        Prochaine étape
+        {t("admin.orders.nextStep")}
       </h2>
       {order.status === "PENDING" && (
-        <p className="text-sm leading-snug text-muted-foreground">
-          Confirmez quand le message WhatsApp de la commande n°{order.number} est arrivé.
-        </p>
+        <p className="text-sm leading-snug text-muted-foreground">{t("admin.orders.confirmHint", { number: order.number })}</p>
       )}
       {primary && <Move order={order} to={primary} variant="default" size="lg" />}
       {others.map((s) => (

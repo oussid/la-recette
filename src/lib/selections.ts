@@ -1,6 +1,5 @@
-import { formatMAD } from "./money";
-import type { PricingOption, PricingSection, Selection } from "./pricing";
-import { plural } from "./text";
+import type { I18n } from "@/i18n/translator";
+import type { PricedLine, PricingOption, PricingSection, Selection } from "./pricing";
 
 /**
  * Pure helpers for choosing modifier options: what a section's control looks like,
@@ -50,22 +49,39 @@ export function setOptionQuantity(
 }
 
 /** The rule line under a section title: "Choisissez 2 articles". */
-export function sectionHint({ minSelect: min, maxSelect: max, maxPerOption, options }: Omit<PricingSection, "id" | "label">): string {
+export function sectionHint(
+  { minSelect: min, maxSelect: max, maxPerOption, options }: Pick<PricingSection, "minSelect" | "maxSelect" | "maxPerOption" | "options">,
+  { t }: I18n,
+): string {
   const capacity = options.length * maxPerOption;
-  if (max === 1) return "1 au choix";
-  if (min === max) return `Choisissez ${plural(max, "article")}`;
-  if (min > 0) return `Choisissez entre ${min} et ${max} articles`;
-  return max < capacity ? `Jusqu'à ${plural(max, "article")}` : "Au choix";
+  if (max === 1) return t("item.pickOne");
+  if (min === max) return t("item.pickExactly", { count: max });
+  if (min > 0) return t("item.pickBetween", { min, max });
+  return max < capacity ? t("item.pickUpTo", { count: max }) : t("item.pickAny");
 }
 
 /** "+6,00 MAD", or nothing when the option is free or the section is included. */
-export const optionPriceLabel = (section: Pick<PricingSection, "included">, option: Pick<PricingOption, "price">) =>
-  option.price === 0 || section.included ? "" : `+${formatMAD(option.price)}`;
+export const optionPriceLabel = (section: Pick<PricingSection, "included">, option: Pick<PricingOption, "price">, { money }: I18n) =>
+  option.price === 0 || section.included ? "" : `+${money(option.price)}`;
+
+/** "2× Cheddar", or just "Algérienne" for one. */
+const pick = (quantity: number, name: string) => `${quantity > 1 ? `${quantity}× ` : ""}${name}`;
+
+/** A deal's product with the extras picked for it: "Burger (2× Cheddar, Algérienne)". */
+export const withExtras = (name: string, extras: string[], { messages }: I18n) =>
+  extras.length ? `${name} (${extras.join(messages.common.listSeparator)})` : name;
 
 /** Human-readable summary of selections for the cart: ["2× Cheddar", "Algérienne"]. */
 export function describeSelections(sections: PricingSection[], selections: Selection[]): string[] {
   return selections.flatMap((s) => {
     const option = sections.find((x) => x.id === s.sectionId)?.options.find((o) => o.id === s.optionId);
-    return option ? [`${s.quantity > 1 ? `${s.quantity}× ` : ""}${option.name}`] : [];
+    return option ? [pick(s.quantity, option.name)] : [];
   });
+}
+
+/** The same summary read off a (localized) priced line: a product's picks, or a deal's products with theirs. */
+export function describeLine(line: Pick<PricedLine, "modifiers" | "components">, i18n: I18n): string[] {
+  const picks = (modifiers: PricedLine["modifiers"]) => modifiers.map((m) => pick(m.quantity, m.optionName));
+  if (line.components.length) return line.components.map((c) => withExtras(c.name, picks(c.modifiers), i18n));
+  return picks(line.modifiers);
 }

@@ -2,6 +2,8 @@ import "server-only";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { connection } from "next/server";
 import { envWhatsappNumber } from "@/env";
+import { localize } from "@/i18n/content";
+import { getLocale } from "@/i18n/server";
 import { DEFAULT_SETTINGS, type StoreSettings } from "@/lib/restaurant";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -28,15 +30,15 @@ async function cachedStored() {
 const withEnvFallback = (s: StoreSettings): StoreSettings => ({ ...s, whatsappNumber: s.whatsappNumber ?? envWhatsappNumber });
 
 /**
- * For the storefront: cached until an admin saves the settings. Request-time (the env
- * fallback is read at runtime), so pages read it behind a Suspense boundary.
+ * For the storefront, in the page's language: cached until an admin saves the settings.
+ * Request-time (the env fallback is read at runtime), so pages read it behind a Suspense boundary.
  */
 export async function getStoreSettings() {
   await connection();
-  return withEnvFallback(await cachedStored());
+  return localize(withEnvFallback(await cachedStored()), await getLocale());
 }
 
-/** Uncached, for placing an order against the settings as they are right now. */
+/** Uncached and with its translations, for placing an order against the settings as they are right now. */
 export const loadStoreSettings = async () => withEnvFallback((await readStored()).settings);
 
 /** The settings as saved (no env fallback mixed in), and the env number they fall back to. */

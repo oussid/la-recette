@@ -1,5 +1,7 @@
-import Link from "next/link";
+"use client";
+
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 export type Chip = { href: string; label: string; active: boolean; count?: number };

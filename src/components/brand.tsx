@@ -20,7 +20,7 @@ export function BrandBadge({ className }: { className?: string }) {
   );
 }
 
-/** Soft yellow glow in the top-right corner of an ink panel; the panel must be `relative overflow-hidden`. */
+/** Soft yellow glow in the top end corner of an ink panel; the panel must be `relative overflow-hidden`. */
 export function BrandGlow() {
-  return <div aria-hidden className="pointer-events-none absolute -right-20 -top-24 size-72 rounded-full bg-brand/25 blur-3xl" />;
+  return <div aria-hidden className="pointer-events-none absolute -end-20 -top-24 size-72 rounded-full bg-brand/25 blur-3xl" />;
 }

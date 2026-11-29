@@ -1,6 +1,9 @@
+"use client";
+
 import type { ComponentProps } from "react";
 import { Badge, BadgeDot } from "@/components/ui/badge";
-import { STATUS_LABELS, type OrderStatus } from "@/lib/order-status";
+import { useI18n } from "@/i18n/client";
+import type { OrderStatus } from "@/lib/order-status";
 
 const TONES: Record<OrderStatus, ComponentProps<typeof Badge>["variant"]> = {
   PENDING: "amber",
@@ -13,10 +16,11 @@ const TONES: Record<OrderStatus, ComponentProps<typeof Badge>["variant"]> = {
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+  const { messages } = useI18n();
   return (
     <Badge variant={TONES[status]}>
       <BadgeDot />
-      {STATUS_LABELS[status]}
+      {messages.orders.status[status]}
     </Badge>
   );
 }

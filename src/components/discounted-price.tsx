@@ -1,8 +1,11 @@
-import { formatDiscount, formatMAD } from "@/lib/money";
+"use client";
+
+import { useI18n } from "@/i18n/client";
 import { cn } from "@/lib/utils";
 
 /** "−20 %" pill, in the brand colour: the reduction a deal gives. */
 export function DiscountBadge({ percent, className }: { percent: number; className?: string }) {
+  const { discount } = useI18n();
   return (
     <span
       className={cn(
@@ -10,7 +13,7 @@ export function DiscountBadge({ percent, className }: { percent: number; classNa
         className,
       )}
     >
-      {formatDiscount(percent)}
+      {discount(percent)}
     </span>
   );
 }
@@ -34,15 +37,16 @@ export function DiscountedPrice({
   from?: boolean;
   className?: string;
 }) {
+  const { t, money } = useI18n();
   const reduced = original > price;
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 tabular-nums", className)}>
-      {from && <span className="font-normal text-muted-foreground">dès</span>}
-      <span className="whitespace-nowrap">{formatMAD(price)}</span>
+      {from && <span className="font-normal text-muted-foreground">{t("common.from")}</span>}
+      <span className="whitespace-nowrap">{money(price)}</span>
       {reduced && (
         <s className="whitespace-nowrap text-[0.85em] font-normal text-muted-foreground decoration-1">
-          <span className="sr-only">au lieu de </span>
-          {formatMAD(original)}
+          <span className="sr-only">{t("common.insteadOf")} </span>
+          {money(original)}
         </s>
       )}
       {reduced && percent != null && <DiscountBadge percent={percent} className="self-center" />}

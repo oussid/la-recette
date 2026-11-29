@@ -1,7 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { useRouter } from "@/i18n/navigation";
 
 /** Re-renders the current server page every `seconds` while the tab is visible, so new orders show up. */
 export function AutoRefresh({ seconds = 20 }: { seconds?: number }) {

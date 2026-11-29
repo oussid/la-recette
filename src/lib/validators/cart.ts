@@ -30,12 +30,12 @@ export const cartLineInput = z.discriminatedUnion("type", [
 ]);
 export type CartLineInput = z.input<typeof cartLineInput>;
 
-export const cartInput = z.array(cartLineInput).min(1, "Votre panier est vide").max(30);
+export const cartInput = z.array(cartLineInput).min(1, "validation.emptyCart").max(30);
 
 export const orderInput = z
   .object({
     fulfilment: z.enum(FULFILMENT_TYPES),
-    customerName: z.string().trim().min(2, "Indiquez votre nom").max(80),
+    customerName: z.string().trim().min(2, "validation.nameRequired").max(80),
     address: optionalText(300),
     notes: optionalText(500),
     lines: cartInput,
@@ -43,7 +43,7 @@ export const orderInput = z
     replace: z.object({ id: uuid, token: z.string().min(16).max(64) }).optional(),
   })
   .refine((c) => c.fulfilment === "pickup" || !!c.address, {
-    message: "L'adresse est obligatoire pour une livraison",
+    message: "validation.addressRequired",
     path: ["address"],
   });
 export type OrderInput = z.input<typeof orderInput>;

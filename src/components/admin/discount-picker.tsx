@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { DiscountedPrice } from "@/components/discounted-price";
 import { FormField } from "@/components/form-field";
 import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/components/ui/input-group";
-import { formatDiscount, formatMAD } from "@/lib/money";
+import { useI18n } from "@/i18n/client";
 import { DEAL_DISCOUNT_MAX, DEAL_DISCOUNT_MIN, DEAL_DISCOUNT_PRESETS, type DealPriceRange } from "@/lib/pricing";
 import { cn } from "@/lib/utils";
 import { useFieldError } from "./form";
@@ -16,13 +16,14 @@ const parsePercent = (text: string) => (/^\d{1,2}$/.test(text.trim()) ? Number(t
  * Chips are real radios, so the keyboard and screen readers work as usual.
  */
 export function DiscountPicker({ name = "discountPercent", value, onChange }: { name?: string; value: number; onChange: (percent: number) => void }) {
+  const { t, discount } = useI18n();
   const group = useId();
   const inputId = useId();
   const { error, clear } = useFieldError(name);
   const [text, setText] = useState(String(value));
   const typed = parsePercent(text);
   const invalid = Number.isNaN(typed) || typed < DEAL_DISCOUNT_MIN || typed > DEAL_DISCOUNT_MAX;
-  const message = invalid ? `Un nombre entier, de ${DEAL_DISCOUNT_MIN} à ${DEAL_DISCOUNT_MAX}` : error;
+  const message = invalid ? t("admin.deals.discountRange", { min: DEAL_DISCOUNT_MIN, max: DEAL_DISCOUNT_MAX }) : error;
 
   const pick = (percent: number) => {
     clear();
@@ -33,7 +34,7 @@ export function DiscountPicker({ name = "discountPercent", value, onChange }: { 
   return (
     <div className="space-y-4">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold">Réduction rapide</legend>
+        <legend className="mb-2 text-sm font-semibold">{t("admin.deals.quickDiscount")}</legend>
         <div className="flex flex-wrap gap-2">
           {DEAL_DISCOUNT_PRESETS.map((p) => (
             <label
@@ -46,18 +47,19 @@ export function DiscountPicker({ name = "discountPercent", value, onChange }: { 
               )}
             >
               <input type="radio" name={group} checked={value === p} onChange={() => pick(p)} className="sr-only" />
-              {formatDiscount(p)}
+              {discount(p)}
             </label>
           ))}
         </div>
       </fieldset>
 
       <div className="max-w-44">
-        <FormField label="Ou un pourcentage précis" htmlFor={inputId} error={message}>
+        <FormField label={t("admin.deals.exactDiscount")} htmlFor={inputId} error={message}>
           <InputGroup>
             <InputGroupInput
               id={inputId}
               inputMode="numeric"
+              dir="ltr"
               value={text}
               aria-invalid={!!message}
               className="tabular-nums"
@@ -84,20 +86,18 @@ export function DiscountPicker({ name = "discountPercent", value, onChange }: { 
  * cheapest combination to the dearest.
  */
 export function DealPriceSummary({ percent, range }: { percent: number; range: DealPriceRange | null }) {
+  const { t, rich, money } = useI18n();
   if (!range) {
-    return (
-      <p className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">
-        Ajoutez des produits disponibles à chaque choix pour voir le prix de l&apos;offre.
-      </p>
-    );
+    return <p className="rounded-xl bg-muted/60 p-4 text-sm text-muted-foreground">{t("admin.deals.priceEmpty")}</p>;
   }
   const rows = range.fixed
-    ? [{ label: "Prix de l'offre", pair: range.min }]
+    ? [{ label: t("admin.deals.price"), pair: range.min }]
     : [
-        { label: "Choix les moins chers", pair: range.min },
-        { label: "Choix les plus chers", pair: range.max },
+        { label: t("admin.deals.cheapest"), pair: range.min },
+        { label: t("admin.deals.dearest"), pair: range.max },
       ];
-  const saving = (pair: { original: number; price: number }) => formatMAD(pair.original - pair.price);
+  const saving = (pair: { original: number; price: number }) => <strong className="tabular-nums">{money(pair.original - pair.price)}</strong>;
+  const ranged = !range.fixed && range.min.original - range.min.price !== range.max.original - range.max.price;
 
   return (
     <div className="rounded-xl bg-brand-soft p-4" aria-live="polite">
@@ -112,14 +112,9 @@ export function DealPriceSummary({ percent, range }: { percent: number; range: D
         ))}
       </dl>
       <p className="mt-3 border-t border-brand/50 pt-3 text-sm">
-        Le client économise <strong className="tabular-nums">{saving(range.min)}</strong>
-        {!range.fixed && saving(range.min) !== saving(range.max) && (
-          <>
-            {" "}
-            à <strong className="tabular-nums">{saving(range.max)}</strong>
-          </>
-        )}{" "}
-        par offre, hors suppléments.
+        {ranged
+          ? rich("admin.deals.savingRange", { min: saving(range.min), max: saving(range.max) })
+          : rich("admin.deals.saving", { amount: saving(range.min) })}
       </p>
     </div>
   );

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { ar, fr } from "./i18n";
 import {
   DEFAULT_WEEK,
-  formatTime,
   nextOpening,
   openingAt,
   statusLabel,
@@ -83,16 +83,23 @@ describe("storeStatus", () => {
 });
 
 describe("labels", () => {
-  it("writes times the French way", () => {
-    expect(formatTime("18:00")).toBe("18h");
-    expect(formatTime("09:30")).toBe("9h30");
+  it("writes times each language's way", () => {
+    expect([fr.time("18:00"), fr.time("09:30")]).toEqual(["18h", "9h30"]);
+    expect([ar.time("18:00"), ar.time("09:30")]).toEqual(["18:00", "9:30"]);
   });
 
   it("says when the restaurant closes or reopens", () => {
-    expect(statusLabel({ open: true, closesAt: "23:00" })).toBe("Ouvert jusqu'à 23h");
-    expect(statusLabel({ open: true, closesAt: null })).toBe("Ouvert");
-    expect(statusLabel({ open: false, reason: "closed", next: { inDays: 1, day: 1, opens: "12:00" } })).toBe("Fermé · ouvre demain à 12h");
-    expect(statusLabel({ open: false, reason: "closed", next: { inDays: 3, day: MON, opens: "12:30" } })).toBe("Fermé · ouvre lundi à 12h30");
-    expect(statusLabel({ open: false, reason: "paused", message: null })).toBe("Commandes en pause");
+    expect(statusLabel({ open: true, closesAt: "23:00" }, fr)).toBe("Ouvert jusqu'à 23h");
+    expect(statusLabel({ open: true, closesAt: null }, fr)).toBe("Ouvert");
+    expect(statusLabel({ open: false, reason: "closed", next: { inDays: 1, day: 1, opens: "12:00" } }, fr)).toBe("Fermé · ouvre demain à 12h");
+    expect(statusLabel({ open: false, reason: "closed", next: { inDays: 3, day: MON, opens: "12:30" } }, fr)).toBe("Fermé · ouvre lundi à 12h30");
+    expect(statusLabel({ open: false, reason: "paused", message: null }, fr)).toBe("Commandes en pause");
+  });
+
+  it("says it in Arabic too", () => {
+    expect(statusLabel({ open: true, closesAt: "23:00" }, ar)).toBe("مفتوح حتى 23:00");
+    expect(statusLabel({ open: false, reason: "closed", next: { inDays: 3, day: MON, opens: "12:30" } }, ar)).toBe(
+      "مغلق · يفتح يوم الاثنين على الساعة 12:30",
+    );
   });
 });

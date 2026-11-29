@@ -3,8 +3,8 @@
 import { useState } from "react";
 import { OptionsIcon } from "@/components/icons";
 import { Badge } from "@/components/ui/badge";
-import { MODIFIER_KIND_LABELS, type ModifierKind } from "@/lib/modifier-kinds";
-import { plural } from "@/lib/text";
+import { useI18n } from "@/i18n/client";
+import type { ModifierKind } from "@/lib/modifier-kinds";
 import { EntityList, EntityRow, metaLine } from "./list/entity-row";
 import { ListEmpty, NoResults } from "./list/list-empty";
 import { FilterChips, ListToolbar, SearchField } from "./list/list-toolbar";
@@ -22,14 +22,21 @@ const SEARCH_FROM = 8;
 
 /** The option groups of one kind: their options at a glance, and a visibility switch. */
 export function ModifierGroupList({ kind, groups }: { kind: ModifierKind; groups: ModifierGroupListItem[] }) {
+  const i18n = useI18n();
+  const { t, messages } = i18n;
   const search = useListQuery();
   const [visibility, setVisibility] = useState<VisibilityFilter>("all");
-  const kindLabel = MODIFIER_KIND_LABELS[kind].toLowerCase();
+  const kindLabel = messages.admin.kinds[kind].toLowerCase();
 
   if (!groups.length) {
     return (
-      <ListEmpty icon={<OptionsIcon />} title={`Aucun groupe de ${kindLabel}`} createHref={`/admin/modifiers/${kind}/new`} createLabel="Créer un groupe">
-        Un groupe réunit des choix proposés sur les produits : les sauces, les suppléments fromage, la cuisson…
+      <ListEmpty
+        icon={<OptionsIcon />}
+        title={t("admin.modifiers.empty", { kind: kindLabel })}
+        createHref={`/admin/modifiers/${kind}/new`}
+        createLabel={t("admin.modifiers.create")}
+      >
+        {t("admin.modifiers.emptyHint")}
       </ListEmpty>
     );
   }
@@ -41,8 +48,10 @@ export function ModifierGroupList({ kind, groups }: { kind: ModifierKind; groups
     <div className="space-y-5">
       {(groups.length >= SEARCH_FROM || hasHidden) && (
         <ListToolbar>
-          {groups.length >= SEARCH_FROM && <SearchField value={search.query} onChange={search.setQuery} placeholder="Rechercher un groupe ou une option" />}
-          {hasHidden && <FilterChips label="Filtrer par visibilité" value={visibility} onChange={setVisibility} chips={visibilityChips(groups)} />}
+          {groups.length >= SEARCH_FROM && <SearchField value={search.query} onChange={search.setQuery} placeholder={t("admin.modifiers.search")} />}
+          {hasHidden && (
+            <FilterChips label={t("admin.list.filterVisibility")} value={visibility} onChange={setVisibility} chips={visibilityChips(groups, i18n)} />
+          )}
         </ListToolbar>
       )}
       {shown.length === 0 ? (
@@ -68,11 +77,14 @@ export function ModifierGroupList({ kind, groups }: { kind: ModifierKind; groups
                 title={g.name}
                 badges={
                   <>
-                    {!g.isActive && <Badge>Masqué</Badge>}
-                    {unavailable > 0 && <Badge variant="amber">{plural(unavailable, "indisponible")}</Badge>}
+                    {!g.isActive && <Badge>{t("admin.list.hiddenBadge")}</Badge>}
+                    {unavailable > 0 && <Badge variant="amber">{t("admin.modifiers.unavailable", { count: unavailable })}</Badge>}
                   </>
                 }
-                meta={metaLine(plural(g.options.length, "option"), g.options.map((o) => o.name).join(", "))}
+                meta={metaLine(
+                  t("admin.modifiers.options", { count: g.options.length }),
+                  g.options.map((o) => o.name).join(messages.common.listSeparator),
+                )}
                 trailing={<VisibilitySwitch entity="modifier" id={g.id} name={g.name} isActive={g.isActive} />}
               />
             );

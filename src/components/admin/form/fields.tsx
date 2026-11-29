@@ -8,6 +8,7 @@ import { InputGroup, InputGroupAddon, InputGroupInput, InputGroupText } from "@/
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/i18n/client";
 import { centimesToInput, parseMAD } from "@/lib/money";
 import { useFieldError } from "./errors";
 
@@ -16,6 +17,9 @@ import { useFieldError } from "./errors";
  * it shows the validation error for that path, and clears it once edited.
  */
 type Base = { label: string; name?: string; hint?: ReactNode; hideLabel?: boolean };
+
+/** The language of what is typed, when it isn't the page's (a translation, a phone number). */
+type Script = { lang?: string; dir?: "ltr" | "rtl" };
 
 export function TextInput({
   label,
@@ -29,7 +33,10 @@ export function TextInput({
   autoFocus,
   inputMode,
   autoComplete,
-}: Base & {
+  lang,
+  dir,
+}: Base &
+  Script & {
   value: string | null | undefined;
   onChange: (v: string) => void;
   required?: boolean;
@@ -55,12 +62,15 @@ export function TextInput({
         autoFocus={autoFocus}
         inputMode={inputMode}
         autoComplete={autoComplete}
+        lang={lang}
+        dir={dir}
       />
     </FormField>
   );
 }
 
-export function TextArea({ label, name, hint, value, onChange, placeholder }: Base & {
+export function TextArea({ label, name, hint, hideLabel, value, onChange, placeholder, lang, dir }: Base &
+  Script & {
   value: string | null | undefined;
   onChange: (v: string) => void;
   placeholder?: string;
@@ -68,7 +78,7 @@ export function TextArea({ label, name, hint, value, onChange, placeholder }: Ba
   const id = useId();
   const { error, clear } = useFieldError(name);
   return (
-    <FormField label={label} htmlFor={id} hint={hint} error={error}>
+    <FormField label={label} htmlFor={id} hint={hint} error={error} hideLabel={hideLabel}>
       <Textarea
         id={id}
         value={value ?? ""}
@@ -78,6 +88,8 @@ export function TextArea({ label, name, hint, value, onChange, placeholder }: Ba
         }}
         aria-invalid={!!error}
         placeholder={placeholder}
+        lang={lang}
+        dir={dir}
         className="min-h-24"
       />
     </FormField>
@@ -93,6 +105,7 @@ export function NumberInput({ label, name, hint, value, onChange, min = 0 }: Bas
         id={id}
         type="number"
         inputMode="numeric"
+        dir="ltr"
         min={min}
         step={1}
         value={value}
@@ -109,16 +122,18 @@ export function NumberInput({ label, name, hint, value, onChange, min = 0 }: Bas
 /** Edits MAD as text, stores integer centimes. Flags input it can't read as an amount. */
 export function MoneyInput({ label, name, hint, hideLabel, value, onChange }: Base & { value: number; onChange: (centimes: number) => void }) {
   const id = useId();
+  const { t } = useI18n();
   const { error, clear } = useFieldError(name);
   const [text, setText] = useState(centimesToInput(value));
   const unreadable = Number.isNaN(parseMAD(text));
-  const message = unreadable ? "Montant invalide, ex. 45 ou 45,50" : error;
+  const message = unreadable ? t("validation.amount") : error;
   return (
     <FormField label={label} htmlFor={id} hint={hint} hideLabel={hideLabel} error={message}>
       <InputGroup>
         <InputGroupInput
           id={id}
           inputMode="decimal"
+          dir="ltr"
           value={text}
           aria-invalid={!!message}
           className="tabular-nums"
@@ -166,13 +181,14 @@ export function Toggle({ label, name, hint, checked, onChange }: Base & { checke
 }
 
 /** Pick one of `options`: a styled dropdown that still works with keyboard and screen readers. */
-export function SelectInput({ label, name, hint, value, onChange, options, placeholder = "Choisir…" }: Base & {
+export function SelectInput({ label, name, hint, value, onChange, options, placeholder }: Base & {
   value: string;
   onChange: (v: string) => void;
   options: { value: string; label: string }[];
   placeholder?: string;
 }) {
   const id = useId();
+  const { t } = useI18n();
   const { error, clear } = useFieldError(name);
   return (
     <FormField label={label} htmlFor={id} hint={hint} error={error}>
@@ -184,7 +200,7 @@ export function SelectInput({ label, name, hint, value, onChange, options, place
         }}
       >
         <SelectTrigger id={id} aria-invalid={!!error}>
-          <SelectValue placeholder={placeholder} />
+          <SelectValue placeholder={placeholder ?? t("admin.form.choose")} />
         </SelectTrigger>
         <SelectContent position="popper">
           {options.map((o) => (
@@ -210,6 +226,7 @@ export function DateTimeInput({ label, name, hint, value, onChange }: Base & { v
       <Input
         id={id}
         type="datetime-local"
+        dir="ltr"
         value={toLocal(value)}
         aria-invalid={!!error}
         onChange={(e) => {

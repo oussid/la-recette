@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { formatMAD } from "@/lib/money";
+import { useI18n } from "@/i18n/client";
 import { SearchField } from "./list/list-toolbar";
 import { useListQuery } from "./list/use-list-query";
 
@@ -32,6 +32,7 @@ export function ProductPicker({
   onToggle: (productId: string, on: boolean) => void;
   onDone: () => void;
 }) {
+  const { t } = useI18n();
   const search = useListQuery();
   const shown = products.filter((p) => search.matches(p.name, p.categoryName));
   const groups = new Map<string, PickableProduct[]>();
@@ -39,10 +40,10 @@ export function ProductPicker({
 
   return (
     <div className="space-y-3 rounded-xl bg-muted/60 p-3">
-      <SearchField value={search.query} onChange={search.setQuery} placeholder="Rechercher un produit" className="md:max-w-none" />
+      <SearchField value={search.query} onChange={search.setQuery} placeholder={t("admin.products.search")} className="md:max-w-none" />
       <div className="max-h-72 overflow-y-auto rounded-xl bg-card ring-1 ring-border">
         {groups.size === 0 ? (
-          <p className="p-4 text-center text-sm text-muted-foreground">Aucun produit ne correspond.</p>
+          <p className="p-4 text-center text-sm text-muted-foreground">{t("admin.products.picker.none")}</p>
         ) : (
           [...groups].map(([category, items]) => (
             <div key={category}>
@@ -60,10 +61,10 @@ export function ProductPicker({
       </div>
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-muted-foreground">
-          {selected.size} sélectionné{selected.size > 1 ? "s" : ""}
+          {t("admin.products.picker.selected", { count: selected.size })}
         </p>
         <Button size="sm" variant="secondary" className="bg-card" onClick={onDone}>
-          Terminé
+          {t("admin.products.picker.done")}
         </Button>
       </div>
     </div>
@@ -72,12 +73,13 @@ export function ProductPicker({
 
 function PickRow({ product, checked, onChange }: { product: PickableProduct; checked: boolean; onChange: (on: boolean) => void }) {
   const id = useId();
+  const { t, money } = useI18n();
   return (
     <li>
       <label htmlFor={id} className="flex min-h-11 cursor-pointer items-center gap-3 px-4 py-2 transition-colors hover:bg-muted/60">
         <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
         <span className="flex-1 font-medium">{product.name}</span>
-        <span className="text-sm tabular-nums text-muted-foreground">{product.orderable ? formatMAD(product.basePrice) : "Indisponible"}</span>
+        <span className="text-sm tabular-nums text-muted-foreground">{product.orderable ? money(product.basePrice) : t("admin.list.unavailable")}</span>
       </label>
     </li>
   );
