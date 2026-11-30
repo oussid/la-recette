@@ -5,7 +5,7 @@ import { ProductsIcon } from "@/components/icons";
 import { ItemThumb } from "@/components/menu/item-thumb";
 import { Badge } from "@/components/ui/badge";
 import { useI18n } from "@/i18n/client";
-import { reorderProductsAction } from "@/server/actions/admin";
+import { duplicateProductAction, reorderProductsAction } from "@/server/actions/admin";
 import { ListGroup, metaLine } from "./list/entity-row";
 import { ListEmpty, NoResults } from "./list/list-empty";
 import { FilterChips, ListToolbar, SearchField } from "./list/list-toolbar";
@@ -134,7 +134,18 @@ export function ProductList({
                     trailing: (
                       <>
                         <AvailabilitySwitch id={p.id} name={p.name} isAvailable={p.isAvailable} />
-                        <RowMenu entity="product" id={p.id} name={p.name} isActive={p.isActive} editHref={`/admin/products/${p.id}`} />
+                        <RowMenu
+                          entity="product"
+                          id={p.id}
+                          name={p.name}
+                          isActive={p.isActive}
+                          editHref={`/admin/products/${p.id}`}
+                          duplicate={{
+                            action: duplicateProductAction,
+                            done: t("admin.products.duplicated"),
+                            hrefOf: (copyId) => `/admin/products/${copyId}`,
+                          }}
+                        />
                       </>
                     ),
                   })}

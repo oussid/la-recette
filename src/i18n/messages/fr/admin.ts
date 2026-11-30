@@ -41,6 +41,7 @@ export const admin = {
     visibleOf: "Visible sur la carte : {name}",
     shown: "{name} est visible sur la carte",
     hiddenNow: "{name} est masqué de la carte",
+    duplicate: "Dupliquer",
     /** Drag-and-drop reordering, and what a screen reader hears during it. */
     order: {
       handle: "Déplacer : {name}",
@@ -133,6 +134,9 @@ export const admin = {
     allCategories: "Toutes les catégories",
     sections: { one: "{count} section d'options", other: "{count} sections d'options" },
     what: "ce produit",
+    /** The name a duplicated product gets until it's renamed. */
+    copyName: "{name} (copie)",
+    duplicated: "Copie créée, masquée de la carte",
     availability: "Disponibilité",
     inStock: "En stock",
     inStockHint: "Épuisé, il reste sur la carte mais ne peut pas être commandé.",

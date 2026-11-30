@@ -19,7 +19,7 @@ import { deleteCategory, reorderCategories, saveCategory } from "@/server/servic
 import { deleteDeal, saveDeal } from "@/server/services/deals";
 import { deleteModifierGroup, saveModifierGroup } from "@/server/services/modifiers";
 import { updateOrderStatus } from "@/server/services/orders";
-import { deleteProduct, reorderProducts, saveProduct, setProductAvailability } from "@/server/services/products";
+import { deleteProduct, duplicateProduct, reorderProducts, saveProduct, setProductAvailability } from "@/server/services/products";
 import { saveSettings } from "@/server/services/settings";
 import { setIsActive } from "@/server/services/_helpers";
 import { defineAction } from "./define-action";
@@ -64,6 +64,12 @@ export const deleteDealAction = deals.remove;
 export const setProductAvailabilityAction = defineAction(
   { name: "product.availability", access: "admin", schema: z.object({ id: uuid, isAvailable: z.boolean() }) },
   ({ id, isAvailable }) => setProductAvailability(id, isAvailable),
+);
+
+/** Copies a product, hidden from the menu; returns the copy's id. */
+export const duplicateProductAction = defineAction(
+  { name: "product.duplicate", access: "admin", rateLimitPerMinute: 30, schema: byId },
+  ({ id }) => duplicateProduct(id),
 );
 
 /** Shows or hides a category, product, deal or option group on the menu. */

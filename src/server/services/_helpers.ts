@@ -96,6 +96,20 @@ export async function setIsActive(entity: VisibilityEntity, id: string, isActive
 }
 
 type ImageTable = typeof category | typeof product | typeof deal;
+const IMAGE_TABLES: ImageTable[] = [category, product, deal];
+
+/**
+ * Removes a Cloudinary asset once no category, product or deal shows it any more: a
+ * duplicated product shares its original's image, so deleting one must not blank the other.
+ */
+export async function deleteImageIfUnused(publicId: string | null | undefined) {
+  if (!publicId) return;
+  for (const table of IMAGE_TABLES) {
+    const [user] = await db.select({ id: table.id }).from(table).where(eq(table.imagePublicId, publicId)).limit(1);
+    if (user) return;
+  }
+  await deleteImage(publicId);
+}
 
 /**
  * Shared create/update flow for entities that carry an image:
@@ -119,7 +133,7 @@ export async function saveWithImage<T>(opts: {
   }
   const image = resolveImageChange(opts.image, opts.folder, currentPublicId);
   const result = await opts.write(image.columns);
-  await image.cleanup();
+  await deleteImageIfUnused(image.replaced);
   invalidateMenu();
   return result;
 }
@@ -130,6 +144,6 @@ export async function deleteWithImage(table: ImageTable, id: string) {
     .where(eq(table.id, id))
     .returning({ imagePublicId: table.imagePublicId });
   if (!row) notFoundError();
-  await deleteImage(row.imagePublicId);
+  await deleteImageIfUnused(row.imagePublicId);
   invalidateMenu();
 }

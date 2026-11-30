@@ -1,6 +1,8 @@
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { z } from "zod";
+import { CONTENT_LOCALES, SOURCE_LOCALE, type Locale } from "@/i18n/config";
+import { i18nFor } from "@/i18n/server";
 import type { productInput } from "@/lib/validators/menu";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -81,5 +83,55 @@ export async function setProductAvailability(id: string, isAvailable: boolean) {
 
 /** Puts one category's products in the order of `ids`, which must list every one of them. */
 export const reorderProducts = (categoryId: string, ids: string[]) => applyOrder(product, ids, eq(product.categoryId, categoryId));
+
+const copyName = (name: string, locale: Locale) => i18nFor(locale).t("admin.products.copyName", { name });
+
+/**
+ * Copies a product, with its option sections, into the same category right after the
+ * original. The copy is hidden from the menu and named "… (copie)" until it's edited. It
+ * shares the original's image, which stays on Cloudinary while either one uses it.
+ */
+export async function duplicateProduct(id: string) {
+  const row = await db.transaction(async (tx) => {
+    const source = await tx.query.product.findFirst({
+      where: eq(product.id, id),
+      with: { sections: { orderBy: [asc(productModifierSection.sortOrder)] } },
+    });
+    if (!source) notFoundError();
+    const { id: _id, createdAt: _c, updatedAt: _u, sections, translations, ...fields } = source;
+
+    // Make room right after the original.
+    await tx
+      .update(product)
+      .set({ sortOrder: sql`${product.sortOrder} + 1` })
+      .where(and(eq(product.categoryId, source.categoryId), gt(product.sortOrder, source.sortOrder)));
+
+    const [copy] = await tx
+      .insert(product)
+      .values({
+        ...fields,
+        name: copyName(source.name, SOURCE_LOCALE),
+        translations: Object.fromEntries(
+          CONTENT_LOCALES.flatMap((locale) => {
+            const texts = translations[locale];
+            if (!texts) return [];
+            return [[locale, { ...texts, ...(texts.name && { name: copyName(texts.name, locale) }) }]];
+          }),
+        ),
+        isActive: false,
+        sortOrder: source.sortOrder + 1,
+      })
+      .returning({ id: product.id });
+
+    if (sections.length) {
+      await tx
+        .insert(productModifierSection)
+        .values(sections.map(({ id: _sid, productId: _pid, ...section }) => ({ ...section, productId: copy!.id })));
+    }
+    return copy!;
+  });
+  invalidateMenu();
+  return row;
+}
 
 export const deleteProduct = (id: string) => deleteWithImage(product, id);

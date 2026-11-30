@@ -42,6 +42,7 @@ export const admin: Messages["admin"] = {
     visibleOf: "ظاهر في القائمة: {name}",
     shown: "«{name}» ظاهر في القائمة",
     hiddenNow: "تم إخفاء «{name}» من القائمة",
+    duplicate: "تكرار",
     order: {
       handle: "نقل: {name}",
       saved: "تم حفظ الترتيب",
@@ -153,6 +154,8 @@ export const admin: Messages["admin"] = {
       other: "{count} قسم خيارات",
     },
     what: "هذا المنتج",
+    copyName: "{name} (نسخة)",
+    duplicated: "تم إنشاء نسخة مخفية من القائمة",
     availability: "التوفر",
     inStock: "متوفر",
     inStockHint: "عند نفاده، يبقى في القائمة لكن لا يمكن طلبه.",

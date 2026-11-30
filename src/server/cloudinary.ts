@@ -63,19 +63,19 @@ export async function deleteImage(publicId: string | null | undefined) {
 type ImageColumns = { imagePublicId: string | null; imageWidth: number | null; imageHeight: number | null };
 
 /**
- * Turns an admin form's image field into DB columns (undefined = keep current),
- * plus a cleanup to run after the DB commit that removes the replaced asset.
+ * Turns an admin form's image field into DB columns (undefined = keep current), plus the
+ * asset it replaces, for the caller to remove after the DB commit once nothing uses it.
  */
 export function resolveImageChange(
   input: ImageInput,
   folder: ImageFolder,
   currentPublicId: string | null = null,
-): { columns: ImageColumns | undefined; cleanup: () => Promise<void> } {
-  if (input === undefined) return { columns: undefined, cleanup: async () => {} };
+): { columns: ImageColumns | undefined; replaced: string | null } {
+  if (input === undefined) return { columns: undefined, replaced: null };
   if (input) verifyUpload(input, folder);
   const columns: ImageColumns = input
     ? { imagePublicId: input.publicId, imageWidth: input.width, imageHeight: input.height }
     : { imagePublicId: null, imageWidth: null, imageHeight: null };
   const replaced = currentPublicId && currentPublicId !== columns.imagePublicId ? currentPublicId : null;
-  return { columns, cleanup: () => deleteImage(replaced) };
+  return { columns, replaced };
 }
