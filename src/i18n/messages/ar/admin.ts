@@ -201,6 +201,8 @@ export const admin: Messages["admin"] = {
     minLabel: "الحد الأدنى",
     max: "الحد الأقصى للاختيارات",
     maxLabel: "الحد الأقصى",
+    maxAll: "الكل ({count})",
+    maxAllHint: "بلا حد: كل الخيارات",
     perOption: "الخيار نفسه حتى",
     perOptionHint: "مثال: 2 لبيكون مزدوج",
     perOptionLabel: "العدد لكل خيار",

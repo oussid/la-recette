@@ -5,7 +5,7 @@ import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, EyeIcon, TrashIcon } from 
 import { SegmentedControl } from "@/components/segmented-control";
 import { Stepper } from "@/components/stepper";
 import { Badge } from "@/components/ui/badge";
-import { IconButton } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { useI18n } from "@/i18n/client";
 import type { Translations } from "@/i18n/content";
 import type { I18n } from "@/i18n/translator";
@@ -98,6 +98,9 @@ export function SectionEditor({
   const included = section.included ?? false;
   const maxPerOption = section.maxPerOption ?? 1;
   const available = group?.options.filter((o) => o.isAvailable) ?? [];
+  /** Most picks that mean anything: every available option, each as many times as allowed. */
+  const ceiling = Math.min(MAX_SELECT, available.length * maxPerOption);
+  const unlimited = ceiling > 0 && section.maxSelect >= ceiling;
   const rules = { minSelect: section.minSelect, maxSelect: section.maxSelect, maxPerOption, included, options: available };
   const bodyId = `${path}-body`;
 
@@ -188,7 +191,17 @@ export function SectionEditor({
                   label={t("admin.sections.minLabel")}
                 />
               </RuleRow>
-              <RuleRow label={t("admin.sections.max")}>
+              <RuleRow label={t("admin.sections.max")} hint={unlimited ? t("admin.sections.maxAllHint") : undefined}>
+                {ceiling > section.maxSelect && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="ms-auto px-3 text-muted-foreground"
+                    onClick={() => onChange({ maxSelect: ceiling, maxPerOption: Math.min(maxPerOption, ceiling) })}
+                  >
+                    {t("admin.sections.maxAll", { count: ceiling })}
+                  </Button>
+                )}
                 <Stepper
                   value={section.maxSelect}
                   min={Math.max(1, section.minSelect)}
@@ -202,7 +215,8 @@ export function SectionEditor({
                   value={maxPerOption}
                   min={1}
                   max={Math.min(MAX_PER_OPTION, section.maxSelect)}
-                  onChange={(v) => onChange({ maxPerOption: v })}
+                  // A section left open to every option stays so as each option may be taken more times.
+                  onChange={(v) => onChange(unlimited ? { maxPerOption: v, maxSelect: Math.max(section.maxSelect, Math.min(MAX_SELECT, available.length * v)) } : { maxPerOption: v })}
                   label={t("admin.sections.perOptionLabel")}
                 />
               </RuleRow>
@@ -222,8 +236,8 @@ export function SectionEditor({
 /** A rule: its name and an optional hint at the start, its control at the end. */
 function RuleRow({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-3">
-      <div className="min-w-0">
+    <div className="flex items-center gap-4 py-3">
+      <div className="me-auto min-w-0">
         <p className="text-sm font-semibold">{label}</p>
         {hint && <p className="text-xs text-muted-foreground">{hint}</p>}
       </div>

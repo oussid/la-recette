@@ -174,6 +174,8 @@ export const admin = {
     minLabel: "le minimum",
     max: "Choix maximum",
     maxLabel: "le maximum",
+    maxAll: "Tout ({count})",
+    maxAllHint: "Sans limite : toutes les options",
     perOption: "Même option jusqu'à",
     perOptionHint: "ex. 2 pour un double bacon",
     perOptionLabel: "le nombre par option",
