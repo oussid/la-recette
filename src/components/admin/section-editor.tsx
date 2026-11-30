@@ -38,12 +38,17 @@ const groupLabel = (g: SectionGroup, i18n: I18n) => {
 };
 
 /**
- * The title a section gets until the admin writes their own: "Sauces" or "Sauces en plus".
+ * The title a section gets until the admin writes their own: "Sauces", or "Sauces en plus"
+ * for paid sauces and extras. Plain options ("Gratiné", "Cuisson") keep their name: "en plus"
+ * reads wrong there, as it does on a name that already says it ("Suppléments").
  * It becomes the section's source text, so it's written in the source language (French),
  * whatever language the admin works in; its translations are typed beside it.
  */
-export const suggestedLabel = (group: SectionGroup | undefined, included: boolean) =>
-  group ? (included ? group.name : `${group.name} en plus`) : "";
+export const suggestedLabel = (group: SectionGroup | undefined, included: boolean) => {
+  if (!group) return "";
+  const extra = !included && group.kind !== "option" && !/en plus|suppl[ée]ment/i.test(group.name);
+  return extra ? `${group.name} en plus` : group.name;
+};
 
 /** A fresh section on `group`: included, optional, one pick. */
 export const newSection = (group: SectionGroup, sortOrder: number): SectionInput => ({
