@@ -15,9 +15,9 @@ const tacos: PricingProduct = {
   basePrice: 4500,
   isAvailable: true,
   sections: [
-    { id: "incl", label: "Sauces (2 included)", minSelect: 0, maxSelect: 2, included: true, maxPerOption: 1, options: sauces },
-    { id: "paid", label: "Extra sauces", minSelect: 0, maxSelect: 3, included: false, maxPerOption: 2, options: sauces },
-    { id: "size", label: "Size", minSelect: 1, maxSelect: 1, included: false, maxPerOption: 1, options: [
+    { id: "incl", label: "Sauces (2 included)", groupName: "Sauces", minSelect: 0, maxSelect: 2, included: true, maxPerOption: 1, options: sauces },
+    { id: "paid", label: "Extra sauces", groupName: "Sauces", minSelect: 0, maxSelect: 3, included: false, maxPerOption: 2, options: sauces },
+    { id: "size", label: "Size", groupName: "Taille", minSelect: 1, maxSelect: 1, included: false, maxPerOption: 1, options: [
       { id: "m", name: "M", price: 0, isAvailable: true },
       { id: "l", name: "L", price: 1000, isAvailable: true },
     ] },
@@ -57,6 +57,21 @@ describe("priceProduct", () => {
     expect(r.ok && r.value.unitPrice).toBe(4500 + 2 * 500 + 1500);
     const algerienne = r.ok ? r.value.modifiers.find((m) => m.optionName === "Algérienne") : undefined;
     expect(algerienne?.chargedPrice).toBe(1000);
+  });
+
+  it("snapshots both the customer's title and the group's name, with their translations", () => {
+    const translated: PricingProduct = {
+      ...tacos,
+      sections: [{ ...tacos.sections[1]!, translations: { ar: { label: "صلصات إضافية؟", groupName: "صلصات" } } }, tacos.sections[2]!],
+    };
+    const r = priceProduct(translated, [sel("size", "m"), sel("paid", "truffe")], fr);
+    expect(r.ok && r.value.modifiers[0]).toMatchObject({
+      sectionLabel: "Extra sauces",
+      groupName: "Sauces",
+      optionName: "Truffe",
+      translations: { ar: { sectionLabel: "صلصات إضافية؟", groupName: "صلصات" } },
+    });
+    expect(r.ok && r.value.modifiers[1]).toMatchObject({ sectionLabel: "Size", groupName: "Taille" });
   });
 
   it("rejects unavailable products", () => {

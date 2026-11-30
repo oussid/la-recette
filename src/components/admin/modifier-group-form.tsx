@@ -15,7 +15,9 @@ type Option = ModifierGroupInput["options"][number];
 type Group = {
   id: string;
   name: string;
-  translations: Translations<"name">;
+  includedTitle: string | null;
+  paidTitle: string | null;
+  translations: Translations<"name" | "includedTitle" | "paidTitle">;
   isActive: boolean;
   usedBy: number;
   options: (Option & { id: string })[];
@@ -27,6 +29,8 @@ export function ModifierGroupForm({ kind, group }: { kind: ModifierKind; group: 
   const { t, messages } = useI18n();
   const { data, set, isDirty } = useFormState<ModifierGroupInput>({
     name: group?.name ?? "",
+    includedTitle: group?.includedTitle ?? null,
+    paidTitle: group?.paidTitle ?? null,
     translations: group?.translations ?? {},
     kind,
     isActive: group?.isActive ?? true,
@@ -71,10 +75,31 @@ export function ModifierGroupForm({ kind, group }: { kind: ModifierKind; group: 
           onChange={(v) => set("name", v)}
           required
           placeholder={t("admin.modifiers.groupNamePlaceholder")}
+          hint={t("admin.modifiers.groupNameHint")}
+        />
+      </FormSection>
+      <FormSection title={t("admin.modifiers.titles")} description={t("admin.modifiers.titlesHint")}>
+        <TextInput
+          label={t("admin.modifiers.includedTitle")}
+          name="includedTitle"
+          value={data.includedTitle}
+          onChange={(v) => set("includedTitle", v)}
+          placeholder={t("admin.modifiers.includedTitlePlaceholder")}
+        />
+        <TextInput
+          label={t("admin.modifiers.paidTitle")}
+          name="paidTitle"
+          value={data.paidTitle}
+          onChange={(v) => set("paidTitle", v)}
+          placeholder={t("admin.modifiers.paidTitlePlaceholder")}
         />
       </FormSection>
       <TranslationSections
-        fields={{ name: { label: t("admin.modifiers.groupName"), source: data.name } }}
+        fields={{
+          name: { label: t("admin.modifiers.groupName"), source: data.name },
+          includedTitle: { label: t("admin.modifiers.includedTitle"), source: data.includedTitle },
+          paidTitle: { label: t("admin.modifiers.paidTitle"), source: data.paidTitle },
+        }}
         value={data.translations}
         onChange={(v) => set("translations", v)}
       />

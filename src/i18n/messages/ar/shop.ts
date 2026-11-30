@@ -178,12 +178,3 @@ export const orders: Messages["orders"] = {
     cancelled: { title: "تم إلغاء الطلب", text: "لن يتم تحضير هذا الطلب." },
   },
 };
-
-export const whatsapp: Messages["whatsapp"] = {
-  order: "الطلب رقم {number}",
-  replaces: "يحلّ محلّ الطلب رقم {number}",
-  name: "الاسم",
-  address: "العنوان",
-  notes: "ملاحظات",
-  payment: "الدفع",
-};

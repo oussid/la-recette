@@ -10,16 +10,15 @@ import { useI18n } from "@/i18n/client";
 import type { Translations } from "@/i18n/content";
 import type { I18n } from "@/i18n/translator";
 import type { ModifierKind } from "@/lib/modifier-kinds";
+import { sectionTitle, type GroupTitles } from "@/lib/section-title";
 import { optionPriceLabel, sectionHint } from "@/lib/selections";
 import { cn } from "@/lib/utils";
 import type { SectionInput } from "@/lib/validators/menu";
 import { GroupError, RowTranslations, SelectInput, TextInput, useErrorsUnder } from "./form";
 
-/** A group as the editor offers it: names in the source language, with their translations for display. */
-export type SectionGroup = {
+/** A group as the editor offers it: names and titles in the source language, with their translations for display. */
+export type SectionGroup = GroupTitles & {
   id: string;
-  name: string;
-  translations?: Translations<"name">;
   kind: ModifierKind;
   options: { id: string; name: string; translations?: Translations<"name">; price: number; isAvailable: boolean }[];
 };
@@ -37,23 +36,10 @@ const groupLabel = (g: SectionGroup, i18n: I18n) => {
   return name.toLowerCase() === kind.toLowerCase() ? name : `${name} · ${kind}`;
 };
 
-/**
- * The title a section gets until the admin writes their own: "Sauces", or "Sauces en plus"
- * for paid sauces and extras. Plain options ("Gratiné", "Cuisson") keep their name: "en plus"
- * reads wrong there, as it does on a name that already says it ("Suppléments").
- * It becomes the section's source text, so it's written in the source language (French),
- * whatever language the admin works in; its translations are typed beside it.
- */
-export const suggestedLabel = (group: SectionGroup | undefined, included: boolean) => {
-  if (!group) return "";
-  const extra = !included && group.kind !== "option" && !/en plus|suppl[ée]ment/i.test(group.name);
-  return extra ? `${group.name} en plus` : group.name;
-};
-
-/** A fresh section on `group`: included, optional, one pick. */
+/** A fresh section on `group`: included, optional, one pick, titled by its group. */
 export const newSection = (group: SectionGroup, sortOrder: number): SectionInput => ({
   groupId: group.id,
-  label: suggestedLabel(group, true),
+  label: null,
   translations: {},
   included: true,
   minSelect: 0,
@@ -103,10 +89,10 @@ export function SectionEditor({
   const unlimited = ceiling > 0 && section.maxSelect >= ceiling;
   const rules = { minSelect: section.minSelect, maxSelect: section.maxSelect, maxPerOption, included, options: available };
   const bodyId = `${path}-body`;
-
-  /** Keeps the title in step with group and type, unless the admin wrote their own. */
-  const retitle = (next: SectionGroup | undefined, nextIncluded: boolean) =>
-    !section.label || section.label === suggestedLabel(group, included) ? { label: suggestedLabel(next, nextIncluded) } : {};
+  /** What the customer reads: this product's title, else the group's for this type of section. */
+  const title = group ? i18n.name(sectionTitle({ ...section, label: section.label ?? null, included }, group), "label") : "";
+  /** The group's title in the source language, which an empty title field stands for. */
+  const inherited = group ? sectionTitle({ label: null, included }, group).label : "";
 
   return (
     <div className={cn("rounded-xl border bg-card", errors.length ? "border-destructive/50" : "border-border")}>
@@ -121,7 +107,7 @@ export function SectionEditor({
           <ChevronDownIcon className={cn("size-4 text-muted-foreground transition-transform", !expanded && "-rotate-90 rtl:rotate-90")} />
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-2">
-              <span className="truncate font-semibold">{i18n.name(section, "label") || t("admin.sections.untitled")}</span>
+              <span className="truncate font-semibold">{title || t("admin.sections.untitled")}</span>
               <Badge variant={included ? "green" : "brand"}>{t(included ? "admin.sections.included" : "admin.sections.paid")}</Badge>
               {section.minSelect > 0 && <Badge>{t("common.required")}</Badge>}
             </span>
@@ -152,7 +138,7 @@ export function SectionEditor({
           <SegmentedControl
             label={t("admin.sections.type")}
             value={included ? "included" : "paid"}
-            onChange={(v) => onChange({ included: v === "included", ...retitle(group, v === "included") })}
+            onChange={(v) => onChange({ included: v === "included" })}
             segments={[
               { value: "included", label: t("admin.sections.included"), hint: t("admin.sections.includedHint") },
               { value: "paid", label: t("admin.sections.paid"), hint: t("admin.sections.paidHint") },
@@ -163,19 +149,29 @@ export function SectionEditor({
               label={t("admin.sections.group")}
               name={`${path}.groupId`}
               value={section.groupId}
-              onChange={(groupId) => onChange({ groupId, ...retitle(groups.find((g) => g.id === groupId), included) })}
+              onChange={(groupId) => onChange({ groupId })}
               options={groups.map((g) => ({ value: g.id, label: groupLabel(g, i18n) }))}
             />
             <div className="space-y-3">
-              <TextInput label={t("admin.sections.label")} name={`${path}.label`} value={section.label} onChange={(label) => onChange({ label })} required />
-              <RowTranslations
-                field="label"
+              <TextInput
                 label={t("admin.sections.label")}
-                source={section.label}
-                name={`${path}.translations`}
-                value={section.translations}
-                onChange={(translations) => onChange({ translations })}
+                name={`${path}.label`}
+                value={section.label}
+                onChange={(label) => onChange({ label: label || null })}
+                placeholder={inherited || undefined}
+                hint={inherited ? t("admin.sections.inherited", { title: inherited }) : undefined}
               />
+              {/* Translations belong to this product's own title; without one, the group's are used. */}
+              {section.label && (
+                <RowTranslations
+                  field="label"
+                  label={t("admin.sections.label")}
+                  source={section.label}
+                  name={`${path}.translations`}
+                  value={section.translations}
+                  onChange={(translations) => onChange({ translations })}
+                />
+              )}
             </div>
           </div>
 
@@ -226,7 +222,7 @@ export function SectionEditor({
             </div>
           </div>
 
-          {group && <CustomerPreview label={i18n.name(section, "label")} rules={rules} />}
+          {group && <CustomerPreview label={title} rules={rules} />}
         </div>
       )}
     </div>

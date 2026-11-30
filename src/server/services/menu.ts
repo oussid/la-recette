@@ -1,9 +1,10 @@
 import "server-only";
 import { and, asc, eq, inArray, type SQL } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
-import { localize, type Translations } from "@/i18n/content";
+import { localize, snapshotTranslations, type Translations } from "@/i18n/content";
 import { getLocale } from "@/i18n/server";
 import type { PricingDeal, PricingProduct } from "@/lib/pricing";
+import { sectionTitle } from "@/lib/section-title";
 import { uuid } from "@/lib/validators/common";
 import { db } from "@/server/db";
 import { category, deal, product } from "@/server/db/schema";
@@ -19,7 +20,7 @@ function queryProducts(where: SQL | undefined) {
         orderBy: (t, { asc }) => [asc(t.sortOrder)],
         with: {
           group: {
-            columns: { isActive: true },
+            columns: { name: true, includedTitle: true, paidTitle: true, translations: true, isActive: true },
             with: { options: { orderBy: (t, { asc }) => [asc(t.sortOrder), asc(t.name)] } },
           },
         },
@@ -55,22 +56,30 @@ export function toMenuProduct(row: ProductRow): MenuProduct {
     isAvailable: row.isActive && row.isAvailable && row.category.isActive,
     sections: row.sections
       .filter((s) => s.group.isActive)
-      .map((s) => ({
-        id: s.id,
-        label: s.label,
-        translations: s.translations,
-        minSelect: s.minSelect,
-        maxSelect: s.maxSelect,
-        included: s.included,
-        maxPerOption: s.maxPerOption,
-        options: s.group.options.map((o) => ({
-          id: o.id,
-          name: o.name,
-          translations: o.translations,
-          price: o.price,
-          isAvailable: o.isAvailable,
-        })),
-      })),
+      .map((s) => {
+        // The customer's title is the section's own or its group's; staff read the group's name.
+        const title = sectionTitle(s, s.group);
+        return {
+          id: s.id,
+          label: title.label,
+          groupName: s.group.name,
+          translations: snapshotTranslations({
+            label: { from: title, field: "label" },
+            groupName: { from: s.group, field: "name" },
+          }),
+          minSelect: s.minSelect,
+          maxSelect: s.maxSelect,
+          included: s.included,
+          maxPerOption: s.maxPerOption,
+          options: s.group.options.map((o) => ({
+            id: o.id,
+            name: o.name,
+            translations: o.translations,
+            price: o.price,
+            isAvailable: o.isAvailable,
+          })),
+        };
+      }),
   };
 }
 

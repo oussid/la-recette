@@ -152,13 +152,3 @@ export const orders = {
     cancelled: { title: "Commande annulée", text: "Cette commande ne sera pas préparée." },
   },
 } as const;
-
-/** The order as typed into WhatsApp for the customer to send. */
-export const whatsapp = {
-  order: "Commande n°{number}",
-  replaces: "Remplace la commande n°{number}",
-  name: "Nom",
-  address: "Adresse",
-  notes: "Remarques",
-  payment: "Paiement",
-} as const;

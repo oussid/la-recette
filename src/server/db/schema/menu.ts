@@ -42,8 +42,12 @@ export const product = pgTable(
 /** Reusable option library: "Sauces", "Extras", "Gratiné"... */
 export const modifierGroup = pgTable("modifier_group", {
   id: id(),
+  /** What staff call it ("Sauces"): the order message and dashboard read it. */
   name: text("name").notNull(),
-  translations: translations<"name">(),
+  /** The question a customer reads over the group, in an included or a paid section; the name when empty. */
+  includedTitle: text("included_title"),
+  paidTitle: text("paid_title"),
+  translations: translations<"name" | "includedTitle" | "paidTitle">(),
   kind: modifierKind("kind").notNull(),
   sortOrder: sortOrder(),
   isActive: isActive(),
@@ -81,7 +85,8 @@ export const productModifierSection = pgTable(
     groupId: uuid("group_id")
       .notNull()
       .references(() => modifierGroup.id, { onDelete: "restrict" }),
-    label: text("label").notNull(),
+    /** This product's own title for the section; null inherits the group's title for its type. */
+    label: text("label"),
     translations: translations<"label">(),
     minSelect: integer("min_select").notNull().default(0),
     maxSelect: integer("max_select").notNull().default(1),

@@ -5,7 +5,7 @@ import { priceDeal, priceProduct, type PricedLine, type PricingDeal, type Pricin
 import { orderInput } from "../validators/cart";
 import { buildOrderMessage, whatsappUrl, type OrderMessage } from "../whatsapp";
 
-const text = (o: OrderMessage) => buildOrderMessage(o, fr);
+const text = (o: OrderMessage) => buildOrderMessage(o);
 
 const water: PricedLine = {
   type: "product",
@@ -20,6 +20,7 @@ const water: PricedLine = {
 };
 
 // Tacos L (+15), 2 included sauces, a paid extra sauce, 2 bacons: 45 + 15 + 5 + 20 = 85 each.
+// Section titles are what the customer read; staff read the groups' names.
 const tacos: PricedLine = {
   type: "product",
   refId: "p1",
@@ -29,11 +30,11 @@ const tacos: PricedLine = {
   quantity: 2,
   lineTotal: 17000,
   modifiers: [
-    { sectionLabel: "Taille", optionName: "L", quantity: 1, chargedPrice: 1500 },
-    { sectionLabel: "Vos sauces (2 incluses)", optionName: "Algérienne", quantity: 1, chargedPrice: 0 },
-    { sectionLabel: "Vos sauces (2 incluses)", optionName: "Biggy", quantity: 1, chargedPrice: 0 },
-    { sectionLabel: "Sauces en plus", optionName: "Harissa", quantity: 1, chargedPrice: 500 },
-    { sectionLabel: "Suppléments", optionName: "Bacon", quantity: 2, chargedPrice: 2000 },
+    { sectionLabel: "Quelle taille ?", groupName: "Taille", optionName: "L", quantity: 1, chargedPrice: 1500 },
+    { sectionLabel: "Vos sauces (2 incluses)", groupName: "Sauces", optionName: "Algérienne", quantity: 1, chargedPrice: 0 },
+    { sectionLabel: "Vos sauces (2 incluses)", groupName: "Sauces", optionName: "Biggy", quantity: 1, chargedPrice: 0 },
+    { sectionLabel: "Souhaitez-vous des sauces en plus ?", groupName: "Sauces", optionName: "Harissa", quantity: 1, chargedPrice: 500 },
+    { sectionLabel: "D'autres suppléments ?", groupName: "Suppléments", optionName: "Bacon", quantity: 2, chargedPrice: 2000 },
   ],
   components: [],
 };
@@ -55,8 +56,8 @@ const menu: PricedLine = {
       unitPrice: 5600,
       originalPrice: 6500,
       modifiers: [
-        { sectionLabel: "Taille", optionName: "L", quantity: 1, chargedPrice: 1500 },
-        { sectionLabel: "Sauces en plus", optionName: "Samouraï", quantity: 1, chargedPrice: 500 },
+        { sectionLabel: "Quelle taille ?", groupName: "Taille", optionName: "L", quantity: 1, chargedPrice: 1500 },
+        { sectionLabel: "Souhaitez-vous des sauces en plus ?", groupName: "Sauces", optionName: "Samouraï", quantity: 1, chargedPrice: 500 },
       ],
     },
     { productId: "p2", name: "Orangina", unitPrice: 900, originalPrice: 1200, modifiers: [] },
@@ -76,7 +77,7 @@ const base: OrderMessage = {
 };
 
 describe("buildOrderMessage", () => {
-  it("lists every kind of line: plain product, configured product ×2, deal with components", () => {
+  it("lists every kind of line: plain product, configured product ×2, deal with components, options under their group's name", () => {
     const msg = text({ ...base, lines: [water, tacos, menu], subtotal: 24100, total: 24100, notes: "Sans oignons\nInterphone 3" });
     expect(msg.split("\n")).toEqual([
       "*Commande n°1042*",
@@ -84,13 +85,12 @@ describe("buildOrderMessage", () => {
       "*1× Eau 50cl* — 6,00 MAD",
       "*2× Tacos Poulet* — 170,00 MAD (2 × 85,00 MAD)",
       "   Taille : L (+15,00 MAD)",
-      "   Vos sauces (2 incluses) : Algérienne, Biggy",
-      "   Sauces en plus : Harissa (+5,00 MAD)",
+      "   Sauces : Algérienne, Biggy, Harissa (+5,00 MAD)",
       "   Suppléments : Bacon ×2 (+20,00 MAD)",
       "*1× Menu Tacos* — 65,00 MAD",
       "   • Tacos Poulet",
       "      Taille : L (+15,00 MAD)",
-      "      Sauces en plus : Samouraï (+5,00 MAD)",
+      "      Sauces : Samouraï (+5,00 MAD)",
       "   • Orangina",
       "",
       "*Total : 241,00 MAD*",
@@ -127,12 +127,21 @@ describe("buildOrderMessage", () => {
     expect(text({ ...base, number: 1043, replaces: 1042 })).toMatch(/^\*Commande n°1043\*\n_Remplace la commande n°1042_\n/);
   });
 
-  it("writes the whole message in Arabic for an Arabic customer", () => {
-    const msg = buildOrderMessage({ ...base, deliveryFee: 1000, total: 1600 }, ar);
-    expect(msg).toMatch(/^\*الطلب رقم 1042\*\n/);
-    expect(msg).toContain("المجموع الفرعي: 6,00 درهم\nرسوم التوصيل: 10,00 درهم\n*المجموع: 16,00 درهم*");
-    expect(msg).toContain("*التوصيل*\nالاسم: Sara");
-    expect(msg).toContain("الدفع: الدفع نقدًا عند التوصيل");
+  it("stays in French whatever the customer's language: translations are ignored", () => {
+    const arabic: PricedLine = {
+      ...tacos,
+      quantity: 1,
+      lineTotal: tacos.unitPrice,
+      translations: { ar: { name: "تاكوس دجاج" } },
+      modifiers: [
+        { ...tacos.modifiers[3]!, translations: { ar: { sectionLabel: "صلصات إضافية؟", groupName: "صلصات", optionName: "هريسة" } } },
+      ],
+    };
+    const msg = text({ ...base, lines: [arabic], deliveryFee: 1000, subtotal: 8500, total: 9500 });
+    expect(msg).toContain("*1× Tacos Poulet* — 85,00 MAD\n   Sauces : Harissa (+5,00 MAD)");
+    expect(msg).toContain("Sous-total : 85,00 MAD\nFrais de livraison : 10,00 MAD\n*Total : 95,00 MAD*");
+    expect(msg).toContain("*Livraison*\nNom : Sara");
+    expect(msg).not.toMatch(/[\u0600-\u06FF]/);
   });
 
   it("groups thousands the Moroccan way", () => {
@@ -176,9 +185,9 @@ describe("buildOrderMessage with the real pricing engine", () => {
     basePrice: 4500,
     isAvailable: true,
     sections: [
-      { id: "s", label: "Vos sauces", minSelect: 0, maxSelect: 1, included: true, maxPerOption: 1, options: sauces },
-      { id: "e", label: "Sauces en plus", minSelect: 0, maxSelect: 2, included: false, maxPerOption: 1, options: sauces },
-      { id: "x", label: "Suppléments", minSelect: 0, maxSelect: 4, included: false, maxPerOption: 3, options: [{ id: "bacon", name: "Bacon", price: 1000, isAvailable: true }] },
+      { id: "s", label: "Vos sauces", groupName: "Sauces", minSelect: 0, maxSelect: 1, included: true, maxPerOption: 1, options: sauces },
+      { id: "e", label: "Sauces en plus", groupName: "Sauces", minSelect: 0, maxSelect: 2, included: false, maxPerOption: 1, options: sauces },
+      { id: "x", label: "Suppléments", groupName: "Suppléments", minSelect: 0, maxSelect: 4, included: false, maxPerOption: 3, options: [{ id: "bacon", name: "Bacon", price: 1000, isAvailable: true }] },
     ],
   };
   const drink: PricingProduct = { id: "coca", name: "Coca", basePrice: 1200, isAvailable: true, sections: [] };
@@ -206,19 +215,17 @@ describe("buildOrderMessage with the real pricing engine", () => {
       { type: "deal", refId: "menu", name: "Menu", unitPrice: d.value.unitPrice, originalUnitPrice: d.value.originalUnitPrice, quantity: 2, lineTotal: d.value.unitPrice * 2, modifiers: [], components: d.value.components },
     ];
     const total = lines.reduce((s, l) => s + l.lineTotal, 0);
-    const msg = buildOrderMessage({ ...base, fulfilment: "pickup", address: null, lines, subtotal: total, total }, fr);
+    const msg = buildOrderMessage({ ...base, fulfilment: "pickup", address: null, lines, subtotal: total, total });
 
     // 45 + 15 (Truffe) + 30 (bacon) = 90 each; menu at -20 %: tacos 36 + 15 (Truffe, full price) + Coca 9 = 60 each.
     expect(msg).toContain(
       [
         "*3× Tacos* — 270,00 MAD (3 × 90,00 MAD)",
-        "   Vos sauces : Algérienne",
-        "   Sauces en plus : Truffe (+15,00 MAD)",
+        "   Sauces : Algérienne, Truffe (+15,00 MAD)",
         "   Suppléments : Bacon ×3 (+30,00 MAD)",
         "*2× Menu* — 120,00 MAD (2 × 60,00 MAD)",
         "   • Tacos",
-        "      Vos sauces : Algérienne",
-        "      Sauces en plus : Truffe (+15,00 MAD)",
+        "      Sauces : Algérienne, Truffe (+15,00 MAD)",
         "   • Coca",
         "",
         "*Total : 390,00 MAD*",

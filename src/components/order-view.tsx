@@ -6,7 +6,7 @@ import { InfoRow, Section } from "@/components/page-parts";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/i18n/client";
-import { modifierSummary, unitCount } from "@/lib/order-lines";
+import { modifierSummary, unitCount, type SummaryAudience } from "@/lib/order-lines";
 import { RESTAURANT } from "@/lib/restaurant";
 import type { LocalizedOrder } from "@/server/services/orders";
 
@@ -31,13 +31,14 @@ export function OrderView({ order }: { order: OrderDetail }) {
 }
 
 /** The ordered lines, with their choices and deal components. */
-export function OrderItemsCard({ order }: { order: OrderDetail }) {
+/** The order's lines. Staff see options under their group's name, customers under the title they answered. */
+export function OrderItemsCard({ order, audience = "customer" }: { order: OrderDetail; audience?: SummaryAudience }) {
   return (
     <Card className="py-0">
       <CardContent>
         <ul className="divide-y divide-border">
           {order.items.map((item) => (
-            <OrderItemLine key={item.id} item={item} />
+            <OrderItemLine key={item.id} item={item} audience={audience} />
           ))}
         </ul>
       </CardContent>
@@ -116,13 +117,13 @@ export function OrderTotalsCard({ order }: { order: OrderDetail }) {
   );
 }
 
-function OrderItemLine({ item }: { item: OrderDetail["items"][number] }) {
+function OrderItemLine({ item, audience }: { item: OrderDetail["items"][number]; audience: SummaryAudience }) {
   const i18n = useI18n();
   return (
     <LineItem
       lead={<QuantityTag quantity={item.quantity} />}
       name={item.name}
-      details={modifierSummary(item.modifiers, i18n)}
+      details={modifierSummary(item.modifiers, i18n, audience)}
       end={
         <p className="text-end text-sm font-semibold">
           <Price value={item.lineTotal} />
@@ -135,7 +136,7 @@ function OrderItemLine({ item }: { item: OrderDetail["items"][number] }) {
       {item.children.map((c) => (
         <div key={c.id} className="mt-2 border-s-2 border-border ps-3">
           <p className="text-sm font-medium">{c.name}</p>
-          <LineDetails lines={modifierSummary(c.modifiers, i18n)} />
+          <LineDetails lines={modifierSummary(c.modifiers, i18n, audience)} />
         </div>
       ))}
     </LineItem>

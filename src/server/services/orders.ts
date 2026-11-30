@@ -25,8 +25,9 @@ async function insertModifiers(tx: Tx, orderItemId: string, modifiers: PricedMod
 
 /**
  * Saves the order (guest or signed-in) and returns the wa.me link with the
- * order typed in, in the customer's language. The message is built from the same
- * priced lines that are saved, so what the restaurant reads always matches the dashboard.
+ * order typed in, in the restaurant's language (errors stay in the customer's). The message
+ * is built from the same priced lines that are saved, so what the restaurant reads always
+ * matches the dashboard.
  * Lines are saved in the source language with their translations, to be shown in any.
  * The restaurant's settings are checked here, whatever the checkout page showed.
  */
@@ -121,11 +122,11 @@ export async function placeOrder(user: SessionUser | null, input: z.output<typeo
     customerName: input.customerName,
     address,
     notes: input.notes,
-    lines: localize(lines, i18n.locale),
+    lines,
     subtotal: quote.subtotal,
     deliveryFee,
     total: quote.subtotal + deliveryFee,
-  }, i18n);
+  });
 
   return { id: created.id, number: created.number, token: guestToken, url: whatsappUrl(whatsappNumber, message) };
 }

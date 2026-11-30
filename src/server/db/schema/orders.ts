@@ -69,9 +69,12 @@ export const orderItemModifier = pgTable(
     orderItemId: uuid("order_item_id")
       .notNull()
       .references(() => orderItem.id, { onDelete: "cascade" }),
+    /** The title the customer read. */
     sectionLabel: text("section_label").notNull(),
+    /** The option group's name, as staff read it. Null on orders placed before it was saved. */
+    groupName: text("group_name"),
     optionName: text("option_name").notNull(),
-    translations: translations<"sectionLabel" | "optionName">(),
+    translations: translations<"sectionLabel" | "groupName" | "optionName">(),
     quantity: integer("quantity").notNull().default(1),
     chargedPrice: money("charged_price"),
   },

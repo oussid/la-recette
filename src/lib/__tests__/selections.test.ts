@@ -19,6 +19,7 @@ const options = [
 const section = (rules: Partial<PricingSection> = {}): PricingSection => ({
   id: "s",
   label: "Sauces",
+  groupName: "Sauces",
   minSelect: 0,
   maxSelect: 1,
   included: false,

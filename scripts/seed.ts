@@ -42,8 +42,12 @@ async function seedAdmin() {
 
 const MAD = (v: number) => Math.round(v * 100);
 
-async function group(db: Db, name: string, kind: ModifierKind, options: [string, number][]) {
-  const [g] = await db.insert(s.modifierGroup).values({ name, kind }).returning();
+/** `titles`: what customers read over the group in an included and in a paid section (the name when absent). */
+async function group(db: Db, name: string, kind: ModifierKind, options: [string, number][], titles: { included?: string; paid?: string } = {}) {
+  const [g] = await db
+    .insert(s.modifierGroup)
+    .values({ name, kind, includedTitle: titles.included ?? null, paidTitle: titles.paid ?? null })
+    .returning();
   await db.insert(s.modifierOption).values(options.map(([n, p], i) => ({ groupId: g.id, name: n, price: MAD(p), sortOrder: i })));
   return g.id;
 }
@@ -62,10 +66,15 @@ async function seedMenu() {
     ])
     .returning();
 
-  const sauces = await group(db, "Sauces", "sauce", [["Algérienne", 5], ["Samouraï", 5], ["Biggy", 5], ["Blanche", 5], ["Harissa", 5]]);
-  const extras = await group(db, "Suppléments", "extra", [["Bacon", 10], ["Cheddar", 6], ["Oeuf", 5], ["Frites dedans", 8]]);
-  const gratine = await group(db, "Gratiné", "option", [["Cheddar", 10], ["Mozzarella", 10], ["Raclette", 15]]);
-  const size = await group(db, "Taille", "option", [["M", 0], ["L", 15], ["XL", 30]]);
+  const sauces = await group(db, "Sauces", "sauce", [["Algérienne", 5], ["Samouraï", 5], ["Biggy", 5], ["Blanche", 5], ["Harissa", 5]], {
+    included: "Choisissez vos sauces",
+    paid: "Des sauces en plus ?",
+  });
+  const extras = await group(db, "Suppléments", "extra", [["Bacon", 10], ["Cheddar", 6], ["Oeuf", 5], ["Frites dedans", 8]], {
+    paid: "Envie de suppléments ?",
+  });
+  const gratine = await group(db, "Gratiné", "option", [["Cheddar", 10], ["Mozzarella", 10], ["Raclette", 15]], { paid: "Gratiner votre tacos ?" });
+  const size = await group(db, "Taille", "option", [["M", 0], ["L", 15], ["XL", 30]], { paid: "Quelle taille ?" });
 
   const products = await db
     .insert(s.product)
@@ -85,20 +94,21 @@ async function seedMenu() {
     .returning();
   const [poulet, viande, burger, coca, eau, mixte, doubleCheese, chicken] = products;
 
+  // Sections take their group's title; one has a product-specific title of its own.
   const tacosSections = (productId: string) => [
-    { productId, groupId: size, label: "Taille", minSelect: 1, maxSelect: 1, included: false, sortOrder: 0 },
+    { productId, groupId: size, minSelect: 1, maxSelect: 1, included: false, sortOrder: 0 },
     { productId, groupId: sauces, label: "Vos sauces (2 incluses)", minSelect: 0, maxSelect: 2, included: true, sortOrder: 1 },
-    { productId, groupId: sauces, label: "Sauces en plus", minSelect: 0, maxSelect: 3, included: false, sortOrder: 2 },
-    { productId, groupId: gratine, label: "Gratiné", minSelect: 0, maxSelect: 1, included: false, sortOrder: 3 },
-    { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 5, included: false, maxPerOption: 2, sortOrder: 4 },
+    { productId, groupId: sauces, minSelect: 0, maxSelect: 3, included: false, sortOrder: 2 },
+    { productId, groupId: gratine, minSelect: 0, maxSelect: 1, included: false, sortOrder: 3 },
+    { productId, groupId: extras, minSelect: 0, maxSelect: 5, included: false, maxPerOption: 2, sortOrder: 4 },
   ];
   await db.insert(s.productModifierSection).values([
     ...tacosSections(poulet.id),
     ...tacosSections(viande.id),
     ...tacosSections(mixte.id),
     ...[burger, doubleCheese, chicken].flatMap(({ id: productId }) => [
-      { productId, groupId: sauces, label: "Votre sauce (1 incluse)", minSelect: 0, maxSelect: 1, included: true, sortOrder: 0 },
-      { productId, groupId: extras, label: "Suppléments", minSelect: 0, maxSelect: 4, included: false, sortOrder: 1 },
+      { productId, groupId: sauces, minSelect: 0, maxSelect: 1, included: true, sortOrder: 0 },
+      { productId, groupId: extras, minSelect: 0, maxSelect: 4, included: false, sortOrder: 1 },
     ]),
   ]);
 

@@ -172,7 +172,9 @@ export const admin = {
     remove: "Retirer la section",
     type: "Type de section",
     group: "Groupe d'options",
-    label: "Titre affiché au client",
+    label: "Titre pour ce produit",
+    /** Under an empty title: what the customer reads instead. */
+    inherited: "Facultatif. Vide : le titre du groupe, « {title} ».",
     min: "Choix minimum",
     minHint: "0 = facultatif",
     minLabel: "le minimum",
@@ -186,8 +188,6 @@ export const admin = {
     preview: "Aperçu client",
     others: { one: "+ {count} autre", other: "+ {count} autres" },
     noOptions: "Ce groupe n'a aucune option disponible.",
-    /** The title a paid section gets until the admin writes their own. */
-    extra: "{group} en plus",
   },
 
   modifiers: {
@@ -209,6 +209,13 @@ export const admin = {
     type: "Type : {kind}.",
     groupName: "Nom du groupe",
     groupNamePlaceholder: "ex. Sauces, Gratiné",
+    groupNameHint: "Le nom court lu par l'équipe, dans les commandes WhatsApp et le tableau de bord.",
+    titles: "Titres affichés au client",
+    titlesHint: "La question au-dessus des options, sur la fiche de chaque produit qui propose ce groupe. Vide : le nom du groupe. Un produit peut avoir son propre titre.",
+    includedTitle: "Dans une section incluse",
+    includedTitlePlaceholder: "ex. Choisissez votre sauce",
+    paidTitle: "Dans une section payante",
+    paidTitlePlaceholder: "ex. Des sauces en plus ?",
     optionsTitle: "Options",
     optionsHint: "Le prix ne compte que dans les sections payantes d'un produit ; dans une section incluse, l'option est offerte.",
     name: "Nom",

@@ -14,11 +14,12 @@ const base = {
 export const categoryInput = z.object(base);
 export type CategoryInput = z.input<typeof categoryInput>;
 
+/** A product's section. Without a `label` it shows its group's title, and has no translations of its own. */
 export const sectionInput = z
   .object({
     id: uuid.optional(),
     groupId: uuid,
-    label: name,
+    label: optionalText(120),
     translations: translationsInput({ label: 120 }),
     minSelect: z.int().min(0).max(50),
     maxSelect: z.int().min(1).max(50),
@@ -26,7 +27,8 @@ export const sectionInput = z
     maxPerOption: z.int().min(1).max(10).default(1),
     sortOrder,
   })
-  .refine((s) => s.minSelect <= s.maxSelect, { message: "validation.minAboveMax", path: ["minSelect"] });
+  .refine((s) => s.minSelect <= s.maxSelect, { message: "validation.minAboveMax", path: ["minSelect"] })
+  .transform((s) => (s.label ? s : { ...s, translations: {} }));
 export type SectionInput = z.input<typeof sectionInput>;
 
 export const productInput = z.object({
@@ -40,7 +42,9 @@ export type ProductInput = z.input<typeof productInput>;
 
 export const modifierGroupInput = z.object({
   name,
-  translations: translationsInput({ name: 120 }),
+  includedTitle: optionalText(120),
+  paidTitle: optionalText(120),
+  translations: translationsInput({ name: 120, includedTitle: 120, paidTitle: 120 }),
   kind: z.enum(MODIFIER_KINDS),
   isActive: z.boolean().default(true),
   options: z

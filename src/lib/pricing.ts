@@ -13,14 +13,17 @@ export type PricingOption = { id: string; name: string; price: number; isAvailab
 
 export type PricingSection = {
   id: string;
+  /** The title the customer reads. */
   label: string;
+  /** The option group's name, as staff call it ("Sauces"). */
+  groupName: string;
   minSelect: number;
   maxSelect: number;
   /** Picks are free (part of the product) rather than charged at each option's price. */
   included: boolean;
   maxPerOption: number;
   options: PricingOption[];
-} & Translated<"label">;
+} & Translated<"label" | "groupName">;
 
 export type PricingProduct = {
   id: string;
@@ -42,12 +45,15 @@ export type Selection = { sectionId: string; optionId: string; quantity: number 
 export type DealChoice = { slotId: string; productId: string; selections: Selection[] };
 
 export type PricedModifier = {
+  /** The title the customer read. */
   sectionLabel: string;
+  /** The option group's name, for staff. */
+  groupName: string;
   optionName: string;
   quantity: number;
   /** Total charged for this line (0 when covered by the free quantity). */
   chargedPrice: number;
-} & Translated<"sectionLabel" | "optionName">;
+} & Translated<"sectionLabel" | "groupName" | "optionName">;
 
 export type Result<T> = { ok: true; value: T } | { ok: false; error: string };
 
@@ -123,10 +129,15 @@ export function priceModifiers(
       total += chargedPrice;
       modifiers.push({
         sectionLabel: section.label,
+        groupName: section.groupName,
         optionName: option.name,
         quantity,
         chargedPrice,
-        translations: snapshotTranslations({ sectionLabel: { from: section, field: "label" }, optionName: { from: option, field: "name" } }),
+        translations: snapshotTranslations({
+          sectionLabel: { from: section, field: "label" },
+          groupName: { from: section, field: "groupName" },
+          optionName: { from: option, field: "name" },
+        }),
       });
     }
   }

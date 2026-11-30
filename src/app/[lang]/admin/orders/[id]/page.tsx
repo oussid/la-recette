@@ -41,7 +41,7 @@ export default async function AdminOrderPage({ params }: PageProps<"/[lang]/admi
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="min-w-0 space-y-6">
           <Block title={t("orders.items")} aside={t("common.items", { count: unitCount(order) })}>
-            <OrderItemsCard order={order} />
+            <OrderItemsCard order={order} audience="staff" />
           </Block>
           <Block title={t("cart.summary")}>
             <OrderTotalsCard order={order} />
